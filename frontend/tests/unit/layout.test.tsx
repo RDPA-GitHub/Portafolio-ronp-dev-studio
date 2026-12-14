@@ -125,6 +125,26 @@ describe('preferencias: idioma y tema', () => {
     });
   });
 
+  it('muestra el eslogan en el idioma activo (inicio y pie)', async () => {
+    const es = renderApp('/');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Diseñando ideas. Construyendo soluciones.' }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('contentinfo')).getByText('Diseñando ideas. Construyendo soluciones.'),
+    ).toBeVisible();
+    expect(screen.queryByText('Engineering ideas. Building solutions.')).toBeNull();
+    es.unmount();
+
+    renderApp('/en');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Engineering ideas. Building solutions.' }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('contentinfo')).getByText('Engineering ideas. Building solutions.'),
+    ).toBeVisible();
+  });
+
   it('persiste el tema elegido y lo aplica al documento', async () => {
     renderApp('/');
     await screen.findByRole('heading', { level: 1 });

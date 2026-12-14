@@ -90,9 +90,18 @@ describe('barrido circular al cambiar de tema', () => {
   it('usa View Transitions con un círculo que nace en el botón y aplica el tema dentro de la transición', async () => {
     const animate = vi.fn();
     document.documentElement.animate = animate;
+    const ringAnimate = vi.fn();
+    // jsdom no implementa Element.animate: se define solo durante esta prueba.
+    Object.defineProperty(HTMLElement.prototype, 'animate', {
+      value: ringAnimate,
+      configurable: true,
+      writable: true,
+    });
+    document.documentElement.animate = animate;
     const start = vi.fn((update: () => void) => {
       update();
       expect(document.documentElement.dataset.theme).toBe('dark');
+      expect(document.querySelector('[data-theme-sweep-ring]')).not.toBeNull();
       return { ready: Promise.resolve(), finished: Promise.resolve(), updateCallbackDone: Promise.resolve() };
     });
     Object.assign(document, { startViewTransition: start });
@@ -113,9 +122,17 @@ describe('barrido circular al cambiar de tema', () => {
       ];
       expect(keyframes.clipPath[0]).toBe('circle(0px at 100px 40px)');
       expect(options).toMatchObject({ pseudoElement: '::view-transition-new(root)', duration: 450 });
+      expect(ringAnimate).toHaveBeenCalledOnce();
+      expect(ringAnimate.mock.calls[0]?.[0]).toMatchObject({
+        '--sweep-r': ['0px', expect.stringMatching(/px$/)],
+      });
       expect(localStorage.getItem('rds-theme')).toBe('dark');
+      await vi.waitFor(() => {
+        expect(document.querySelector('[data-theme-sweep-ring]')).toBeNull();
+      });
     } finally {
       Reflect.deleteProperty(document, 'startViewTransition');
+      Reflect.deleteProperty(HTMLElement.prototype, 'animate');
     }
   });
 

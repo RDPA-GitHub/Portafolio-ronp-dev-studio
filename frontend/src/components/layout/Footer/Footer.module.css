@@ -6,6 +6,7 @@
   background:
     /* Luz a la derecha: el bloque de identidad (eslogan con degradado) queda sobre fondo liso (contraste AA). */
     radial-gradient(50% 120% at 100% 0%, var(--color-ambient-2), transparent 70%),
+    radial-gradient(40% 110% at 0% 100%, var(--color-ambient-3), transparent 70%),
     var(--color-background-secondary);
   color: var(--color-text-secondary);
 }

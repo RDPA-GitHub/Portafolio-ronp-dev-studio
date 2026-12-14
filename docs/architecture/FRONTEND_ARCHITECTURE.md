@@ -74,7 +74,11 @@ AppShell → AppProviders → RouterProvider
   oficial o `mailto` simple; sin perfiles, no se muestra nada (ni enlaces vacíos).
 - **Cambio de tema con barrido circular** (como el panel de monitoreo de la Pi): View Transitions API; el tema
   nuevo se revela en un círculo que nace en el botón pulsado y crece hasta la esquina más lejana (450 ms,
-  `cubic-bezier(.4, 0, .2, 1)`). Sin la API o con movimiento reducido, cambio sin barrido.
+  `cubic-bezier(.4, 0, .2, 1)`). Un anillo sombreado (elemento propio con radio animado `--sweep-r`) acompaña
+  el borde: cian con sombra hacia oscuro, halo luminoso hacia claro. Sin la API o con movimiento reducido,
+  cambio sin barrido.
+- **Eslogan por idioma**: `t.meta.slogan` («Diseñando ideas. Construyendo soluciones.» / «Engineering ideas.
+  Building solutions.»); nunca escrito a mano en componentes.
 - **Movimiento**: `transform` y `opacity`; duraciones de los tokens (micro 120–180 ms, componentes 240 ms, panel
   320 ms, página 420 ms), que valen ~0 con `prefers-reduced-motion`.
 

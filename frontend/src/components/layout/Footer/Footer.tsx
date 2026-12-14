@@ -29,9 +29,7 @@ export function Footer() {
         <div className={styles.grid}>
           <div className={styles.identity}>
             <BrandLogo className={styles.brand} />
-            <p className={styles.slogan} lang="en">
-              Engineering ideas. Building solutions.
-            </p>
+            <p className={styles.slogan}>{t.meta.slogan}</p>
             <p className={styles.description}>{t.footer.description}</p>
             <p className={styles.author}>{t.footer.author}</p>
           </div>

@@ -62,9 +62,7 @@ export function InitPage() {
         <Isotipo height={96} title="RONP Dev Studio" className={styles.isotipo} />
         <p className={styles.eyebrow}>{t.init.eyebrow}</p>
         <h1 className={styles.title}>{t.meta.siteName}</h1>
-        <p className={styles.slogan} lang="en">
-          Engineering ideas. Building solutions.
-        </p>
+        <p className={styles.slogan}>{t.meta.slogan}</p>
         <p className={styles.lead}>{t.init.lead}</p>
       </header>
 

@@ -22,3 +22,4 @@
 - Rutas públicas de las 7 secciones (+ `/proyectos/:slug`, `/404`, `/estado` de diagnóstico) con páginas provisionales rotuladas «En construcción»; preferencia de idioma persistente.
 - 49 pruebas de frontend (23 nuevas de layout, componentes y accesibilidad con axe-core) y verificación en Chromium real: 19 anchos × 2 temas sin desbordes, 36/36 comprobaciones, 26/26 análisis axe sin infracciones; capturas en `docs/design/evidence/P003/`.
 - Cambio de tema con barrido circular desde el botón pulsado (View Transitions API), igual que el panel de monitoreo; sin la API o con movimiento reducido, cambio sin barrido.
+- Barrido de tema con anillo sombreado; modo claro «Clear Ocean» más vivo (contraste verificado); eslogan traducido según el idioma activo.

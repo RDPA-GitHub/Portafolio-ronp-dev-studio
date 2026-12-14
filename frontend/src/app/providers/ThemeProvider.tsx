@@ -51,20 +51,60 @@ const resolve = (preference: ThemePreference, systemDark: boolean): ResolvedThem
  * el nuevo y su imagen se revela como un círculo que nace en `origin` y crece hasta la esquina más lejana.
  * Devuelve false si no es posible (navegador sin la API o movimiento reducido): entonces cambia sin barrido.
  */
-function sweep(origin: ThemeOrigin, update: () => void): boolean {
+/** Sombreado del borde: borde de luz + sombra hacia afuera (sobre la página anterior) + brillo hacia adentro. */
+const RING: Record<ResolvedTheme, readonly [string, string, string, string]> = {
+  // Hacia oscuro: borde cian, sombra profunda sobre la página clara.
+  dark: ['rgb(0 139 255 / .38)', 'rgb(103 232 249 / .95)', 'rgb(3 10 24 / .42)', 'rgb(3 10 24 / .16)'],
+  // Hacia claro: borde blanco, halo azul luminoso sobre la página oscura.
+  light: ['rgb(255 255 255 / .55)', 'rgb(255 255 255 / .98)', 'rgb(90 170 255 / .45)', 'rgb(0 96 223 / .14)'],
+};
+
+function createRing(x: number, y: number, to: ResolvedTheme): HTMLDivElement {
+  const [inner, edge, near, far] = RING[to];
+  const ring = document.createElement('div');
+  ring.dataset.themeSweepRing = '';
+  ring.setAttribute('aria-hidden', 'true');
+  // Estilos por CSSOM (compatibles con CSP): capa fija a pantalla completa, sin eventos.
+  Object.assign(ring.style, {
+    position: 'fixed',
+    inset: '0',
+    pointerEvents: 'none',
+    viewTransitionName: 'theme-sweep-ring',
+    // --sweep-r (registrada en global/base.css) es el radio del círculo en cada cuadro.
+    background: `radial-gradient(circle at ${String(x)}px ${String(y)}px, transparent calc(var(--sweep-r) - 34px), ${inner} calc(var(--sweep-r) - 3px), ${edge} calc(var(--sweep-r) - 1px), ${near} calc(var(--sweep-r) + 1px), ${far} calc(var(--sweep-r) + 28px), transparent calc(var(--sweep-r) + 90px))`,
+  });
+  return ring;
+}
+
+function sweep(origin: ThemeOrigin, to: ResolvedTheme, update: () => void): boolean {
   if (typeof document.startViewTransition !== 'function' || prefersReducedMotion()) return false;
   const { x, y } = origin;
   const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-  const transition = document.startViewTransition(update);
+  const root = document.documentElement;
+  // El anillo existe solo en el estado nuevo: entra como capa propia de la transición y se quita al terminar.
+  const ring = createRing(x, y, to);
+  const transition = document.startViewTransition(() => {
+    update();
+    document.body.append(ring);
+  });
+  void transition.finished.finally(() => {
+    ring.remove();
+  });
   transition.ready
     .then(() => {
-      document.documentElement.animate(
+      root.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
         { duration: SWEEP_MS, easing: SWEEP_EASING, pseudoElement: '::view-transition-new(root)' },
+      );
+      // El anillo es un elemento vivo: su radio crece con la misma curva y su borde coincide con el del círculo.
+      ring.animate(
+        { '--sweep-r': ['0px', `${String(radius)}px`] },
+        { duration: SWEEP_MS, easing: SWEEP_EASING, fill: 'forwards' },
       );
     })
     .catch(() => {
       /* transición omitida (pestaña oculta, otra en curso): el tema ya quedó aplicado */
+      ring.remove();
     });
   return true;
 }
@@ -101,14 +141,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     (next: ThemePreference, origin?: ThemeOrigin) => {
       safeStorage.set(THEME_STORAGE_KEY, next === 'system' ? null : next);
       const dark = window.matchMedia(DARK_QUERY).matches;
-      const changesLook = resolve(next, dark) !== resolve(preference, dark);
+      const nextLook = resolve(next, dark);
+      const changesLook = nextLook !== resolve(preference, dark);
       const update = () => {
         flushSync(() => {
           setPreferenceState(next);
         });
         applyPreference(next);
       };
-      if (origin && changesLook && sweep(origin, update)) return;
+      if (origin && changesLook && sweep(origin, nextLook, update)) return;
 
       // Sin barrido: transición breve solo de colores (global/base.css); con movimiento reducido dura 0.
       const root = document.documentElement;

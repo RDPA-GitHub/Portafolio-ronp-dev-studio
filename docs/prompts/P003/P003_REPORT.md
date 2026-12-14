@@ -347,3 +347,15 @@ Las secciones, el diagnóstico y la 404 van en fragmentos aparte.
    - ninguna cifra sin confirmar.
 4. **Retrato o imagen:** solo si el propietario la entrega, optimizada (AVIF/WebP, tamaños responsivos).
 5. **Calidad:** mantener las mismas pruebas (axe, navegador real por anchos, capturas) y añadir un presupuesto de LCP y CLS medido.
+
+## Anexo · Ajustes posteriores a la entrega (14 dic 2026, a pedido del propietario)
+
+| Ajuste | Detalle | Verificación |
+|---|---|---|
+| Barrido circular al cambiar de tema | Igual que el panel de monitoreo de la Pi (View Transitions, 450 ms) | Prueba unitaria + Chromium |
+| Sombreado del barrido | Anillo que sigue el borde: borde cian y sombra profunda hacia oscuro; halo blanco y azul hacia claro | Capturas a mitad de animación en ambos sentidos |
+| Modo claro «Clear Ocean» | Fondo azulado frío, texto azul marino, acentos azul real (#0054D1) y cian profundo (#00609A), degradado de texto hasta índigo (#3B35D3), tercera luz ambiental índigo, sombras teñidas de azul y filete de color en las tarjetas. El modo oscuro no cambia | 100/100 pares de contraste de tokens; peor caso sobre luz ambiental ≥ 4,83:1 calculado; 26/26 axe |
+| Eslogan traducido | ES «Diseñando ideas. Construyendo soluciones.» · EN «Engineering ideas. Building solutions.» (inicio, pie, menú, diagnóstico) | Prueba unitaria por idioma |
+
+La traducción del eslogan y la paleta clara son decisiones de identidad: quedan **pendientes de aprobación** (ver `docs/content/pendientes-validacion.md`).
+

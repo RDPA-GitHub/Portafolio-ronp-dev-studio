@@ -20,11 +20,7 @@ export function HomePage() {
         className={styles.intro}
         titleLevel={1}
         eyebrow={t.home.eyebrow}
-        title={
-          <span className={styles.slogan} lang="en">
-            Engineering ideas. Building solutions.
-          </span>
-        }
+        title={<span className={styles.slogan}>{t.meta.slogan}</span>}
         description={t.home.lead}
       >
         <p className={styles.badge}>

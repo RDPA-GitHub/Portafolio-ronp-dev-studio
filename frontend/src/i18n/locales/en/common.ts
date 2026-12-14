@@ -4,6 +4,8 @@ import type { Messages } from '../es/common';
 export const en: Messages = {
   meta: {
     siteName: 'RONP Dev Studio',
+    /** Eslogan de la marca, en el idioma activo. */
+    slogan: 'Engineering ideas. Building solutions.',
     initTitle: 'Technical status · RONP Dev Studio',
     sectionTitle: '{section} · RONP Dev Studio',
     notFoundTitle: 'Page not found · RONP Dev Studio',

@@ -6,6 +6,8 @@
 export const es = {
   meta: {
     siteName: 'RONP Dev Studio',
+    /** Eslogan de la marca, en el idioma activo. */
+    slogan: 'Diseñando ideas. Construyendo soluciones.',
     initTitle: 'Estado técnico · RONP Dev Studio',
     sectionTitle: '{section} · RONP Dev Studio',
     notFoundTitle: 'Página no encontrada · RONP Dev Studio',

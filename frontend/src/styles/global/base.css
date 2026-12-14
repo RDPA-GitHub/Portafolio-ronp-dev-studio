@@ -50,3 +50,22 @@ a {
 ::view-transition-new(root) {
   z-index: 2;
 }
+
+/*
+ * Sombreado del barrido: un anillo propio (ThemeProvider) que crece pegado al borde del círculo, con
+ * borde de luz y sombra hacia afuera. Va en su propia capa de la transición, encima de la página.
+ */
+@property --sweep-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+::view-transition-group(theme-sweep-ring),
+::view-transition-new(theme-sweep-ring) {
+  animation: none;
+}
+
+::view-transition-group(theme-sweep-ring) {
+  z-index: 3;
+}

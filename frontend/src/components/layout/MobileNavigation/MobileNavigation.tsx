@@ -162,9 +162,7 @@ export function MobileNavigation({ className }: { readonly className?: string | 
 
           <SocialLinks variant="labeled" className={styles.social} />
 
-          <p className={styles.slogan} lang="en">
-            Engineering ideas. Building solutions.
-          </p>
+          <p className={styles.slogan}>{t.meta.slogan}</p>
         </div>
       </dialog>
     </>

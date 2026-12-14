@@ -6,7 +6,7 @@
   min-height: 100dvh;
 }
 
-/* Luz ambiental Deep Ocean: una sola fuente, fija y tenue (no se anima, no consume recursos). */
+/* Luz ambiental: fija (no se anima, no consume recursos). En claro suma un toque índigo (ambient-3). */
 .shell::before {
   content: '';
   position: absolute;
@@ -15,7 +15,8 @@
   height: min(900px, 120vh);
   background:
     radial-gradient(50% 60% at 85% 0%, var(--color-ambient-1), transparent 70%),
-    radial-gradient(40% 50% at 0% 20%, var(--color-ambient-2), transparent 70%);
+    radial-gradient(40% 50% at 0% 20%, var(--color-ambient-2), transparent 70%),
+    radial-gradient(35% 45% at 70% 40%, var(--color-ambient-3), transparent 70%);
   pointer-events: none;
 }
 
