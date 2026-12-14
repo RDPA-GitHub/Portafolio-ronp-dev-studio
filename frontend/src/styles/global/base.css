@@ -1,0 +1,34 @@
+/* Base del documento: colores y tipografía de los tokens. */
+body {
+  min-height: 100dvh;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: var(--type-body-family);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-feature-settings: 'cv11', 'ss01', 'ss03';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+a {
+  color: var(--color-text-link);
+  text-underline-offset: 0.2em;
+}
+
+::selection {
+  background: var(--color-selection);
+}
+
+/* Cambio de tema: transición breve, solo de colores (ThemeProvider añade la clase un instante). */
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition:
+    background-color var(--motion-duration-panel) var(--motion-easing-standard),
+    color var(--motion-duration-panel) var(--motion-easing-standard),
+    border-color var(--motion-duration-panel) var(--motion-easing-standard),
+    fill var(--motion-duration-panel) var(--motion-easing-standard) !important;
+}

@@ -1,0 +1,180 @@
+/* Pantalla técnica temporal de P002. Solo tokens; no es el diseño definitivo del inicio. */
+.page {
+  position: relative;
+  display: grid;
+  gap: var(--spacing-xl);
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--spacing-xl) clamp(16px, 4vw, 48px) var(--spacing-3xl);
+}
+
+.page::before {
+  /* Luz ambiental azul: la única fuente de luz del sistema. */
+  content: '';
+  position: fixed;
+  inset: -20% -10% auto auto;
+  width: 60vmax;
+  height: 60vmax;
+  background: radial-gradient(closest-side, var(--color-ambient-1), transparent);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.hero {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.isotipo {
+  margin-bottom: var(--space-4);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-accent-emphasis);
+  font: var(--type-overline-weight) var(--type-overline-size) / var(--type-overline-line)
+    var(--type-overline-family);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font: var(--type-h1-weight) var(--type-h1-size) / var(--type-h1-line) var(--type-h1-family);
+  letter-spacing: var(--type-h1-tracking);
+  text-wrap: balance;
+}
+
+.slogan {
+  margin: 0;
+  background: var(--gradient-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font: var(--type-h4-weight) var(--type-h4-size) / var(--type-h4-line) var(--type-h4-family);
+}
+
+.lead {
+  margin: 0;
+  max-width: var(--size-content-prose);
+  color: var(--color-text-secondary);
+  font-size: var(--type-body-lg-size);
+  line-height: var(--type-body-lg-line);
+  text-wrap: pretty;
+}
+
+.panel {
+  padding: var(--card-padding);
+  border: var(--border-thin) solid var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+.panelTitle {
+  margin: 0 0 var(--space-4);
+  font: var(--type-h5-weight) var(--type-h5-size) / var(--type-h5-line) var(--type-h5-family);
+}
+
+.checks {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-top: var(--border-thin) solid var(--color-border);
+}
+
+.check:first-child {
+  border-top: 0;
+}
+
+.checkLabel {
+  color: var(--color-text-secondary);
+  font-size: var(--type-body-sm-size);
+}
+
+.checkValue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.check[data-tone='ok'] .checkValue svg {
+  color: var(--color-success);
+}
+
+.check[data-tone='loading'] .checkValue svg {
+  color: var(--color-info);
+}
+
+.check[data-tone='error'] .checkValue {
+  color: var(--color-error);
+}
+
+.checkDetail {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-text-tertiary);
+  font-size: var(--type-body-sm-size);
+}
+
+.checkDetail p {
+  margin: 0 0 var(--space-2);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--type-meta-size);
+}
+
+.retry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: var(--border-thin) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.retry:hover {
+  background: var(--color-state-hover);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

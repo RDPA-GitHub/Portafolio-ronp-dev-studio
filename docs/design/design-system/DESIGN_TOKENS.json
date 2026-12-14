@@ -1,5 +1,5 @@
 {
-  "$description": "RONP Dev Studio · Deep Ocean Studio · design tokens (W3C DTCG). Fuente: tokens.source.mjs",
+  "$description": "RONP Dev Studio · Deep Ocean Studio · design tokens (W3C DTCG). Fuente: frontend/design-tokens/tokens.source.mjs",
   "primitive": {
     "color": {
       "ocean": {

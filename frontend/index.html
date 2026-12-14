@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Sitio en construcción: no indexar hasta P017 (SEO) y la publicación autorizada. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/branding/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/branding/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/branding/apple-touch-icon.png" />
+    <!--
+      Aplica el tema guardado y el idioma ANTES del primer pintado (sin destello).
+      Es un archivo propio y no un script en línea: así la CSP puede ser script-src 'self' sin hashes.
+    -->
+    <script src="/theme-init.js"></script>
+    <title>RONP Dev Studio</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

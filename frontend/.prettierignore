@@ -1,0 +1,8 @@
+dist
+coverage
+public/branding
+package-lock.json
+src/styles/tokens
+src/styles/themes
+src/components/brand/isotipo-geometry.ts
+design-tokens/tokens.source.mjs

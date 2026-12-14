@@ -1,0 +1,51 @@
+# PLANTILLA (P002) · API de RONP Dev Studio. NO está instalada: se instala en P022 con autorización.
+# Destino: /etc/systemd/system/ronp-dev-studio-api.service
+#   Usuario de sistema propio · secretos en /etc/ronp-dev-studio/api.env (0640 root:ronp-dev-studio)
+#   HTTP 127.0.0.1:8330 (solo Nginx) · PostgreSQL 127.0.0.1:5432 (base propia, desde P012)
+[Unit]
+Description=RONP Dev Studio - API
+After=network.target postgresql.service
+Wants=postgresql.service
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=exec
+User=ronp-dev-studio
+Group=ronp-dev-studio
+WorkingDirectory=/var/lib/ronp-dev-studio
+EnvironmentFile=/etc/ronp-dev-studio/api.env
+Environment=SPRING_PROFILES_ACTIVE=prod
+ExecStart=/usr/lib/jvm/java-25-openjdk/bin/java \
+  -Xms96m -Xmx320m -XX:MaxMetaspaceSize=160m -Xss512k \
+  -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError \
+  -Dfile.encoding=UTF-8 -Duser.timezone=America/Santiago \
+  -jar /opt/ronp-dev-studio/current/api/ronp-dev-studio-api.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=180
+
+# Recursos: el Folio comparte 7,7 GB con otros servicios
+MemoryMax=512M
+CPUQuota=150%
+TasksMax=256
+
+# Endurecimiento
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ronp-dev-studio
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

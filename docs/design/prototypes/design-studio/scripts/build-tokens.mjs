@@ -1,4 +1,5 @@
-// Genera DESIGN_TOKENS.json (W3C DTCG) y tokens.css a partir de tokens.source.mjs, y verifica contrastes.
+// Genera la copia de tokens.css que usa el prototipo y verifica contrastes.
+// Desde P002 la documentación (docs/design/design-system) la genera frontend/design-tokens/build.mjs.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,7 +65,6 @@ L.push('/* Un panel anidado con data-theme="light" dentro de un sistema oscuro v
 L.push('@media (prefers-color-scheme: dark) {', '  :root:not([data-theme="light"]) [data-theme="light"] {', ...themeBlock(1).map((l) => '  ' + l), '  }', '}');
 L.push('@media (prefers-reduced-motion: reduce) {', '  :root {', '    --motion-duration-micro: 0.01ms; --motion-duration-component: 0.01ms;', '    --motion-duration-panel: 0.01ms; --motion-duration-page: 0.01ms; --motion-duration-ambient: 0s;', '  }', '}');
 const css = L.join('\n') + '\n';
-writeFileSync(`${ds}/tokens.css`, css);
 writeFileSync(`${studio}/src/styles/tokens.css`, css);
 
 // ── JSON (DTCG) ──────────────────────────────────────────────────────
@@ -82,7 +82,7 @@ for (const [grp, vals] of Object.entries(semantic))
     (json.semantic.light[grp] ??= {})[k] = { $type: t, $value: pair[1].replace(/\{/, '{primitive.') };
   }
 json.scale = scale; json.component = component;
-writeFileSync(`${ds}/DESIGN_TOKENS.json`, JSON.stringify(json, null, 2) + '\n');
+void json; // el JSON DTCG lo publica frontend/design-tokens/build.mjs
 
 // ── Verificación de contraste WCAG (pares texto/fondo que usa el sistema) ───────────────
 const hex = (c) => { const v = resolveRef(c); return /^#[0-9a-f]{6}$/i.test(v) ? v : null; };
@@ -103,7 +103,6 @@ for (const [i, theme] of [[0, 'oscuro'], [1, 'claro']]) {
   const btn = [[i === 0 ? '#0066E0' : '#0057D9', '#FFFFFF'], [i === 0 ? '#0057D9' : '#123BBF', '#FFFFFF']];
   for (const [b, f] of btn) { const r = ratio(f, b); if (r < 4.5) fails++; rows.push({ theme, fg: 'text-on-accent', bg: `botón primario ${b}`, fgHex: f, bgHex: b, ratio: +r.toFixed(2), min: 4.5, ok: r >= 4.5 }); }
 }
-writeFileSync(`${ds}/contrast-report.json`, JSON.stringify(rows, null, 2) + '\n');
 writeFileSync(`${studio}/src/styles/contrast-report.json`, JSON.stringify(rows, null, 2) + '\n');
 console.log(`tokens.css ${css.length} B · ${rows.length} pares verificados · ${fails} por debajo del mínimo`);
 if (fails) { for (const r of rows.filter((x) => !x.ok)) console.log('  FALLA', r); process.exitCode = 1; }

@@ -1,0 +1,86 @@
+# PLANTILLA (P002) · Nginx para RONP Dev Studio. NO está instalada: se instala en P022 con autorización.
+# Sigue la convención del Folio: releases inmutables en /opt/<proyecto>/releases/<id> y enlace "current".
+#
+# Reemplazar antes de instalar:
+#   __SERVER_NAME__   dominio público definitivo (pendiente de decidir: DP-06 / P022)
+#   __TLS_*__         certificado (Let's Encrypt si hay dominio propio; Tailscale si se publica por Funnel)
+
+# Límites de solicitudes en el borde (la API además limita por endpoint en fases de contacto y login).
+limit_req_zone $binary_remote_addr zone=rds_api:10m rate=20r/s;
+limit_req_zone $binary_remote_addr zone=rds_contact:10m rate=5r/m;
+
+upstream ronp_dev_studio_api {
+    server 127.0.0.1:8330;     # la API solo escucha en localhost
+    keepalive 16;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name __SERVER_NAME__;
+
+    ssl_certificate     __TLS_CERT__;
+    ssl_certificate_key __TLS_KEY__;
+
+    root /opt/ronp-dev-studio/current/web;
+    index index.html;
+    server_tokens off;
+    client_max_body_size 1m;   # el panel admin (subida de medios) tendrá su propio límite en fase de medios
+
+    # ── Cabeceras de seguridad (el frontend no usa scripts en línea: script-src 'self' sin hashes) ──
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+
+    # ── API (mismo origen: sin CORS) ──
+    location /api/ {
+        limit_req zone=rds_api burst=40 nodelay;
+        proxy_pass http://ronp_dev_studio_api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-Id $request_id;   # correlación Nginx ↔ API
+        proxy_read_timeout 15s;
+    }
+    location = /api/v1/contact {
+        limit_req zone=rds_contact burst=3 nodelay;
+        proxy_pass http://ronp_dev_studio_api;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-Id $request_id;
+    }
+
+    # ── Nunca se publican: Actuator, contrato OpenAPI, archivos ocultos ──
+    location ^~ /actuator { return 404; }
+    location ^~ /v3/api-docs { return 404; }
+    location ~ /\. { return 404; }
+
+    # ── Medios públicos (fase de medios): solo la carpeta pública, sin listado de directorios ──
+    # location /media/ { alias /var/lib/ronp-dev-studio/media/public/; autoindex off; expires 30d; }
+
+    # ── Recursos con hash en el nombre: caché inmutable ──
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    # ── Páginas (SPA). En P017 el prerender genera un HTML por ruta pública y las rutas
+    #    inexistentes responden 404 real (no 200) para los buscadores. ──
+    location / {
+        add_header Cache-Control "no-cache" always;
+        try_files $uri $uri/index.html /index.html;
+    }
+}
+
+server {
+    listen 80;
+    server_name __SERVER_NAME__;
+    return 301 https://$host$request_uri;
+}

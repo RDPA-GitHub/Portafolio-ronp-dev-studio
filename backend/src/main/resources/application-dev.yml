@@ -1,0 +1,16 @@
+# Desarrollo local en el Folio. `./mvnw spring-boot:run` activa este perfil.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false        # el servidor de desarrollo de Vite usa http
+
+springdoc:
+  api-docs:
+    enabled: true            # GET /v3/api-docs
+
+logging:
+  level:
+    com.ronp.devstudio: DEBUG
+  pattern:
+    level: "%5p [%X{requestId:-}]"

@@ -1,0 +1,8 @@
+# Producción (Folio, detrás de Nginx). Se activa con SPRING_PROFILES_ACTIVE=prod en systemd.
+# Valores sensibles (base de datos, correo) llegan por EnvironmentFile, fuera de Git.
+logging:
+  structured:
+    format:
+      console: ecs           # JSON (Elastic Common Schema) hacia journald; incluye requestId del MDC
+  level:
+    com.ronp.devstudio: INFO

@@ -1,0 +1,41 @@
+/* GENERADO por design-tokens/build.mjs desde tokens.source.mjs: no editar a mano. */
+:root {
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --space-32: 128px;
+  --spacing-3xs: var(--space-1);
+  --spacing-2xs: var(--space-2);
+  --spacing-xs: var(--space-3);
+  --spacing-sm: var(--space-4);
+  --spacing-md: var(--space-6);
+  --spacing-lg: var(--space-8);
+  --spacing-xl: var(--space-12);
+  --spacing-2xl: var(--space-16);
+  --spacing-3xl: var(--space-24);
+  --spacing-section: clamp(4rem, 2.6rem + 6vw, 8rem);
+  --spacing-gutter: clamp(16px, 1rem + 1vw, 24px);
+  --spacing-page-margin: clamp(16px, 4vw, 48px);
+  --size-content-max: 1320px;
+  --size-content-wide: 1600px;
+  --size-content-prose: 68ch;
+  --size-nav-height: 72px;
+  --size-nav-height-mobile: 64px;
+  --size-touch-min: 44px;
+  --size-control-sm: 36px;
+  --size-control-md: 44px;
+  --size-control-lg: 52px;
+  --size-icon-sm: 16px;
+  --size-icon-md: 20px;
+  --size-icon-lg: 24px;
+}

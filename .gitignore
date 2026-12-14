@@ -1,12 +1,32 @@
+# Dependencias y artefactos de build
 node_modules/
 dist/
 target/
-.env
-*.env
-!*.env.example
-.DS_Store
-.idea/
-.vscode/
 coverage/
 playwright-report/
 test-results/
+*.log
+
+# Entornos y secretos: solo se versionan las plantillas *.example y los .env.development/.production públicos del frontend
+.env
+.env.local
+.env.*.local
+*.env
+!*.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Medios subidos y datos locales: nunca en Git (viven en /var/lib/ronp-dev-studio)
+/media/
+/uploads/
+*.dump
+*.sql.gz
+
+# Sistema y editores
+.DS_Store
+.idea/
+.vscode/
+*.iml
+*.swp

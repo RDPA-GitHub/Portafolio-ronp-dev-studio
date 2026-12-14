@@ -1,0 +1,26 @@
+/* GENERADO por design-tokens/build.mjs desde tokens.source.mjs: no editar a mano. */
+:root {
+  --motion-duration-instant: 80ms;
+  --motion-duration-micro: 150ms;
+  --motion-duration-component: 240ms;
+  --motion-duration-panel: 320ms;
+  --motion-duration-page: 420ms;
+  --motion-duration-ambient: 14s;
+  --motion-easing-standard: cubic-bezier(.2, 0, 0, 1);
+  --motion-easing-out: cubic-bezier(.16, 1, .3, 1);
+  --motion-easing-in: cubic-bezier(.4, 0, 1, 1);
+  --motion-easing-inout: cubic-bezier(.65, 0, .35, 1);
+  --motion-fast: var(--motion-duration-micro);
+  --motion-base: var(--motion-duration-component);
+  --motion-slow: var(--motion-duration-panel);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-instant: 0.01ms;
+    --motion-duration-micro: 0.01ms;
+    --motion-duration-component: 0.01ms;
+    --motion-duration-panel: 0.01ms;
+    --motion-duration-page: 0.01ms;
+    --motion-duration-ambient: 0s;
+  }
+}

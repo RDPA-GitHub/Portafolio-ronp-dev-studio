@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+# Copias generadas desde docs/design/branding (npm run brand): la fuente está versionada allí.
+public/branding/
+# Entornos locales con valores propios (los .env.example/.development/.production sí se versionan)
+.env.local
+.env.*.local
+*.log

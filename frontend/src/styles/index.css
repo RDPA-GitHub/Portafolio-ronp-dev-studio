@@ -1,0 +1,18 @@
+/* Punto de entrada de estilos. El orden importa: tokens → temas → globales. */
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/manrope/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+
+/* Design tokens (generados por design-tokens/build.mjs) */
+@import './tokens/primitives.css';
+@import './tokens/typography.css';
+@import './tokens/spacing.css';
+@import './tokens/motion.css';
+@import './tokens/components.css';
+@import './themes/light.css';
+@import './themes/dark.css';
+
+/* Estilos globales (escritos a mano, consumen solo tokens) */
+@import './global/reset.css';
+@import './global/base.css';
+@import './global/accessibility.css';

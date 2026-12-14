@@ -1,0 +1,64 @@
+# Configuración común (todos los perfiles). Valores restrictivos por defecto:
+# cada perfil solo abre lo que necesita. Secretos: nunca aquí; variables de entorno.
+spring:
+  application:
+    name: ronp-dev-studio-api
+  main:
+    banner-mode: off
+  mvc:
+    problemdetails:
+      enabled: true          # errores RFC 9457 (application/problem+json)
+  threads:
+    virtual:
+      enabled: true          # Java 25: hilos virtuales para Tomcat
+
+server:
+  address: ${DEVSTUDIO_SERVER_ADDRESS:127.0.0.1}   # nunca expuesto directamente: Nginx delante
+  port: ${DEVSTUDIO_SERVER_PORT:8330}
+  forward-headers-strategy: framework               # respeta X-Forwarded-* de Nginx
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+    include-exception: false
+    whitelabel:
+      enabled: false
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: true
+        same-site: strict
+
+management:
+  endpoints:
+    access:
+      default: none          # todos los endpoints de Actuator cerrados…
+    web:
+      exposure:
+        include: health      # …salvo health
+  endpoint:
+    health:
+      access: read-only
+      show-details: never    # sin detalles de componentes, discos ni conexiones
+      probes:
+        enabled: true        # /actuator/health/liveness y /readiness
+  info:
+    env:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false           # el contrato OpenAPI solo se publica en dev
+
+devstudio:
+  site:
+    name: RONP Dev Studio
+    slogan: Engineering ideas. Building solutions.
+    default-locale: es
+    supported-locales: [es, en]
+
+logging:
+  level:
+    root: INFO

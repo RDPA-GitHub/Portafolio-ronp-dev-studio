@@ -1,0 +1,3 @@
+# Sitio en construcción: sin indexación hasta la publicación (P017 define la política definitiva).
+User-agent: *
+Disallow: /

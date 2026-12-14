@@ -1,0 +1,36 @@
+/* GENERADO por design-tokens/build.mjs desde tokens.source.mjs: no editar a mano. */
+:root,
+[data-theme] {
+  --button-height-sm: var(--size-control-sm);
+  --button-height-md: var(--size-control-md);
+  --button-height-lg: var(--size-control-lg);
+  --button-radius: var(--radius-md);
+  --button-padding-x: var(--spacing-md);
+  --button-gap: var(--spacing-2xs);
+  --button-primary-bg: var(--gradient-action);
+  --button-primary-text: var(--color-text-on-accent);
+  --button-primary-shadow: var(--shadow-glow);
+  --button-secondary-bg: var(--color-action-secondary);
+  --button-secondary-border: var(--color-border);
+  --card-radius: var(--radius-xl);
+  --card-padding: clamp(20px, 1rem + 1vw, 28px);
+  --card-bg: var(--color-surface-glass);
+  --card-border: var(--color-border-subtle);
+  --card-shadow: var(--shadow-md);
+  --card-hover-shadow: var(--shadow-elevated);
+  --input-height: var(--size-control-lg);
+  --input-radius: var(--radius-md);
+  --input-bg: var(--color-surface);
+  --input-border: var(--color-border-strong);
+  --input-border-focus: var(--color-focus);
+  --nav-height: var(--size-nav-height);
+  --nav-pill-radius: var(--radius-pill);
+  --nav-pill-active-bg: var(--color-state-selected);
+  --nav-pill-active-border: var(--color-accent-emphasis);
+  --chip-radius: var(--radius-pill);
+  --chip-height: 28px;
+  --tooltip-bg: var(--color-text-primary);
+  --tooltip-text: var(--color-background);
+  --tooltip-radius: var(--radius-sm);
+  --focus-ring: 0 0 0 var(--border-focus) var(--color-background), 0 0 0 calc(var(--border-focus) + var(--border-focus-offset)) var(--color-focus);
+}

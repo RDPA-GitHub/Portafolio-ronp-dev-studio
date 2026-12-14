@@ -1,0 +1,7 @@
+# Pruebas automatizadas: puerto aleatorio y sin dependencias externas.
+server:
+  port: 0
+  servlet:
+    session:
+      cookie:
+        secure: false

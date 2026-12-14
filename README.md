@@ -8,13 +8,40 @@ Portafolio profesional de ingeniería y desarrollo de software de **Ronald Peña
 |---|---|
 | Nombre técnico | `ronp-dev-studio` |
 | Identidad visual | Deep Ocean Studio |
-| Estado | **P001 entregado, pendiente de aprobación**: identidad visual y sistema de diseño ([informe](docs/prompts/P001/P001_REPORT.md)) |
+| Estado | **P002 entregado, pendiente de aprobación**: base técnica compilable y probada ([informe](docs/prompts/P002/P002_REPORT.md)). P001 pendiente de aprobación ([informe](docs/prompts/P001/P001_REPORT.md)) |
 | Infraestructura | Servidor HP Folio (Arch Linux) |
-| Frontend | React + TypeScript + Vite (sin Next.js) |
+| Frontend | React 19 + TypeScript 6 + Vite 8 + React Router 8 (sin Next.js) |
 | Backend | Java 25 + Spring Boot 4.2: monolito modular con arquitectura hexagonal |
-| Persistencia | PostgreSQL 18 (instancia local del Folio, base dedicada) + Flyway |
+| Persistencia | PostgreSQL 18 (instancia local del Folio, base dedicada) + Flyway, desde P012 |
 | Implementa | Claude Code |
 | Audita | Codex (auditoría independiente, P020) |
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| [`frontend/`](frontend/) | Aplicación React ([arquitectura](docs/architecture/FRONTEND_ARCHITECTURE.md)) |
+| [`backend/`](backend/) | API Spring Boot hexagonal ([arquitectura](docs/architecture/BACKEND_ARCHITECTURE.md)) |
+| [`infrastructure/`](infrastructure/README.md) | Plantillas Nginx/systemd/entorno (no instaladas) |
+| [`docs/`](docs/architecture/ARCHITECTURE.md) | Arquitectura, API, infraestructura, ADR, diseño y prompts |
+
+## Comandos (en el Folio)
+
+```bash
+scripts/verificar.sh                                   # todo: lint, formato, pruebas y build (igual que la CI)
+
+cd backend && export JAVA_HOME=$HOME/.local/jdk/temurin-25
+./mvnw verify                                          # compila + pruebas + jar
+./mvnw spring-boot:run                                 # API en 127.0.0.1:8330 (perfil dev)
+
+cd frontend && npm ci
+npm run dev                                            # http://127.0.0.1:8322 (proxy /api → :8330)
+npm run verify                                         # lint + formato + pruebas + build
+npm run tokens                                         # regenerar design tokens
+```
+
+Health check: `curl -s 127.0.0.1:8330/actuator/health`. Convenciones de la API: [API_CONVENTIONS.md](docs/api/API_CONVENTIONS.md).
+Ramas: `main` estable, `feature/*`, `fix/*`, `hotfix/*`; commits con Conventional Commits; push solo con autorización.
 
 ## Documentación
 
