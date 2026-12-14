@@ -26,10 +26,12 @@ Todas son gratuitas y compatibles con el uso previsto; no hay servicios ni licen
 | vitest · jsdom | 5.1.2 · 31.3.0 | MIT | Pruebas |
 | @testing-library/react · dom · jest-dom · user-event | 16.3.3 · 10.4.2 · 8.0.0 · 14.6.15 | MIT | Pruebas de componentes |
 | @types/react · @types/react-dom · @types/node | 19.3.4 · 19.3.0 · 22.20.8 | MIT | Tipos |
+| axe-core | 4.14.1 | MPL-2.0 | Accesibilidad automática en las pruebas (P003; reemplaza a jsx-a11y, incompatible con ESLint 10) |
 
 Licencias en el árbol de desarrollo, además de MIT, Apache, ISC y BSD:
 - `lightningcss` (MPL-2.0, transitiva de Vite): copyleft limitado a sus propios archivos y solo herramienta de build;
-- `caniuse-lite` (CC-BY-4.0, datos de navegadores): solo build.
+- `caniuse-lite` (CC-BY-4.0, datos de navegadores): solo build;
+- `axe-core` (MPL-2.0, directa desde P003): solo pruebas, no se empaqueta.
 
 Ninguna se incorpora al producto. `npm audit`: **0 vulnerabilidades** (producción y desarrollo).
 

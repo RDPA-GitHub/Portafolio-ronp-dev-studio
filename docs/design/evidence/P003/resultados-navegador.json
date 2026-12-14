@@ -1,0 +1,835 @@
+{
+ "fecha": "2026-12-14",
+ "navegador": "Chromium 158 (sistema del Folio) + playwright-core 1.66.0 fuera del repositorio",
+ "url": "vista previa local de producción (vite preview)",
+ "desbordamientos": [],
+ "consola": [],
+ "comprobaciones": [
+  {
+   "name": "encabezado: transparente arriba, con superficie al desplazar",
+   "ok": true,
+   "detail": "{\"s\":\"true\",\"bg\":\"color(srgb 0.0196078 0.0509804 0.0980392 / 0.86)\",\"bf\":\"blur(16px) saturate(1.3)\"}"
+  },
+  {
+   "name": "volver arriba aparece tras desplazarse",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "volver arriba: scroll 0 y foco en la marca",
+   "ok": true,
+   "detail": "scrollY=0 foco=site-home-link"
+  },
+  {
+   "name": "Tab 1: «Saltar al contenido» visible en pantalla",
+   "ok": true,
+   "detail": "{\"t\":\"Saltar al contenido\",\"top\":12,\"outline\":\"solid\"}"
+  },
+  {
+   "name": "Enter en el salto lleva el foco a <main>",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "orden de tabulación lógico en el encabezado y foco visible",
+   "ok": true,
+   "detail": "a:Saltar al contenido|solid → a:RONP Dev Studio by Ronal|solid → a:Inicio|solid → a:Sobre mí|solid → a:Skills|solid → a:Proyectos|solid → a:Experiencia|solid → a:Tech Lab|solid → a:Contacto|solid → a:ESEspañol|solid → a:ENEnglish|solid → button:Claro|solid → button:Oscuro|solid → button:Sistema|solid"
+  },
+  {
+   "name": "navegación interna sin recarga (SPA) y foco en main",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "botón atrás vuelve al inicio",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "botón adelante vuelve a Proyectos",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "nueva página arriba; atrás restaura la posición",
+   "ok": true,
+   "detail": "nueva=0 restaurada=971"
+  },
+  {
+   "name": "enlace con ancla: la sección queda bajo el encabezado, no tapada",
+   "ok": true,
+   "detail": "{\"top\":87.96875,\"h\":72}"
+  },
+  {
+   "name": "indicador alineado al cargar /proyectos",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "indicador alineado al cargar /tech-lab",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "indicador alineado al cargar /en/contacto",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "indicador alineado tras navegar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Chromium: nombre accesible de la marca",
+   "ok": true,
+   "detail": "[\"RONP DEV STUDIO by Ronald Peña — Inicio\",\"RONP DEV STUDIO by Ronald Peña — Inicio\"]"
+  },
+  {
+   "name": "cambio a inglés conserva la página y traduce",
+   "ok": true,
+   "detail": "{\"p\":\"/en/proyectos\",\"lang\":\"en\",\"nav\":\"Home\"}"
+  },
+  {
+   "name": "preferencia de idioma recordada al volver a la portada",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sin destello: tema guardado aplicado antes de pintar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "valor de tema inválido: se ignora (sistema)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "menú vertical 390×844: abierto, dentro de la pantalla, foco dentro, fondo bloqueado",
+   "ok": true,
+   "detail": "{\"open\":true,\"l\":0,\"r\":390,\"t\":0,\"b\":844,\"vw\":390,\"vh\":844,\"inside\":true,\"lock\":\"hidden\",\"scrollable\":false}"
+  },
+  {
+   "name": "menú vertical: el foco no sale del diálogo",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "menú vertical: Escape cierra y devuelve el foco al botón",
+   "ok": true,
+   "detail": "{\"open\":false,\"focus\":\"dialog\"}"
+  },
+  {
+   "name": "áreas táctiles del encabezado vertical",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "menú vertical: elegir sección navega y cierra",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "menú horizontal 844×390: abierto, dentro de la pantalla, foco dentro, fondo bloqueado",
+   "ok": true,
+   "detail": "{\"open\":true,\"l\":444,\"r\":844,\"t\":0,\"b\":390,\"vw\":844,\"vh\":390,\"inside\":true,\"lock\":\"hidden\",\"scrollable\":true}"
+  },
+  {
+   "name": "menú horizontal: el foco no sale del diálogo",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "menú horizontal: Escape cierra y devuelve el foco al botón",
+   "ok": true,
+   "detail": "{\"open\":false,\"focus\":\"dialog\"}"
+  },
+  {
+   "name": "áreas táctiles del encabezado horizontal",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "menú horizontal: elegir sección navega y cierra",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "menú compacto 320×568: abierto, dentro de la pantalla, foco dentro, fondo bloqueado",
+   "ok": true,
+   "detail": "{\"open\":true,\"l\":0,\"r\":320,\"t\":0,\"b\":568,\"vw\":320,\"vh\":568,\"inside\":true,\"lock\":\"hidden\",\"scrollable\":true}"
+  },
+  {
+   "name": "menú compacto: el foco no sale del diálogo",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "menú compacto: Escape cierra y devuelve el foco al botón",
+   "ok": true,
+   "detail": "{\"open\":false,\"focus\":\"dialog\"}"
+  },
+  {
+   "name": "áreas táctiles del encabezado compacto",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "menú compacto: elegir sección navega y cierra",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "movimiento reducido: transiciones de página y menú ~0",
+   "ok": true,
+   "detail": "página=1e-05s menú=1e-05s"
+  }
+ ],
+ "axe": [
+  {
+   "label": "contraste dark 1440px /",
+   "violations": [],
+   "incomplete": [
+    "por revisar 22: ._slogan_qpxkp_6: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._name_1mqac_34: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._descriptor_1mqac_42: bgGradient | ._brand_1k7og_37 > ._signature_1mqac_54[data-part=\"signature\"]: bgGradient | ._slogan_1k7og_43: bgGradient | ._description_1k7og_51: bgGradient"
+   ]
+  },
+  {
+   "label": "contraste dark 1440px /sobre-mi",
+   "violations": [],
+   "incomplete": [
+    "por revisar 21: ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._name_1mqac_34: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._descriptor_1mqac_42: bgGradient | ._brand_1k7og_37 > ._signature_1mqac_54[data-part=\"signature\"]: bgGradient | ._slogan_1k7og_43: bgGradient | ._description_1k7og_51: bgGradient | ._author_1k7og_52: bgGradient"
+   ]
+  },
+  {
+   "label": "contraste dark 1440px /404",
+   "violations": [],
+   "incomplete": [
+    "por revisar 22: ._primary_16vgc_63 > span: pseudoContent | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._name_1mqac_34: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._descriptor_1mqac_42: bgGradient | ._brand_1k7og_37 > ._signature_1mqac_54[data-part=\"signature\"]: bgGradient | ._slogan_1k7og_43: bgGradient | ._description_1k7og_51: bgGradient"
+   ]
+  },
+  {
+   "label": "contraste dark 390px /",
+   "violations": [],
+   "incomplete": [
+    "por revisar 22: ._slogan_qpxkp_6: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._name_1mqac_34: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._descriptor_1mqac_42: bgGradient | ._brand_1k7og_37 > ._signature_1mqac_54[data-part=\"signature\"]: bgGradient | ._slogan_1k7og_43: bgGradient | ._description_1k7og_51: bgGradient"
+   ]
+  },
+  {
+   "label": "contraste dark 390px /sobre-mi",
+   "violations": [],
+   "incomplete": [
+    "por revisar 21: ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._name_1mqac_34: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._descriptor_1mqac_42: bgGradient | ._brand_1k7og_37 > ._signature_1mqac_54[data-part=\"signature\"]: bgGradient | ._slogan_1k7og_43: bgGradient | ._description_1k7og_51: bgGradient | ._author_1k7og_52: bgGradient"
+   ]
+  },
+  {
+   "label": "contraste dark 390px /404",
+   "violations": [],
+   "incomplete": [
+    "por revisar 22: ._primary_16vgc_63 > span: pseudoContent | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._name_1mqac_34: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._descriptor_1mqac_42: bgGradient | ._brand_1k7og_37 > ._signature_1mqac_54[data-part=\"signature\"]: bgGradient | ._slogan_1k7og_43: bgGradient | ._description_1k7og_51: bgGradient"
+   ]
+  },
+  {
+   "label": "contraste light 1440px /",
+   "violations": [],
+   "incomplete": [
+    "por revisar 19: ._slogan_qpxkp_6: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._name_1mqac_34: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._descriptor_1mqac_42: bgGradient | ._brand_1k7og_37 > ._signature_1mqac_54[data-part=\"signature\"]: bgGradient | ._slogan_1k7og_43: bgGradient | ._description_1k7og_51: bgGradient"
+   ]
+  },
+  {
+   "label": "contraste light 1440px /sobre-mi",
+   "violations": [],
+   "incomplete": [
+    "por revisar 18: ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._name_1mqac_34: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._descriptor_1mqac_42: bgGradient | ._brand_1k7og_37 > ._signature_1mqac_54[data-part=\"signature\"]: bgGradient | ._slogan_1k7og_43: bgGradient | ._description_1k7og_51: bgGradient | ._author_1k7og_52: bgGradient"
+   ]
+  },
+  {
+   "label": "contraste light 1440px /404",
+   "violations": [],
+   "incomplete": [
+    "por revisar 19: ._primary_16vgc_63 > span: pseudoContent | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._name_1mqac_34: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._descriptor_1mqac_42: bgGradient | ._brand_1k7og_37 > ._signature_1mqac_54[data-part=\"signature\"]: bgGradient | ._slogan_1k7og_43: bgGradient | ._description_1k7og_51: bgGradient"
+   ]
+  },
+  {
+   "label": "contraste light 390px /",
+   "violations": [],
+   "incomplete": [
+    "por revisar 19: ._slogan_qpxkp_6: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._name_1mqac_34: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._descriptor_1mqac_42: bgGradient | ._brand_1k7og_37 > ._signature_1mqac_54[data-part=\"signature\"]: bgGradient | ._slogan_1k7og_43: bgGradient | ._description_1k7og_51: bgGradient"
+   ]
+  },
+  {
+   "label": "contraste light 390px /sobre-mi",
+   "violations": [],
+   "incomplete": [
+    "por revisar 18: ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._name_1mqac_34: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._descriptor_1mqac_42: bgGradient | ._brand_1k7og_37 > ._signature_1mqac_54[data-part=\"signature\"]: bgGradient | ._slogan_1k7og_43: bgGradient | ._description_1k7og_51: bgGradient | ._author_1k7og_52: bgGradient"
+   ]
+  },
+  {
+   "label": "contraste light 390px /404",
+   "violations": [],
+   "incomplete": [
+    "por revisar 19: ._primary_16vgc_63 > span: pseudoContent | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._name_1mqac_34: bgGradient | ._brand_1k7og_37 > ._wordmark_1mqac_28 > ._descriptor_1mqac_42: bgGradient | ._brand_1k7og_37 > ._signature_1mqac_54[data-part=\"signature\"]: bgGradient | ._slogan_1k7og_43: bgGradient | ._description_1k7og_51: bgGradient"
+   ]
+  },
+  {
+   "label": "dark 1440px /",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":65}"
+   ]
+  },
+  {
+   "label": "dark 1440px /sobre-mi",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":46}"
+   ]
+  },
+  {
+   "label": "dark 1440px /404",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":39}"
+   ]
+  },
+  {
+   "label": "dark 390px /",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":55}"
+   ]
+  },
+  {
+   "label": "dark 390px /sobre-mi",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":36}"
+   ]
+  },
+  {
+   "label": "dark 390px /404",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":29}"
+   ]
+  },
+  {
+   "label": "dark 390px menú abierto",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":23}"
+   ]
+  },
+  {
+   "label": "light 1440px /",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":65}"
+   ]
+  },
+  {
+   "label": "light 1440px /sobre-mi",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":46}"
+   ]
+  },
+  {
+   "label": "light 1440px /404",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":39}"
+   ]
+  },
+  {
+   "label": "light 390px /",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":55}"
+   ]
+  },
+  {
+   "label": "light 390px /sobre-mi",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":36}"
+   ]
+  },
+  {
+   "label": "light 390px /404",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":29}"
+   ]
+  },
+  {
+   "label": "light 390px menú abierto",
+   "violations": [],
+   "incomplete": [
+    "contraste por revisar: {\"pseudoContent\":23}"
+   ]
+  }
+ ],
+ "encabezado_por_ancho": [
+  {
+   "w": 2560,
+   "scheme": "dark",
+   "navbar": true,
+   "menu": false,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1920,
+   "scheme": "dark",
+   "navbar": true,
+   "menu": false,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1440,
+   "scheme": "dark",
+   "navbar": true,
+   "menu": false,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1360,
+   "scheme": "dark",
+   "navbar": true,
+   "menu": false,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1320,
+   "scheme": "dark",
+   "navbar": true,
+   "menu": false,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1280,
+   "scheme": "dark",
+   "navbar": true,
+   "menu": false,
+   "signature": false,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1180,
+   "scheme": "dark",
+   "navbar": true,
+   "menu": false,
+   "signature": false,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1179,
+   "scheme": "dark",
+   "navbar": false,
+   "menu": true,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1100,
+   "scheme": "dark",
+   "navbar": false,
+   "menu": true,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1024,
+   "scheme": "dark",
+   "navbar": false,
+   "menu": true,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 900,
+   "scheme": "dark",
+   "navbar": false,
+   "menu": true,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 768,
+   "scheme": "dark",
+   "navbar": false,
+   "menu": true,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 767,
+   "scheme": "dark",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": true,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 600,
+   "scheme": "dark",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": true,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 430,
+   "scheme": "dark",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": true,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 390,
+   "scheme": "dark",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": true,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 360,
+   "scheme": "dark",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": true,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 359,
+   "scheme": "dark",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": false,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 320,
+   "scheme": "dark",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": false,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 2560,
+   "scheme": "light",
+   "navbar": true,
+   "menu": false,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1920,
+   "scheme": "light",
+   "navbar": true,
+   "menu": false,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1440,
+   "scheme": "light",
+   "navbar": true,
+   "menu": false,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1360,
+   "scheme": "light",
+   "navbar": true,
+   "menu": false,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1320,
+   "scheme": "light",
+   "navbar": true,
+   "menu": false,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1280,
+   "scheme": "light",
+   "navbar": true,
+   "menu": false,
+   "signature": false,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1180,
+   "scheme": "light",
+   "navbar": true,
+   "menu": false,
+   "signature": false,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1179,
+   "scheme": "light",
+   "navbar": false,
+   "menu": true,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1100,
+   "scheme": "light",
+   "navbar": false,
+   "menu": true,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 1024,
+   "scheme": "light",
+   "navbar": false,
+   "menu": true,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 900,
+   "scheme": "light",
+   "navbar": false,
+   "menu": true,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 768,
+   "scheme": "light",
+   "navbar": false,
+   "menu": true,
+   "signature": true,
+   "lang": true,
+   "theme": true,
+   "toggle": false,
+   "headerH": 72,
+   "clipped": 0
+  },
+  {
+   "w": 767,
+   "scheme": "light",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": true,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 600,
+   "scheme": "light",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": true,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 430,
+   "scheme": "light",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": true,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 390,
+   "scheme": "light",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": true,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 360,
+   "scheme": "light",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": true,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 359,
+   "scheme": "light",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": false,
+   "headerH": 64,
+   "clipped": 0
+  },
+  {
+   "w": 320,
+   "scheme": "light",
+   "navbar": false,
+   "menu": true,
+   "signature": false,
+   "lang": false,
+   "theme": false,
+   "toggle": false,
+   "headerH": 64,
+   "clipped": 0
+  }
+ ],
+ "nombre_accesible_marca": [
+  "RONP DEV STUDIO by Ronald Peña — Inicio",
+  "RONP DEV STUDIO by Ronald Peña — Inicio"
+ ]
+}

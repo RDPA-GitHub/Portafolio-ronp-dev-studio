@@ -24,3 +24,6 @@ Nada de esta lista se publica hasta que el propietario lo confirme. Formato del 
 | proyecto.unbroken | Permiso del cliente y nivel de detalle | REF-002: «Venta y control de productos con QR» | Requiere autorización |
 | proyecto.ronp-smart-key | Qué es, estado | — | Falta |
 | techlab.* | Experimentos a mostrar | — | Falta |
+| footer.description | «Portafolio y laboratorio de ingeniería de software de Ronald Peña.» (es/en) | P003 (descripción neutra del sitio, sin datos profesionales) | Por confirmar |
+| perfil.ubicacion | Ubicación general para el pie (ej. ciudad o país) | — | Falta (el pie la muestra solo si se aprueba) |
+| enlaces.* (P003) | El encabezado, el menú y el pie ya muestran GitHub, LinkedIn y correo en cuanto se agreguen a `frontend/src/app/config/profile.ts` | — | Esperando URLs |

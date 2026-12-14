@@ -1,8 +1,6 @@
 import { CheckCircle2, CircleAlert, LoaderCircle, RotateCcw } from 'lucide-react';
 import { useCallback, type ReactNode } from 'react';
 import { Isotipo } from '../../components/brand/Isotipo';
-import { LanguageSelector } from '../../components/ui/LanguageSelector';
-import { ThemeSelector } from '../../components/ui/ThemeSelector';
 import { useContentSource } from '../../hooks/useContentSource';
 import { useResource } from '../../hooks/useResource';
 import { useTheme } from '../../hooks/useTheme';
@@ -45,8 +43,8 @@ function errorReason(error: unknown, t: Messages): string {
 }
 
 /**
- * Pantalla técnica TEMPORAL de P002: verifica de punta a punta frontend → API → configuración.
- * No es la página de inicio definitiva (P003/P004).
+ * Diagnóstico técnico (creado en P002, en /estado desde P003): verifica de punta a punta
+ * frontend → API → configuración. No aparece en la navegación y no se indexa.
  */
 export function InitPage() {
   const { t } = useI18n();
@@ -58,10 +56,7 @@ export function InitPage() {
   return (
     <div className={styles.page}>
       <title>{t.meta.initTitle}</title>
-      <div className={styles.tools}>
-        <ThemeSelector />
-        <LanguageSelector />
-      </div>
+      <meta name="robots" content="noindex" />
 
       <header className={styles.hero}>
         <Isotipo height={96} title="RONP Dev Studio" className={styles.isotipo} />

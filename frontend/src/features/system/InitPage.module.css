@@ -1,30 +1,10 @@
-/* Pantalla técnica temporal de P002. Solo tokens; no es el diseño definitivo del inicio. */
+/* Diagnóstico técnico (/estado). Solo tokens. */
 .page {
-  position: relative;
   display: grid;
   gap: var(--spacing-xl);
   max-width: 46rem;
   margin: 0 auto;
   padding: var(--spacing-xl) clamp(16px, 4vw, 48px) var(--spacing-3xl);
-}
-
-.page::before {
-  /* Luz ambiental azul: la única fuente de luz del sistema. */
-  content: '';
-  position: fixed;
-  inset: -20% -10% auto auto;
-  width: 60vmax;
-  height: 60vmax;
-  background: radial-gradient(closest-side, var(--color-ambient-1), transparent);
-  pointer-events: none;
-  z-index: -1;
-}
-
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-3);
 }
 
 .hero {

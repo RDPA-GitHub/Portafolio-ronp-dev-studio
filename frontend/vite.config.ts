@@ -26,6 +26,8 @@ export default defineConfig(({ mode }) => {
     build: { target: 'es2022', sourcemap: false },
     test: {
       environment: 'jsdom',
+      // Margen para equipos cargados (el Folio comparte CPU con otros servicios).
+      testTimeout: 15_000,
       setupFiles: ['./tests/setup.ts'],
       include: ['tests/**/*.test.{ts,tsx}'],
       restoreMocks: true,

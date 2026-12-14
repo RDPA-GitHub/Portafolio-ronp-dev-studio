@@ -38,3 +38,25 @@ export function format(template: string, values: Record<string, string | number>
     key in values ? String(values[key]) : match,
   );
 }
+
+/** Ruta de una sección en un idioma: localePath('en', 'proyectos') → "/en/proyectos"; ('es', '') → "/". */
+export function localePath(locale: Locale, path: string): string {
+  const clean = path.replace(/^\/+/, '');
+  return `${localePrefix(locale)}/${clean}`.replace(/\/$/, '') || '/';
+}
+
+/** Clave de la preferencia de idioma (la elige el usuario con el selector). */
+export const LOCALE_STORAGE_KEY = 'rds-locale';
+
+export const isLocale = (value: unknown): value is Locale =>
+  typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
+
+/**
+ * Persistencia del idioma sin romper los enlaces compartidos: la preferencia guardada solo se
+ * aplica al entrar por la portada sin idioma ("/"). Cualquier otra URL manda (es un enlace explícito).
+ * Un valor guardado inválido se ignora. Devuelve la ruta a la que redirigir o null.
+ */
+export function initialLocaleRedirect(pathname: string, stored: string | null): string | null {
+  if (pathname !== '/' || !isLocale(stored) || stored === DEFAULT_LOCALE) return null;
+  return localePath(stored, '');
+}

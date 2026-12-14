@@ -1,0 +1,112 @@
+/*
+ * Encabezado responsive. Cortes (px, alineados con --breakpoint-*):
+ *   ≥ 1180  navegación completa + idioma + tema (+ firma ≥ 1320, + perfiles ≥ 1360)
+ *   768–1179 marca con firma + idioma + tema + menú
+ *   360–767  marca compacta + alternar tema + menú
+ *   < 360    marca compacta + menú
+ * Las media queries no admiten variables CSS: los valores se repiten en MobileNavigation.tsx.
+ */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  height: var(--size-nav-height);
+  border-bottom: var(--border-thin) solid transparent;
+  background: transparent;
+  transition:
+    background-color var(--motion-duration-component) var(--motion-easing-standard),
+    border-color var(--motion-duration-component) var(--motion-easing-standard),
+    box-shadow var(--motion-duration-component) var(--motion-easing-standard);
+}
+
+/* Al desplazarse: superficie translúcida + borde + sombra suave. */
+.header[data-scrolled='true'] {
+  border-bottom-color: var(--color-border-subtle);
+  background: color-mix(in srgb, var(--color-background) 86%, transparent);
+  box-shadow: 0 10px 30px -24px var(--color-overlay);
+  backdrop-filter: blur(var(--blur-glass)) saturate(1.3);
+}
+
+/* Sin backdrop-filter, una superficie opaca garantiza la legibilidad. */
+@supports not (backdrop-filter: blur(1px)) {
+  .header[data-scrolled='true'] {
+    background: var(--color-background);
+  }
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: var(--spacing-md);
+  height: 100%;
+}
+
+.brand {
+  justify-self: start;
+}
+
+.actions {
+  display: flex;
+  justify-self: end;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.menu,
+.themeToggle {
+  display: none;
+}
+
+/* Firma: oculta en el tramo justo de escritorio, donde la navegación necesita el espacio. */
+@media (min-width: 1180px) and (max-width: 1319.98px) {
+  .brand [data-part='signature'] {
+    display: none;
+  }
+}
+
+@media (max-width: 1359.98px) {
+  .social {
+    display: none;
+  }
+}
+
+@media (max-width: 1179.98px) {
+  .inner {
+    grid-template-columns: 1fr auto;
+  }
+
+  .navbar {
+    display: none;
+  }
+
+  .menu {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .header {
+    height: var(--size-nav-height-mobile);
+  }
+
+  .brand {
+    --_h: 34px;
+  }
+
+  .brand [data-part='signature'],
+  .language,
+  .theme {
+    display: none;
+  }
+
+  .themeToggle {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .themeToggle {
+    display: none;
+  }
+}

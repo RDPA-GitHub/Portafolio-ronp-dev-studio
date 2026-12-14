@@ -1,24 +1,29 @@
-import { Compass } from 'lucide-react';
-import { Link } from 'react-router';
-import { StateMessage } from '../../components/feedback/StateMessage';
-import { localePrefix } from '../../i18n/config';
+import { Compass, House } from 'lucide-react';
+import { StateMessage } from '../../components/feedback/StateMessage/StateMessage';
+import { ButtonLink } from '../../components/ui/Button/Button';
+import { localePath } from '../../i18n/config';
 import { useI18n } from '../../i18n/i18n-context';
 
 /**
- * Ruta inexistente. En una SPA el servidor responde 200; el estado HTTP 404 real para los
- * buscadores lo resuelve el prerender + Nginx en P017 (ver FRONTEND_ARCHITECTURE.md).
+ * Ruta inexistente (o /404). En una SPA el servidor responde 200; el estado HTTP 404 real para los
+ * buscadores se resuelve con el prerender + Nginx (P017 y P022).
  */
 export function NotFoundPage() {
   const { locale, t } = useI18n();
   return (
     <StateMessage
-      icon={<Compass size={28} />}
+      icon={<Compass />}
+      code={t.notFound.code}
       title={t.notFound.title}
-      action={<Link to={localePrefix(locale) || '/'}>{t.notFound.back}</Link>}
+      action={
+        <ButtonLink variant="primary" to={localePath(locale, '')} iconStart={<House aria-hidden="true" />}>
+          {t.notFound.back}
+        </ButtonLink>
+      }
     >
       <title>{t.meta.notFoundTitle}</title>
       <meta name="robots" content="noindex" />
-      {t.notFound.text}
+      <p>{t.notFound.text}</p>
     </StateMessage>
   );
 }

@@ -15,3 +15,9 @@
 - Frontend React 19 / TS 6 / Vite 8: tokens de P001 por capas, tema claro/oscuro/sistema sin destello, i18n por URL, cliente HTTP único, origen de contenido API/demo (demo bloqueada en producción), pantalla técnica temporal; 26 pruebas.
 - Fuente única de design tokens movida a `frontend/design-tokens/`; el prototipo de P001 la reutiliza.
 - Documentación de arquitectura, convenciones de API, ADR 0001–0007, inventario de dependencias, plan de despliegue en el Folio y plantillas Nginx/systemd.
+
+## P003 · 2026-12-14 (pendiente de aprobación)
+- Layout público completo: AppShell, RootLayout (idioma y desplazamiento), PublicLayout, encabezado fijo con superficie al desplazar, navegación de escritorio con indicador activo, menú móvil sobre `<dialog>` modal, pie profesional y «volver arriba».
+- Componentes base: BrandLogo (logotipo horizontal de P001 como texto real), Button, IconButton, ThemeSwitcher (+ alternancia rápida), LanguageSwitcher (ES | EN), SocialLinks (solo URLs aprobadas y validadas), PageContainer, SectionContainer, LoadingState, ErrorState.
+- Rutas públicas de las 7 secciones (+ `/proyectos/:slug`, `/404`, `/estado` de diagnóstico) con páginas provisionales rotuladas «En construcción»; preferencia de idioma persistente.
+- 49 pruebas de frontend (23 nuevas de layout, componentes y accesibilidad con axe-core) y verificación en Chromium real: 19 anchos × 2 temas sin desbordes, 36/36 comprobaciones, 26/26 análisis axe sin infracciones; capturas en `docs/design/evidence/P003/`.

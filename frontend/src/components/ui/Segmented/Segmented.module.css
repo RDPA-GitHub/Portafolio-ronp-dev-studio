@@ -1,0 +1,75 @@
+/* Control segmentado compartido por el selector de tema y el de idioma (catálogo de P001). */
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: var(--border-thin) solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 36px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 3px);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: 600 0.8125rem / 1 var(--font-body);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-micro) var(--motion-easing-standard),
+    color var(--motion-duration-micro) var(--motion-easing-standard),
+    box-shadow var(--motion-duration-micro) var(--motion-easing-standard);
+}
+
+.option svg {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--motion-duration-component) var(--motion-easing-out);
+}
+
+.option:hover {
+  color: var(--color-text-primary);
+}
+
+.option:hover svg {
+  transform: rotate(-12deg);
+}
+
+/* Seleccionado: superficie elevada + borde interior + texto principal (no solo color). */
+.option[aria-pressed='true'],
+.option[aria-current='true'] {
+  background: var(--color-surface-elevated);
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 0 0 1px var(--color-border);
+  color: var(--color-text-primary);
+}
+
+/* Variante amplia (menú móvil y pie): áreas táctiles de 44 px y etiquetas visibles. */
+.large .option {
+  height: 40px;
+  min-width: 44px;
+  padding: 0 var(--space-3);
+}
+
+.large {
+  padding: 2px;
+}
+
+/* Pantallas táctiles (también tabletas en horizontal): áreas de toque de 44 px. */
+@media (pointer: coarse) {
+  .option {
+    min-width: var(--size-touch-min);
+    height: 40px;
+  }
+}

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { format, localeFromPath, messages, switchLocalePath } from '../../src/i18n/config';
+import {
+  format,
+  initialLocaleRedirect,
+  localeFromPath,
+  localePath,
+  messages,
+  switchLocalePath,
+} from '../../src/i18n/config';
 
 const keys = (obj: object, prefix = ''): string[] =>
   Object.entries(obj).flatMap(([k, v]) =>
@@ -35,5 +42,21 @@ describe('i18n', () => {
 
   it('interpola valores y deja intactas las claves desconocidas', () => {
     expect(format('Hola {name}, {n} {otro}', { name: 'Ana', n: 2 })).toBe('Hola Ana, 2 {otro}');
+  });
+
+  it('construye rutas por idioma', () => {
+    expect(localePath('es', '')).toBe('/');
+    expect(localePath('en', '')).toBe('/en');
+    expect(localePath('es', 'proyectos')).toBe('/proyectos');
+    expect(localePath('en', '/proyectos')).toBe('/en/proyectos');
+  });
+
+  it('aplica la preferencia de idioma guardada solo al entrar por la portada', () => {
+    expect(initialLocaleRedirect('/', 'en')).toBe('/en');
+    expect(initialLocaleRedirect('/', 'es')).toBeNull();
+    expect(initialLocaleRedirect('/', null)).toBeNull();
+    expect(initialLocaleRedirect('/', 'fr')).toBeNull();
+    expect(initialLocaleRedirect('/', '"><script>')).toBeNull();
+    expect(initialLocaleRedirect('/proyectos', 'en')).toBeNull();
   });
 });

@@ -1,0 +1,71 @@
+/*
+ * Proporciones del logotipo horizontal aprobado en P001 (ronp-horizontal-*.svg, 646×200):
+ * el isotipo ocupa toda la altura; «RONP» ~52 % y «DEV STUDIO» ~16 % con tracking amplio.
+ * La firma replica ronp-firma-*.svg: separador vertical + «by Ronald Peña».
+ */
+.brand {
+  --_h: 40px;
+
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--_h) * 0.3);
+  height: var(--_h);
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.isotipo {
+  flex: none;
+  height: 100%;
+  transition: transform var(--motion-duration-component) var(--motion-easing-out);
+}
+
+.brand:hover .isotipo {
+  transform: translateY(-1px);
+}
+
+.wordmark {
+  display: grid;
+  gap: calc(var(--_h) * 0.07);
+  line-height: 1;
+}
+
+.name {
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: calc(var(--_h) * 0.5);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.descriptor {
+  color: var(--color-accent-emphasis);
+  font-family: var(--font-display);
+  font-size: calc(var(--_h) * 0.21);
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* El tracking agrega espacio tras la última letra: se compensa para alinear con «RONP». */
+  margin-right: -0.32em;
+}
+
+.signature {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--_h) * 0.3);
+  height: 70%;
+  color: var(--color-text-secondary);
+  font-family: var(--font-display);
+  font-size: calc(var(--_h) * 0.3);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.signature::before {
+  content: '';
+  align-self: stretch;
+  width: 1px;
+  background: var(--color-border-strong);
+}

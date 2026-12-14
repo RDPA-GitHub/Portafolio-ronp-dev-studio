@@ -11,16 +11,23 @@ public/                 theme-init.js (anti-destello), robots.txt; branding/ se 
 scripts/sync-brand.mjs  copia favicon, íconos y Open Graph aprobados en P001
 src/
 ├── app/
-│   ├── config/env.ts           configuración validada (VITE_*)
+│   ├── AppShell.tsx            proveedores globales + router (sin lógica de negocio ni estructura visual)
+│   ├── navigation.ts           NAV_ITEMS: única lista de secciones (navegación, menú, pie, rutas)
+│   ├── config/                 env.ts (VITE_* validadas) · profile.ts (perfiles aprobados + validación)
 │   ├── providers/              AppProviders · ThemeProvider · contextos (tema, origen de contenido)
-│   └── router/                 rutas por idioma, carga diferida, errores de ruta
+│   └── router/                 rutas por idioma (RootLayout → PublicLayout → páginas), carga diferida
 ├── components/
-│   ├── brand/                  Isotipo (geometría maestra de REF-001)
-│   ├── ui/                     ThemeSelector, LanguageSelector (base funcional; diseño final en P003)
-│   ├── layout/                 LocaleLayout (idioma, salto al contenido, <main>) → Header/Footer en P003
-│   └── feedback/               StateMessage (vacío, error, no encontrado)
-├── features/system/            Pantalla técnica temporal, 404 y error de ruta
-├── hooks/                      useTheme, useContentSource, useResource
+│   ├── brand/                  Isotipo (geometría de REF-001) · BrandLogo (logotipo horizontal + firma)
+│   ├── layout/                 RootLayout · PublicLayout · Header · Navbar · MobileNavigation · Footer ·
+│   │                           PageContainer · SectionContainer · BackToTop · NavigationProgress · ScrollManager
+│   ├── ui/                     Button · IconButton · ThemeSwitcher (+ ThemeToggle) · LanguageSwitcher ·
+│   │                           Segmented (estilos) · SocialLink
+│   └── feedback/               StateMessage · LoadingState · ErrorState
+├── features/
+│   ├── home/                   inicio PROVISIONAL (P003; la portada definitiva es P004)
+│   ├── sections/               páginas provisionales de cada sección (se reemplazan en su etapa)
+│   └── system/                 /estado (diagnóstico), 404 y límite de errores de ruta
+├── hooks/                      useTheme, useContentSource, useResource, useScrolledPast
 ├── services/
 │   ├── api/                    httpClient (único punto de acceso HTTP) + ApiError
 │   └── content/                ContentSource: implementación API y de demostración
@@ -28,14 +35,45 @@ src/
 │   ├── tokens/                 primitives · typography · spacing · motion · components (GENERADOS)
 │   ├── themes/                 light · dark (GENERADOS: nivel semántico por tema)
 │   └── global/                 reset · base · accessibility
-├── i18n/                       config (idioma por URL) + locales/{es,en}/common.ts
+├── i18n/                       config (idioma por URL, preferencia) + locales/{es,en}/common.ts
 ├── types/                      contratos de contenido (espejo de los DTO)
-└── utils/                      storage seguro
+└── utils/                      storage seguro · cx · motion (volver arriba, movimiento reducido)
 tests/                          setup, utilidades y pruebas (unit/)
 ```
 
-Las carpetas de las secciones (`features/home`, `about`, `skills`, `projects`, `experience`, `tech-lab`,
-`contact`, `admin`) se crean cuando se implementa cada una (fases de cada sección), no antes.
+Cada componente vive en su carpeta (`Header/Header.tsx` + `Header.module.css`), sin archivos índice.
+Las páginas definitivas de cada sección (`features/about`, `skills`, `projects`…) y el `admin` se crean
+cuando se implementa cada una, no antes.
+
+## Layout y navegación (P003)
+
+```
+AppShell → AppProviders → RouterProvider
+  RootLayout (idioma + lang del documento + ScrollManager)        ← común a todas las zonas
+    PublicLayout: salto al contenido · Header · <main> · Footer · BackToTop
+      límite de errores (RouteErrorPage, dentro del layout)
+        /  /sobre-mi  /skills  /proyectos  /proyectos/:slug  /experiencia  /tech-lab  /contacto
+        /estado (diagnóstico, fuera del menú)  /404  *
+    (futuro) AdminLayout bajo /admin: otra rama de RootLayout, sin la navegación pública
+```
+
+- **Rutas iguales en ambos idiomas** (`/proyectos` y `/en/proyectos`); traducir las rutas se evalúa con el SEO (P017).
+- **Encabezado responsive solo con CSS** (sin medir en JS): ≥ 1180 px navegación completa; 768–1179 px menú +
+  idioma + tema; < 768 px marca compacta + alternar tema + menú; < 360 px marca + menú. Firma «by Ronald Peña»
+  donde hay espacio. Fijo arriba, transparente sobre el inicio y con superficie translúcida al desplazarse
+  (respaldo opaco sin `backdrop-filter`). El cambio se detecta con `IntersectionObserver` (sin escuchar `scroll`).
+- **Menú móvil**: `<dialog>` modal nativo (foco atrapado, fondo inerte, Escape) con salida animada, cierre al
+  navegar o al pasar a escritorio, foco devuelto al botón y fondo sin desplazamiento (`html:has(dialog[open])`).
+- **Desplazamiento**: `ScrollRestoration` (nueva página arriba, atrás/adelante restaura, anclas bajo el encabezado
+  con `scroll-padding-top`); al cambiar de página el foco pasa a `<main>`, y tras cambiar de idioma vuelve al
+  selector usado. Sin `scroll-behavior` global: solo «volver arriba» es suave (y no con movimiento reducido).
+- **Idioma**: la URL manda; la preferencia (`rds-locale`) solo se aplica al entrar por `/` (redirige a `/en` antes
+  de crear el router, sin pintar la otra versión). Valores guardados inválidos se ignoran; un idioma no soportado
+  en la URL cae en la 404 en español. Los diccionarios son tipados: una clave faltante no compila.
+- **Perfiles profesionales** (`app/config/profile.ts`): vacíos hasta que se aprueben; solo `https` al dominio
+  oficial o `mailto` simple; sin perfiles, no se muestra nada (ni enlaces vacíos).
+- **Movimiento**: `transform` y `opacity`; duraciones de los tokens (micro 120–180 ms, componentes 240 ms, panel
+  320 ms, página 420 ms), que valen ~0 con `prefers-reduced-motion`.
 
 ## Reglas
 
@@ -77,12 +115,13 @@ con el SO y entre pestañas, con transición breve solo de colores. El primer pi
 | Motion | **Descartada**: el sistema de movimiento de P001 es CSS | Solo con una animación que CSS no resuelva |
 | i18next | **Diferida**: diccionarios tipados propios (error de compilación si falta una clave) | Plurales complejos o carga por idioma |
 | Playwright | **Diferida** a fase de pruebas E2E (E2E y regresión visual; el Folio ya tiene Chromium) | fase de pruebas E2E |
-| eslint-plugin-jsx-a11y | **No compatible** con ESLint 10 (su fork tiene solo la versión 0.2) | Accesibilidad con axe-core en las pruebas de componentes (P003) |
+| eslint-plugin-jsx-a11y | **No compatible** con ESLint 10 (su fork tiene solo la versión 0.2) | Sustituido desde P003 por **axe-core** en las pruebas (jsdom) y en la verificación en navegador |
 
 ## Rendimiento (base medida)
 
 Build de P002: JS principal 364 kB (**120 kB gzip**: React DOM + React Router + geometría del isotipo),
-CSS 11 kB gzip y la página 404 en un fragmento aparte. Fuentes autoalojadas con subconjuntos por alfabeto.
+CSS 11 kB gzip y la página 404 en un fragmento aparte. Build de P003 (layout completo): JS principal 388 kB
+(**128 kB gzip**, +8 kB), CSS 15 kB gzip; secciones provisionales, diagnóstico y 404 en fragmentos aparte. Fuentes autoalojadas con subconjuntos por alfabeto.
 Presupuesto y optimización (fragmento de proveedores, precarga de fuentes latinas, SVGO del isotipo) en fase de rendimiento.
 
 ## Comandos

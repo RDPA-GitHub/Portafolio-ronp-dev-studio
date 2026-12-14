@@ -1,31 +1,58 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
-import { LocaleLayout } from '../../components/layout/LocaleLayout';
-import { InitPage } from '../../features/system/InitPage';
+import { RootLayout } from '../../components/layout/RootLayout/RootLayout';
+import { PublicLayout } from '../../components/layout/PublicLayout/PublicLayout';
+import { HomePage } from '../../features/home/HomePage';
 import { RouteErrorPage } from '../../features/system/RouteErrorPage';
 import { localePrefix, LOCALES, type Locale } from '../../i18n/config';
 
-/**
- * Carga diferida de una página: su código se descarga solo al visitarla (code splitting).
- * Patrón para secciones secundarias y para todo el panel administrativo (/admin, fase de administración).
- */
+/** Carga diferida: el código de la página se descarga solo al visitarla (code splitting). */
 const lazyPage = (load: () => Promise<{ default: ComponentType }>) => async () => ({
   Component: (await load()).default,
 });
 
-/** Árbol de un idioma. Las secciones públicas (fases de las secciones públicas) se añaden como hijas aquí. */
+const sections = () => import('../../features/sections/sections.lazy');
+const section = (pick: (m: Awaited<ReturnType<typeof sections>>) => ComponentType) => async () => ({
+  Component: pick(await sections()),
+});
+const notFound = lazyPage(() => import('../../features/system/NotFoundPage.lazy'));
+
+/**
+ * Árbol de un idioma ("/" español, "/en" inglés):
+ *   RootLayout (idioma, desplazamiento)
+ *     └ PublicLayout (encabezado, pie)  ← el portafolio
+ *         └ páginas, con un límite de errores que conserva encabezado y pie
+ *   El panel administrativo se montará como otra rama de RootLayout con su propio AdminLayout
+ *   (carga diferida, fuera de la navegación pública).
+ * Las rutas públicas coinciden con NAV_ITEMS (app/navigation.ts).
+ */
 function localeRoutes(locale: Locale): RouteObject {
   return {
     path: localePrefix(locale) || '/',
-    element: <LocaleLayout locale={locale} />,
+    element: <RootLayout locale={locale} />,
     // Mientras se descarga una ruta diferida en la primera carga no se pinta nada (evita parpadeos).
     HydrateFallback: () => null,
     children: [
       {
-        errorElement: <RouteErrorPage />,
+        element: <PublicLayout />,
         children: [
-          { index: true, element: <InitPage /> },
-          { path: '*', lazy: lazyPage(() => import('../../features/system/NotFoundPage.lazy')) },
+          {
+            errorElement: <RouteErrorPage />,
+            children: [
+              { index: true, element: <HomePage /> },
+              { path: 'sobre-mi', lazy: section((m) => m.AboutRoute) },
+              { path: 'skills', lazy: section((m) => m.SkillsRoute) },
+              { path: 'proyectos', lazy: section((m) => m.ProjectsRoute) },
+              { path: 'proyectos/:slug', lazy: section((m) => m.ProjectDetailRoute) },
+              { path: 'experiencia', lazy: section((m) => m.ExperienceRoute) },
+              { path: 'tech-lab', lazy: section((m) => m.TechLabRoute) },
+              { path: 'contacto', lazy: section((m) => m.ContactRoute) },
+              // Diagnóstico técnico de P002: fuera de la navegación y sin indexar.
+              { path: 'estado', lazy: lazyPage(() => import('../../features/system/InitPage.lazy')) },
+              { path: '404', lazy: notFound },
+              { path: '*', lazy: notFound },
+            ],
+          },
         ],
       },
     ],

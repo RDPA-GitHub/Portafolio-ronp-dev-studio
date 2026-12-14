@@ -11,8 +11,10 @@
 - No exponer código privado, credenciales, datos de clientes ni detalles de infraestructura sin sanear (IPs, nombre de la tailnet, usuarios, rutas internas) en el contenido público ni en este repositorio.
 - Push a GitHub (`origin`): **solo con autorización expresa** del propietario.
 - No modificar, reiniciar ni afectar otros servicios del Folio (UNBROKEN, task-app, ronp-pase, ronp-nodo@*, etc.). Los cambios de Nginx, systemd o PostgreSQL requieren autorización y la contraseña de sudo del propietario.
-- Solo dependencias con licencia gratuita compatible (MIT, Apache-2.0, BSD, ISC, OFL, CC0). Nada de pago sin autorización.
+- Solo dependencias con licencia gratuita compatible (MIT, Apache-2.0, BSD, ISC, OFL, CC0; MPL-2.0 solo en herramientas de desarrollo, como axe-core). Nada de pago sin autorización.
 - Compilar con límites de memoria (el Folio tiene 7,7 GB compartidos con otros servicios): `MAVEN_OPTS=-Xmx768m`, `NODE_OPTIONS=--max-old-space-size=1536`.
 - La geometría del logo R no se modifica; solo cambia su degradado (ver `docs/p000/04-estrategia-ui-ux.md`).
 - Commits en español con Conventional Commits (`feat:`, `fix:`, `docs:`…), autor `Ronald Peña` y la línea Co-Authored-By de Claude.
 - Avanzar en lo funcional: evitar ciclos de documentación o auditoría que no aporten avance (la auditoría integral es P020).
+- Layout (P003): las secciones públicas se declaran una sola vez en `frontend/src/app/navigation.ts` (navegación, menú, pie y rutas). Los perfiles (GitHub, LinkedIn, correo) solo se agregan en `app/config/profile.ts` cuando el propietario aprueba la URL exacta.
+- Cada página nueva usa `PageContainer`/`SectionContainer` (nunca márgenes propios) y textos de `i18n/locales` en ambos idiomas.

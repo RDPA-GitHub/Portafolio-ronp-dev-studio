@@ -1,0 +1,35 @@
+.shell {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100dvh;
+}
+
+/* Luz ambiental Deep Ocean: una sola fuente, fija y tenue (no se anima, no consume recursos). */
+.shell::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: min(900px, 120vh);
+  background:
+    radial-gradient(50% 60% at 85% 0%, var(--color-ambient-1), transparent 70%),
+    radial-gradient(40% 50% at 0% 20%, var(--color-ambient-2), transparent 70%);
+  pointer-events: none;
+}
+
+.main {
+  min-width: 0;
+}
+
+.page {
+  animation: page-in var(--motion-duration-page) var(--motion-easing-out) both;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

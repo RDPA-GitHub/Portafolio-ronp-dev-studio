@@ -44,8 +44,17 @@ main:focus {
   border: 0;
 }
 
+/*
+ * Desplazamiento: sin scroll-behavior global (las navegaciones entre páginas no deben animarse);
+ * el suave se pide en JS solo para «volver arriba». Las anclas quedan bajo el encabezado fijo.
+ */
 html {
-  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--size-nav-height) + var(--space-4));
+}
+
+/* Con un diálogo modal abierto (menú móvil) el fondo no se desplaza. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
