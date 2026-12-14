@@ -40,6 +40,21 @@ export function App() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
 
+  // Control de calidad: marca en <html> si hay desbordamiento horizontal (lo leen las pruebas con --dump-dom).
+  useEffect(() => {
+    // Se quita temporalmente el recorte (overflow-x: clip) para que no oculte un desbordamiento real.
+    const check = () => {
+      const clipped = [document.body, ...document.querySelectorAll<HTMLElement>('[data-clip-x]')];
+      clipped.forEach((el) => { el.style.overflowX = 'visible'; });
+      const over = document.documentElement.scrollWidth > window.innerWidth + 1;
+      clipped.forEach((el) => { el.style.overflowX = ''; });
+      document.documentElement.dataset.overflowX = String(over);
+    };
+    const t = window.setTimeout(check, 1500);
+    window.addEventListener('resize', check);
+    return () => { window.clearTimeout(t); window.removeEventListener('resize', check); };
+  }, [r]);
+
   // Vista a pantalla completa del concepto (también la usan los iframes de Responsive).
   if (r.startsWith('inicio-full')) return <ToastProvider><HomeConcept standalone /></ToastProvider>;
 

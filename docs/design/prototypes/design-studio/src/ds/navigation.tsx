@@ -9,20 +9,22 @@ export function NavPills({ items, active, onSelect, label = 'Principal' }:
   { items: readonly string[]; active: number; onSelect?: (i: number) => void; label?: string }) {
   const listRef = useRef<HTMLDivElement>(null);
   const [ind, setInd] = useState({ x: 0, w: 0 });
+  const [ready, setReady] = useState(false); // sin transición en la primera colocación
   useLayoutEffect(() => {
     const measure = () => {
       const el = listRef.current?.querySelectorAll<HTMLElement>('[data-nav-item]')[active];
       if (el) setInd({ x: el.offsetLeft, w: el.offsetWidth });
     };
     measure();
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true)));
     const ro = new ResizeObserver(measure); if (listRef.current) ro.observe(listRef.current);
     document.fonts?.ready.then(measure);
-    return () => ro.disconnect();
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
   }, [active, items]);
   return (
     <nav aria-label={label}>
       <div className={s.nav} ref={listRef}>
-        <span className={s.navIndicator} style={{ transform: `translateX(${ind.x}px)`, width: ind.w }} aria-hidden="true" />
+        <span className={s.navIndicator} style={{ transform: `translateX(${ind.x}px)`, width: ind.w, transition: ready ? undefined : 'none', opacity: ind.w ? 1 : 0 }} aria-hidden="true" />
         {items.map((it, i) => (
           <a key={it} href="#" data-nav-item className={s.navItem} aria-current={i === active ? 'page' : undefined}
              onClick={(e) => { e.preventDefault(); onSelect?.(i); }}>{it}</a>

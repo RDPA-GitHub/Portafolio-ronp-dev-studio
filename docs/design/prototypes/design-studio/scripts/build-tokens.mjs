@@ -39,7 +39,10 @@ for (const [k, v] of Object.entries(scale.border)) L.push(`  --border-${k}: ${v}
 for (const [k, v] of Object.entries(scale.opacity)) L.push(`  --opacity-${k}: ${v};`);
 for (const [k, v] of Object.entries(scale.blur)) L.push(`  --blur-${k}: ${v};`);
 for (const [k, v] of Object.entries(scale.z)) L.push(`  --z-${k}: ${v};`);
-L.push('', '  /* Nivel 3: componentes (consumen semánticos) */');
+L.push('}');
+// Nivel 3: componentes. Se declaran también en cada [data-theme] para que, en un panel con tema anidado,
+// var(--color-…) se resuelva con el tema de ese panel y no con el del documento.
+L.push('', '/* Nivel 3: componentes (consumen semánticos) */', ':root, [data-theme] {');
 for (const [c, props] of Object.entries(component)) for (const [k, v] of Object.entries(props)) L.push(`  --${c}-${k}: ${v};`);
 L.push('}');
 

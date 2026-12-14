@@ -4,9 +4,9 @@
 
 | ID | Decisión | Recomendación | Bloquea |
 |---|---|---|---|
-| DP-01 | Degradado del logo: solo cian→azul→royal (P000) o con el toque violeta de las otras interfaces RONP | Solo cian/azules, como pide P000 | P001 (se muestran ambos en el mockup) |
-| DP-02 | Texto bajo la marca: «by Ronald Peña», «Ronald Peña · Software Engineer», etc. | «by Ronald Peña» | P001 |
-| DP-03 | Escena derecha del hero: (a) panel de código hecho con componentes, (b) render propio con licencia libre, (c) omitirla | (a) | P001/P005 |
+| DP-01 | Degradado del logo | **Resuelto en P001**: degradado azul de 5 paradas definido por el propietario (pendiente de aprobación visual) | — |
+| DP-02 | Firma del autor | **Propuesto en P001**: «by Ronald Peña» (pendiente de aprobación) | — |
+| DP-03 | Escena del hero | **Propuesto en P001**: opción (a), con componentes reales; en móvil, solo el isotipo (pendiente de aprobación) | — |
 | DP-04 | ¿Se implementa el admin? (justifica PostgreSQL) | Sí | P006 |
 | DP-05 | Publicación externa: Funnel (gratis, revela la tailnet) / dominio propio (con costo) / Cloudflare Tunnel + dominio | Dominio propio cuando se autorice; Funnel como vista previa | P023 |
 | DP-06 | Admin accesible solo por LAN/VPN | Sí | P013 |

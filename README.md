@@ -8,7 +8,7 @@ Portafolio profesional de ingeniería y desarrollo de software de **Ronald Peña
 |---|---|
 | Nombre técnico | `ronp-dev-studio` |
 | Identidad visual | Deep Ocean Studio |
-| Estado | **P000 cerrado**: planificación lista; la implementación empieza en P001 |
+| Estado | **P001 entregado, pendiente de aprobación**: identidad visual y sistema de diseño ([informe](docs/prompts/P001/P001_REPORT.md)) |
 | Infraestructura | Servidor HP Folio (Arch Linux) |
 | Frontend | React + TypeScript + Vite (sin Next.js) |
 | Backend | Java 25 + Spring Boot 4.2: monolito modular con arquitectura hexagonal |
@@ -36,6 +36,8 @@ Todo el plan está en [`docs/p000/`](docs/p000/00-documento-maestro.md):
 | 11 | [Informe de cierre de P000](docs/p000/11-informe-cierre-p000.md) |
 
 El contenido personal pendiente de validar está en [`docs/content/pendientes-validacion.md`](docs/content/pendientes-validacion.md).
+Identidad y sistema de diseño: [guía de marca](docs/design/branding/BRAND_GUIDELINES.md) · [sistema de diseño](docs/design/design-system/DESIGN_SYSTEM.md) · [Design Studio](docs/design/prototypes/design-studio/README.md). Prompts e informes por fase: [docs/prompts/](docs/prompts/).
+
 Las referencias visuales están en [`docs/design/references/`](docs/design/references/README.md).
 
 ## Licencia

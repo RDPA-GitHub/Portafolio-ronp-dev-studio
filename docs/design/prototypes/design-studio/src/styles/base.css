@@ -76,3 +76,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .reveal { opacity: 0; transform: translateY(14px); transition: opacity var(--motion-duration-page) var(--motion-easing-out), transform var(--motion-duration-page) var(--motion-easing-out); transition-delay: var(--reveal-delay, 0ms); }
 .reveal.is-in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+
+/* Entrada del hero al cargar (sin depender del scroll). El h1 NO se anima: es el candidato a LCP. */
+.hero-in { animation: heroIn var(--motion-duration-page) var(--motion-easing-out) both; animation-delay: var(--reveal-delay, 0ms); }
+@keyframes heroIn { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .hero-in { animation: none; } }

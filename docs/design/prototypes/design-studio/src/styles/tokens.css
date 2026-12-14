@@ -215,8 +215,10 @@
   --z-toast: 700;
   --z-tooltip: 800;
   --z-skip-link: 900;
+}
 
-  /* Nivel 3: componentes (consumen semánticos) */
+/* Nivel 3: componentes (consumen semánticos) */
+:root, [data-theme] {
   --button-height-sm: var(--size-control-sm);
   --button-height-md: var(--size-control-md);
   --button-height-lg: var(--size-control-lg);

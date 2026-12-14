@@ -46,7 +46,7 @@
 .linkArrow:hover svg { transform: translateX(3px); }
 
 /* ── Navegación ──────────────────────────────────────────────────── */
-.nav { position: relative; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: var(--nav-pill-radius); background: var(--color-surface-glass); border: var(--border-thin) solid var(--color-border-subtle); backdrop-filter: blur(var(--blur-glass)); }
+.nav { position: relative; display: inline-flex; max-width: 100%; align-items: center; gap: 2px; padding: 4px; border-radius: var(--nav-pill-radius); background: var(--color-surface-glass); border: var(--border-thin) solid var(--color-border-subtle); backdrop-filter: blur(var(--blur-glass)); }
 .navItem { position: relative; z-index: 1; display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: var(--nav-pill-radius); color: var(--color-text-secondary); text-decoration: none; font: 500 .9375rem/1 var(--font-body); white-space: nowrap; transition: color var(--motion-duration-micro); }
 .navItem:hover { color: var(--color-text-primary); }
 .navItem[aria-current='page'] { color: var(--color-text-primary); }
