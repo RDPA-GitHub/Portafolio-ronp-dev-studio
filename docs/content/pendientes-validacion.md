@@ -28,3 +28,9 @@ Nada de esta lista se publica hasta que el propietario lo confirme. Formato del 
 | perfil.ubicacion | Ubicación general para el pie (ej. ciudad o país) | — | Falta (el pie la muestra solo si se aprueba) |
 | enlaces.* (P003) | El encabezado, el menú y el pie ya muestran GitHub, LinkedIn y correo en cuanto se agreguen a `frontend/src/app/config/profile.ts` | — | Esperando URLs |
 | `meta.slogan` (ES) | «Diseñando ideas. Construyendo soluciones.» (traducción propuesta del eslogan de P001) | Interfaz (es) | Pendiente de aprobación |
+| perfil.titulo (P004) | «Ingeniero Electrónico» · «Backend & Full-Stack Developer» (en: «Electronic Engineer») | Prompt P004 | Propuesta del propietario: usada en la portada, por confirmar |
+| perfil.descripcion (P004) | «Diseño y desarrollo soluciones de software, aplicaciones web y móviles, con enfoque en arquitectura, seguridad, calidad y escalabilidad.» (+ en) | Prompt P004 | Propuesta del propietario: usada en la portada, por confirmar |
+| perfil.cv | PDF autorizado del currículum (nombre sugerido `Ronald-Pena-CV.pdf`) | — | Falta: «Descargar CV» deshabilitado con «Disponible próximamente» |
+| stack.portada | Java, Spring Boot, React, TypeScript, PostgreSQL, Docker, Git, Linux (con su uso) | Prompt P004 | Por confirmar contra el perfil aprobado |
+| contacto.cta (P004) | «¿Construimos algo extraordinario?» · «Hablemos de tu proyecto» (+ en) | Prompt P004 | Propuesta del propietario, por confirmar |
+| eslogan en español | P004 fija «Engineering ideas. Building solutions.»; el propietario pidió (14 dic) que siga el idioma activo: ES «Diseñando ideas. Construyendo soluciones.» | Conversación 14 dic | Aplicada la indicación más reciente; confirmar el texto |

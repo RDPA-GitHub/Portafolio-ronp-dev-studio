@@ -23,3 +23,12 @@
 - 49 pruebas de frontend (23 nuevas de layout, componentes y accesibilidad con axe-core) y verificación en Chromium real: 19 anchos × 2 temas sin desbordes, 36/36 comprobaciones, 26/26 análisis axe sin infracciones; capturas en `docs/design/evidence/P003/`.
 - Cambio de tema con barrido circular desde el botón pulsado (View Transitions API), igual que el panel de monitoreo; sin la API o con movimiento reducido, cambio sin barrido.
 - Barrido de tema con anillo sombreado; modo claro «Clear Ocean» más vivo (contraste verificado); eslogan traducido según el idioma activo.
+
+## P004 · Portada, Hero y presentación profesional (14 dic 2026, pendiente de aprobación)
+- Portada real: Hero (presentación de Ronald Peña + escena de marca con el isotipo original), tecnologías
+  principales, principios de ingeniería, proyectos destacados, explorar el portafolio y contacto.
+- Contenido tipado y separado de la presentación (proveedor local reemplazable por la API).
+- Escena CSS/SVG con pausa fuera de pantalla, profundidad con el puntero solo en escritorio y respeto a
+  movimiento reducido. SEO inicial (título, descripción y Open Graph por idioma).
+- 67 pruebas; verificación en Chromium (desbordes, teclado, táctil, axe, rendimiento medido).
+

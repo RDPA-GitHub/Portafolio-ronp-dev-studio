@@ -1,0 +1,119 @@
+.grid {
+  display: grid;
+  /* Grilla pareja: 4 + 4 en escritorio, 2 columnas en tablet y móvil (8 tecnologías sin huérfanas). */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 379px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.item {
+  --brand: var(--color-accent-emphasis);
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 76px;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--motion-duration-micro) var(--motion-easing-standard),
+    transform var(--motion-duration-component) var(--motion-easing-out),
+    box-shadow var(--motion-duration-component) var(--motion-easing-standard);
+}
+
+.item:hover {
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--color-border));
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand) 12%, transparent);
+  color: var(--color-text-secondary);
+  transition: color var(--motion-duration-micro) var(--motion-easing-standard);
+}
+
+.icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.item:hover .icon {
+  color: var(--brand);
+}
+
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font: 700 1rem / 1.25 var(--font-display);
+  color: var(--color-text-primary);
+}
+
+.role {
+  font-size: 0.8125rem;
+  color: var(--color-text-tertiary);
+}
+
+/* Color de identidad de cada tecnología: solo como acento decorativo (el nombre va en texto). */
+[data-tech='java'] {
+  --brand: #e76f00;
+}
+[data-tech='springBoot'] {
+  --brand: #6db33f;
+}
+[data-tech='react'] {
+  --brand: #149eca;
+}
+[data-tech='typescript'] {
+  --brand: #3178c6;
+}
+[data-tech='postgresql'] {
+  --brand: #4169e1;
+}
+[data-tech='docker'] {
+  --brand: #1d63ed;
+}
+[data-tech='git'] {
+  --brand: #f03c2e;
+}
+[data-tech='linux'] {
+  --brand: #d4a20b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: none;
+  }
+
+  .item:hover {
+    transform: none;
+  }
+}

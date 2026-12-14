@@ -1,0 +1,41 @@
+.cue {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  translate: -50% 0;
+  border-radius: 50%;
+  color: var(--color-accent-emphasis);
+  animation: cue 2.6s var(--motion-easing-inout) infinite;
+}
+
+.cue:hover {
+  background: var(--color-state-hover);
+}
+
+.cue svg {
+  width: 24px;
+  height: 24px;
+}
+
+@media (min-width: 1024px) and (min-height: 760px) {
+  .cue {
+    display: grid;
+  }
+}
+
+@keyframes cue {
+  50% {
+    transform: translateY(6px);
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cue {
+    animation: none;
+  }
+}

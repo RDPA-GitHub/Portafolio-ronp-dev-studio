@@ -1,0 +1,306 @@
+/*
+ * Escena de marca. Capas con profundidad: cada una se desplaza con el puntero (--depth-x/y,
+ * escritorio) con su propia intensidad. Movimiento ambiental: órbitas (60–90 s), halo (9 s) y
+ * flotación (8–10 s); todo se detiene en pausa o con movimiento reducido.
+ */
+.visual {
+  --dx: var(--depth-x, 0);
+  --dy: var(--depth-y, 0);
+
+  position: relative;
+  justify-self: center;
+  width: min(100%, 640px);
+  aspect-ratio: 1 / 0.9;
+}
+
+@media (min-width: 1024px) {
+  .visual {
+    justify-self: end;
+  }
+}
+
+.halo {
+  position: absolute;
+  inset: 10% 14% 16%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color-hero-halo), transparent 75%);
+  animation: breathe 9s var(--motion-easing-inout) infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.65;
+    transform: scale(1.06);
+  }
+}
+
+.orbits {
+  position: absolute;
+  inset: 2% 7% 6%;
+  width: 86%;
+  height: 92%;
+  overflow: visible;
+  translate: calc(var(--dx) * -6px) calc(var(--dy) * -6px);
+  transition: translate 600ms var(--motion-easing-out);
+}
+
+.track {
+  fill: none;
+  stroke: var(--color-border-subtle);
+  stroke-width: 1;
+}
+
+.dashed {
+  fill: none;
+  stroke: var(--color-mesh-line);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 9;
+}
+
+.arc {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 520 660;
+}
+
+.node {
+  fill: var(--color-hero-orbit);
+  filter: drop-shadow(0 0 6px var(--color-hero-orbit));
+}
+
+.nodeSoft {
+  fill: var(--color-accent);
+  opacity: 0.7;
+}
+
+.spin,
+.spinReverse {
+  transform-origin: 200px 200px;
+  animation: spin 64s linear infinite;
+}
+
+.spinReverse {
+  animation-duration: 90s;
+  animation-direction: reverse;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.logo {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 50%;
+  translate: calc(-50% + var(--dx) * 14px) calc(-50% + var(--dy) * 12px);
+  transition: translate 600ms var(--motion-easing-out);
+  filter: drop-shadow(0 22px 44px var(--color-hero-halo));
+  animation: float 8s var(--motion-easing-inout) infinite alternate;
+}
+
+.logo svg {
+  width: 100%;
+  height: auto !important;
+}
+
+@keyframes float {
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+/* Reflejo suave: una luz elíptica bajo el isotipo. */
+.reflection {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 20%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color-hero-halo), transparent);
+  opacity: 0.8;
+  translate: calc(var(--dx) * 8px) 0;
+  transition: translate 600ms var(--motion-easing-out);
+}
+
+/* Editor ilustrativo (código genérico, no de un proyecto real). */
+.code {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: min(54%, 320px);
+  overflow: hidden;
+  border: var(--border-thin) solid var(--color-code-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-code-surface);
+  box-shadow: var(--shadow-elevated);
+  backdrop-filter: blur(12px);
+  color: var(--color-code-text);
+  translate: calc(var(--dx) * 22px) calc(var(--dy) * 16px);
+  transition: translate 600ms var(--motion-easing-out);
+  animation: float 9s var(--motion-easing-inout) -2s infinite alternate;
+}
+
+.codeHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-bottom: var(--border-thin) solid var(--color-code-border);
+  font: 500 0.6875rem / 1 var(--font-mono);
+  color: var(--color-code-comment);
+}
+
+.codeHead i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-code-muted);
+}
+
+.codeHead span {
+  margin-left: 8px;
+}
+
+.code pre {
+  margin: 0;
+  padding: 10px 14px 12px;
+  overflow: hidden;
+  font: 450 clamp(0.625rem, 0.56rem + 0.22vw, 0.75rem) / 1.7 var(--font-mono);
+  white-space: pre;
+}
+
+.ln {
+  display: inline-block;
+  width: 1.4em;
+  color: var(--color-code-muted);
+  user-select: none;
+}
+
+.keyword {
+  color: var(--color-code-keyword);
+}
+
+.type {
+  color: var(--color-code-type);
+}
+
+.fn {
+  color: var(--color-code-function);
+}
+
+.annotation {
+  color: var(--color-code-annotation);
+}
+
+.comment {
+  font-style: italic;
+  color: var(--color-code-comment);
+}
+
+/* Arquitectura real de este sitio (frontend → API → datos). */
+.arch {
+  position: absolute;
+  right: 0;
+  bottom: 12%;
+  display: grid;
+  gap: 6px;
+  width: min(42%, 220px);
+  padding: 12px;
+  border: var(--border-thin) solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-glass);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(12px);
+  translate: calc(var(--dx) * 30px) calc(var(--dy) * 22px);
+  transition: translate 600ms var(--motion-easing-out);
+  animation: float 10s var(--motion-easing-inout) -5s infinite alternate;
+}
+
+.archRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 0.75rem / 1.2 var(--font-body);
+  color: var(--color-text-primary);
+}
+
+.archRow svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-accent-emphasis);
+}
+
+.archRow small {
+  margin-left: auto;
+  font: 500 0.625rem / 1 var(--font-mono);
+  color: var(--color-text-tertiary);
+}
+
+.archLine {
+  height: 10px;
+  margin-left: 7px;
+  border-left: var(--border-thin) dashed var(--color-border-strong);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .code,
+  .arch {
+    background: var(--color-surface-elevated);
+  }
+}
+
+/* Tablet: escena algo menor y centrada. */
+@media (max-width: 1023px) {
+  .visual {
+    width: min(100%, 560px);
+  }
+}
+
+/* Móvil: el isotipo protagoniza; las piezas técnicas y la flotación se retiran (no caben y cuestan). */
+@media (max-width: 767px) {
+  .visual {
+    width: min(92%, 380px);
+    aspect-ratio: 1 / 0.82;
+  }
+
+  .code,
+  .arch {
+    display: none;
+  }
+
+  .logo {
+    top: 48%;
+    width: 60%;
+    animation: none;
+  }
+
+  .halo {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo,
+  .spin,
+  .spinReverse,
+  .logo,
+  .code,
+  .arch {
+    animation: none;
+  }
+
+  .orbits,
+  .logo,
+  .reflection,
+  .code,
+  .arch {
+    transition: none;
+  }
+}

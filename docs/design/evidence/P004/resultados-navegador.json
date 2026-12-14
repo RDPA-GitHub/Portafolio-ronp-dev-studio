@@ -1,0 +1,197 @@
+{
+  "overflow": [],
+  "consoleErrors": [],
+  "axe": [
+    {
+      "label": "dark 1440px /",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "dark 1440px /en",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "dark 390px /",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "dark 390px /en",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "light 1440px /",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "light 1440px /en",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "light 390px /",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "light 390px /en",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "sin desbordamiento horizontal (14 anchos × 2 temas × ES/EN)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "móvil horizontal 844×390: sin desborde y nombre visible",
+      "ok": true,
+      "detail": "scroll=0 h1.y=114"
+    },
+    {
+      "name": "móvil: la presentación profesional va primero",
+      "ok": true,
+      "detail": "{\"h1\":96,\"visual\":722.203125}"
+    },
+    {
+      "name": "móvil: áreas táctiles ≥ 24 px (WCAG 2.5.8)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "táctil: sin seguimiento del puntero",
+      "ok": true,
+      "detail": "--depth-x=\"\""
+    },
+    {
+      "name": "escritorio: profundidad con el puntero",
+      "ok": true,
+      "detail": "--depth-x=0.806"
+    },
+    {
+      "name": "Hero fuera de pantalla: animaciones ambientales en pausa",
+      "ok": true,
+      "detail": "{\"visibleRunning\":8,\"flag\":true,\"running\":0,\"total\":13}"
+    },
+    {
+      "name": "al volver al Hero, las animaciones se reanudan",
+      "ok": true,
+      "detail": "running=8"
+    },
+    {
+      "name": "teclado: salto al contenido → «Explorar proyectos» con foco visible; CV deshabilitado se omite",
+      "ok": true,
+      "detail": "[{\"t\":\"Explorar proyectos\",\"outline\":true},{\"t\":\"Ir a las tecnologías\",\"outline\":true},{\"t\":\"Ver todas las tecnologías\",\"outline\":true},{\"t\":\"Ver todos los proyectos\",\"outline\":true}]"
+    },
+    {
+      "name": "movimiento reducido: sin animaciones en curso",
+      "ok": true,
+      "detail": "running=0"
+    },
+    {
+      "name": "CLS ≤ 0,1 en las tres condiciones",
+      "ok": true,
+      "detail": "[0,0,0]"
+    },
+    {
+      "name": "LCP ≤ 2,5 s · sin limitación",
+      "ok": true,
+      "detail": "1324 ms (SPAN._name_1mqac_34)"
+    },
+    {
+      "name": "LCP ≤ 2,5 s · CPU ×2 + red 1,6 Mb/s · 150 ms",
+      "ok": false,
+      "detail": "3128 ms (SPAN._name_1mqac_34)"
+    },
+    {
+      "name": "LCP ≤ 2,5 s · CPU ×4 + red 1,6 Mb/s · 150 ms",
+      "ok": false,
+      "detail": "4988 ms (SPAN._name_1mqac_34)"
+    },
+    {
+      "name": "axe: 8 análisis sin infracciones",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "consola sin errores ni avisos",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "perf": [
+    {
+      "label": "sin limitación",
+      "lcp": 1324,
+      "cls": 0,
+      "el": "SPAN._name_1mqac_34",
+      "transfer": 274
+    },
+    {
+      "label": "CPU ×2 + red 1,6 Mb/s · 150 ms",
+      "lcp": 3128,
+      "cls": 0,
+      "el": "SPAN._name_1mqac_34",
+      "transfer": 274
+    },
+    {
+      "label": "CPU ×4 + red 1,6 Mb/s · 150 ms",
+      "lcp": 4988,
+      "cls": 0,
+      "el": "SPAN._name_1mqac_34",
+      "transfer": 274
+    }
+  ],
+  "resources": [
+    {
+      "name": "/assets/index-wx_Tu6VU.js",
+      "kb": 140
+    },
+    {
+      "name": "/assets/inter-latin-wght-normal-B-_oQOMI.woff2",
+      "kb": 48
+    },
+    {
+      "name": "/assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2",
+      "kb": 40
+    },
+    {
+      "name": "/assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2",
+      "kb": 24
+    },
+    {
+      "name": "/assets/index-Da_MKlCK.css",
+      "kb": 19
+    },
+    {
+      "name": "/branding/favicon.ico",
+      "kb": 3
+    },
+    {
+      "name": "/theme-init.js",
+      "kb": 1
+    }
+  ]
+}

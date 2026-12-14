@@ -6,6 +6,22 @@
     <!-- Sitio en construcción: no indexar hasta P017 (SEO) y la publicación autorizada. -->
     <meta name="robots" content="noindex, nofollow" />
     <meta name="color-scheme" content="light dark" />
+    <!-- Identidad para buscadores y redes (P004). La portada los actualiza según el idioma.
+         og:image es relativa hasta que exista un dominio aprobado (P017): no se inventa uno. -->
+    <meta
+      name="description"
+      content="Portafolio profesional de Ronald Peña, ingeniero electrónico y desarrollador de software enfocado en soluciones web, móviles y arquitectura tecnológica."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="RONP Dev Studio" />
+    <meta property="og:title" content="RONP Dev Studio | Ronald Peña — Software Developer" />
+    <meta
+      property="og:description"
+      content="Portafolio profesional de Ronald Peña, ingeniero electrónico y desarrollador de software enfocado en soluciones web, móviles y arquitectura tecnológica."
+    />
+    <meta property="og:image" content="/branding/og-image.png" />
+    <meta name="theme-color" content="#F4F8FF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#050D19" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/branding/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/branding/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/branding/apple-touch-icon.png" />
@@ -14,7 +30,7 @@
       Es un archivo propio y no un script en línea: así la CSP puede ser script-src 'self' sin hashes.
     -->
     <script src="/theme-init.js"></script>
-    <title>RONP Dev Studio</title>
+    <title>RONP Dev Studio | Ronald Peña — Software Developer</title>
   </head>
   <body>
     <div id="root"></div>

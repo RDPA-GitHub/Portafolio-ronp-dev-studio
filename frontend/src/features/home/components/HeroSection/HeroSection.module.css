@@ -1,0 +1,35 @@
+/* Hero: dos áreas en escritorio (≈ 52 / 48 %), una columna en tablet y móvil (presentación primero). */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  /* Llena la primera pantalla en escritorio sin alturas fijas: el contenido nunca se corta. */
+  min-height: min(calc(100svh - var(--size-nav-height)), 980px);
+  padding-block: clamp(var(--space-8), 5vw, var(--space-16)) clamp(var(--space-12), 6vw, var(--space-20));
+}
+
+.inner {
+  display: grid;
+  gap: clamp(var(--space-8), 4vw, var(--space-12));
+  align-items: center;
+}
+
+@media (min-width: 1024px) {
+  .inner {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  }
+}
+
+/* Escena en pausa (fuera de pantalla o pestaña oculta): ninguna animación consume recursos. */
+.hero[data-paused] :global(*),
+.hero[data-paused] :global(*)::before,
+.hero[data-paused] :global(*)::after {
+  animation-play-state: paused !important;
+}
+
+@media (max-height: 640px) and (min-width: 1024px) {
+  .hero {
+    min-height: 0;
+  }
+}

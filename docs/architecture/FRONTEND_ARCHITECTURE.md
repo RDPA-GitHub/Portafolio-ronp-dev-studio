@@ -82,6 +82,36 @@ AppShell → AppProviders → RouterProvider
 - **Movimiento**: `transform` y `opacity`; duraciones de los tokens (micro 120–180 ms, componentes 240 ms, panel
   320 ms, página 420 ms), que valen ~0 con `prefers-reduced-motion`.
 
+## Portada (P004)
+
+```
+features/home/
+├── HomePage.tsx              compone Hero → tecnologías → principios → proyectos → explorar → contacto
+├── components/               HeroSection · HeroIntroduction · HeroBrandVisual · AmbientBackground ·
+│                             ProfessionalActions · ScrollIndicator · TechnologyStack · TechIcon ·
+│                             EngineeringPillars · FeaturedProjects · PortfolioExplore · HomeContactCTA
+├── data/                     homeContent.ts (es/en) · featuredProjects.ts · techIcons.ts (Simple Icons, CC0)
+├── services/                 homeContentProvider.ts (contrato; hoy local, mañana la API)
+├── hooks/                    useHomeContent · useSceneActivity · usePointerDepth · useDocumentMeta
+└── types/                    home.types.ts (HeroContent, FeaturedTechnology, EngineeringPillar, …)
+```
+
+- **Contenido separado de la presentación**: los textos profesionales viven en `data/` (por idioma) y
+  los de interfaz en `i18n/locales`. El proveedor local es síncrono para que el Hero pinte en el
+  primer cuadro; el remoto cumplirá el mismo contrato y se precargará en el loader de la ruta. En
+  producción, un error de la API se muestra como error: **nunca** se cae en silencio al contenido local.
+- **Escena (nivel A: CSS + SVG, sin WebGL)**: isotipo original (`Isotipo`, geometría intacta), halo,
+  órbitas, rejilla, ondas y dos piezas técnicas ilustrativas. Todo `aria-hidden`. Colores por tema con
+  tokens propios (`hero-*`, `mesh-line`, `code-*`).
+- **Movimiento**: entrada ≤ 0,5 s solo del contenido secundario (el h1, elemento LCP, no se anima);
+  órbitas, halo y flotación lentos; `useSceneActivity` los pausa fuera de pantalla o con la pestaña
+  oculta; `usePointerDepth` (solo mouse, nunca táctil ni con movimiento reducido) mueve capas vía
+  `--depth-x/y`, a lo más una vez por cuadro. Con `prefers-reduced-motion` no corre ninguna animación.
+- **CV**: `PROFILE_CV` en `app/config/profile.ts`; en `null` el botón queda deshabilitado con
+  «Disponible próximamente» (nunca un PDF vacío ni un enlace roto). Gestión definitiva: P009.
+- **SEO inicial**: título y descripción por idioma (`<title>` de React 19 + `useDocumentMeta`, que
+  actualiza las etiquetas de `index.html` sin duplicarlas); Open Graph con imagen relativa hasta P017.
+
 ## Reglas
 
 - **Componentes visuales sin lógica de negocio**: obtienen datos con hooks (`useResource` + `useContentSource`).
@@ -129,6 +159,10 @@ con el SO y entre pestañas, con transición breve solo de colores. El primer pi
 Build de P002: JS principal 364 kB (**120 kB gzip**: React DOM + React Router + geometría del isotipo),
 CSS 11 kB gzip y la página 404 en un fragmento aparte. Build de P003 (layout completo): JS principal 388 kB
 (**128 kB gzip**, +8 kB), CSS 15 kB gzip; secciones provisionales, diagnóstico y 404 en fragmentos aparte. Fuentes autoalojadas con subconjuntos por alfabeto.
+Build de P004 (portada completa): JS principal 430 kB (**145 kB gzip**, +17 kB: portada en ambos idiomas e
+íconos de tecnologías), CSS 78 kB (19 kB gzip). LCP medido en Chromium del Folio: 1,3 s sin limitación; 3,1 s
+con CPU ×2 y red de 1,6 Mb/s; 5,0 s con CPU ×4. Causa: renderizado en el cliente (el primer pintado espera
+al JS). Mitigación prevista: prerender en P017. CLS 0 en las tres condiciones.
 Presupuesto y optimización (fragmento de proveedores, precarga de fuentes latinas, SVGO del isotipo) en fase de rendimiento.
 
 ## Comandos

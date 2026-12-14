@@ -92,6 +92,19 @@ export const semantic = {
     // Tercera luz (solo modo claro): toque índigo que da profundidad; en oscuro es transparente.
     'ambient-3': ['rgb(0 0 0 / 0)', 'rgb(91 76 240 / .10)'],
     'grid-line': ['rgb(120 145 172 / .07)', 'rgb(0 96 223 / .06)'],
+    // P004 · escena del Hero (decorativa, aria-hidden): halo del isotipo, órbitas, malla y editor de código.
+    'hero-halo': ['rgb(0 139 255 / .38)', 'rgb(20 104 232 / .24)'],
+    'hero-orbit': ['rgb(103 232 249 / .9)', 'rgb(0 84 209 / .8)'],
+    'mesh-line': ['rgb(6 213 245 / .11)', 'rgb(0 84 209 / .10)'],
+    'code-surface': ['rgb(7 17 32 / .9)', 'rgb(255 255 255 / .9)'],
+    'code-border': ['rgb(6 213 245 / .16)', 'rgb(0 84 209 / .16)'],
+    'code-text': ['#DCE7F5', '#1B2B45'],
+    'code-muted': ['#4A6380', '#8FA4BB'],
+    'code-keyword': ['#7DD3FC', '#0054D1'],
+    'code-type': ['#67E8F9', '#00609A'],
+    'code-function': ['#C4B5FD', '#5B3FD1'],
+    'code-annotation': ['#93C5FD', '#1468E8'],
+    'code-comment': ['#6B83A0', '#6A7F99'],
   },
   gradient: {
     brand: ['linear-gradient(135deg, #67E8F9 0%, #06D5F5 22%, #008BFF 52%, #0057D9 78%, #123BBF 100%)',

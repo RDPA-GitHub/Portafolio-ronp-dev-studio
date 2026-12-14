@@ -1,0 +1,195 @@
+.intro {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  min-width: 0;
+}
+
+.title {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.greeting {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font: 500 clamp(1.0625rem, 0.98rem + 0.4vw, 1.3125rem) / 1.2 var(--font-body);
+  color: var(--color-text-secondary);
+  letter-spacing: 0;
+}
+
+.greeting b {
+  font: 700 1em / 1 var(--font-mono);
+  letter-spacing: -0.04em;
+  color: var(--color-accent-emphasis);
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 1.4rem + 6.2vw, 6.25rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Apellido con el degradado de marca (texto grande: contraste ≥ 3:1 en ambos temas). */
+.family {
+  /* margen para el trazo descendente de la ñ y la tilde */
+  padding-block: 0.06em 0.12em;
+  background: var(--gradient-text);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+@media (forced-colors: active) {
+  .family {
+    background: none;
+    color: CanvasText;
+  }
+}
+
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font: 600 clamp(1.0625rem, 0.98rem + 0.5vw, 1.4375rem) / 1.35 var(--font-body);
+  color: var(--color-text-primary);
+}
+
+.roles span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.roles span + span {
+  color: var(--color-text-secondary);
+}
+
+.roles i {
+  display: none;
+  width: 1px;
+  height: 1.1em;
+  background: var(--color-border-strong);
+}
+
+/* Separador entre roles solo cuando caben en una línea; en móvil, un rol por línea. */
+@media (min-width: 600px) {
+  .roles i {
+    display: block;
+  }
+}
+
+@media (max-width: 599px) {
+  .roles {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+}
+
+.slogan {
+  margin: 0;
+  font: 600 0.8125rem / 1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent-emphasis);
+}
+
+.description {
+  max-width: 56ch;
+  margin: 0;
+  font-size: clamp(1rem, 0.96rem + 0.25vw, 1.1875rem);
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.stackLabel {
+  margin: 0;
+  font: 600 0.75rem / 1 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.stack ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stack li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  font: 600 0.8125rem / 1 var(--font-body);
+  color: var(--color-text-secondary);
+}
+
+.stack svg {
+  width: 16px;
+  height: 16px;
+  color: var(--color-accent-emphasis);
+}
+
+/*
+ * Entrada progresiva breve (≤ 0,5 s en total) del contenido secundario. El h1 (elemento LCP)
+ * NO se anima: pinta en el primer cuadro.
+ */
+[data-enter] {
+  animation: enter var(--motion-duration-page) var(--motion-easing-out) both;
+}
+
+[data-enter='1'] {
+  animation-delay: 60ms;
+}
+
+[data-enter='2'] {
+  animation-delay: 110ms;
+}
+
+[data-enter='3'] {
+  animation-delay: 160ms;
+}
+
+[data-enter='4'] {
+  animation-delay: 210ms;
+}
+
+[data-enter='5'] {
+  animation-delay: 260ms;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-enter] {
+    animation: none;
+  }
+}

@@ -97,7 +97,8 @@ describe('layout público: encabezado y navegación', () => {
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByRole('link', { name: /GitHub|LinkedIn/ })).toBeNull();
     for (const link of screen.getAllByRole('link')) {
-      expect(link.getAttribute('href')).toMatch(/^(\/|#main)/);
+      // rutas internas o anclas de la misma página
+      expect(link.getAttribute('href')).toMatch(/^(\/|#[a-z-]+$)/);
     }
   });
 });
@@ -125,24 +126,20 @@ describe('preferencias: idioma y tema', () => {
     });
   });
 
-  it('muestra el eslogan en el idioma activo (inicio y pie)', async () => {
+  it('muestra el eslogan en el idioma activo (portada y pie)', async () => {
     const es = renderApp('/');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Diseñando ideas. Construyendo soluciones.' }),
-    ).toBeVisible();
-    expect(
-      within(screen.getByRole('contentinfo')).getByText('Diseñando ideas. Construyendo soluciones.'),
-    ).toBeVisible();
+    await screen.findByRole('heading', { level: 1 });
+    const slogan = 'Diseñando ideas. Construyendo soluciones.';
+    expect(within(screen.getByRole('main')).getByText(slogan)).toBeVisible();
+    expect(within(screen.getByRole('contentinfo')).getByText(slogan)).toBeVisible();
     expect(screen.queryByText('Engineering ideas. Building solutions.')).toBeNull();
     es.unmount();
 
     renderApp('/en');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Engineering ideas. Building solutions.' }),
-    ).toBeVisible();
-    expect(
-      within(screen.getByRole('contentinfo')).getByText('Engineering ideas. Building solutions.'),
-    ).toBeVisible();
+    await screen.findByRole('heading', { level: 1 });
+    const english = 'Engineering ideas. Building solutions.';
+    expect(within(screen.getByRole('main')).getByText(english)).toBeVisible();
+    expect(within(screen.getByRole('contentinfo')).getByText(english)).toBeVisible();
   });
 
   it('persiste el tema elegido y lo aplica al documento', async () => {

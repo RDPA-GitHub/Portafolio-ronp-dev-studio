@@ -46,3 +46,18 @@ export function isSafeProfileLink(link: ProfileLink): boolean {
 
 export const publicProfileLinks = (links: readonly ProfileLink[] = PROFILE_LINKS) =>
   links.filter(isSafeProfileLink);
+
+/**
+ * Currículum descargable aprobado. NULL A PROPÓSITO: todavía no hay un CV autorizado
+ * (pendientes-validacion.md: perfil.cv). Mientras sea null, «Descargar CV» se muestra deshabilitado
+ * con la indicación «Disponible próximamente»: nunca un PDF vacío ni un enlace roto. Gestión definitiva: P009.
+ */
+export interface ProfileCv {
+  /** Ruta pública del PDF dentro del sitio (p. ej. /docs/Ronald-Pena-CV.pdf). */
+  readonly href: string;
+  readonly fileName: string;
+  /** Peso legible para informar al usuario (p. ej. «PDF · 180 KB»). */
+  readonly sizeLabel: string;
+}
+
+export const PROFILE_CV: ProfileCv | null = null;

@@ -616,6 +616,54 @@
         "grid-line": {
           "$type": "color",
           "$value": "rgb(120 145 172 / .07)"
+        },
+        "hero-halo": {
+          "$type": "color",
+          "$value": "rgb(0 139 255 / .38)"
+        },
+        "hero-orbit": {
+          "$type": "color",
+          "$value": "rgb(103 232 249 / .9)"
+        },
+        "mesh-line": {
+          "$type": "color",
+          "$value": "rgb(6 213 245 / .11)"
+        },
+        "code-surface": {
+          "$type": "color",
+          "$value": "rgb(7 17 32 / .9)"
+        },
+        "code-border": {
+          "$type": "color",
+          "$value": "rgb(6 213 245 / .16)"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#DCE7F5"
+        },
+        "code-muted": {
+          "$type": "color",
+          "$value": "#4A6380"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#7DD3FC"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#67E8F9"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#C4B5FD"
+        },
+        "code-annotation": {
+          "$type": "color",
+          "$value": "#93C5FD"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#6B83A0"
         }
       },
       "gradient": {
@@ -844,6 +892,54 @@
         "grid-line": {
           "$type": "color",
           "$value": "rgb(0 96 223 / .06)"
+        },
+        "hero-halo": {
+          "$type": "color",
+          "$value": "rgb(20 104 232 / .24)"
+        },
+        "hero-orbit": {
+          "$type": "color",
+          "$value": "rgb(0 84 209 / .8)"
+        },
+        "mesh-line": {
+          "$type": "color",
+          "$value": "rgb(0 84 209 / .10)"
+        },
+        "code-surface": {
+          "$type": "color",
+          "$value": "rgb(255 255 255 / .9)"
+        },
+        "code-border": {
+          "$type": "color",
+          "$value": "rgb(0 84 209 / .16)"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1B2B45"
+        },
+        "code-muted": {
+          "$type": "color",
+          "$value": "#8FA4BB"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#0054D1"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#00609A"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#5B3FD1"
+        },
+        "code-annotation": {
+          "$type": "color",
+          "$value": "#1468E8"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#6A7F99"
         }
       },
       "gradient": {
