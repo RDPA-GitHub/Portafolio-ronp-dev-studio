@@ -72,6 +72,9 @@ AppShell → AppProviders → RouterProvider
   en la URL cae en la 404 en español. Los diccionarios son tipados: una clave faltante no compila.
 - **Perfiles profesionales** (`app/config/profile.ts`): vacíos hasta que se aprueben; solo `https` al dominio
   oficial o `mailto` simple; sin perfiles, no se muestra nada (ni enlaces vacíos).
+- **Cambio de tema con barrido circular** (como el panel de monitoreo de la Pi): View Transitions API; el tema
+  nuevo se revela en un círculo que nace en el botón pulsado y crece hasta la esquina más lejana (450 ms,
+  `cubic-bezier(.4, 0, .2, 1)`). Sin la API o con movimiento reducido, cambio sin barrido.
 - **Movimiento**: `transform` y `opacity`; duraciones de los tokens (micro 120–180 ms, componentes 240 ms, panel
   320 ms, página 420 ms), que valen ~0 con `prefers-reduced-motion`.
 

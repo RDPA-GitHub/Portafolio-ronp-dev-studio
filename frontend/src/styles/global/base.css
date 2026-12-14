@@ -32,3 +32,21 @@ a {
     border-color var(--motion-duration-panel) var(--motion-easing-standard),
     fill var(--motion-duration-panel) var(--motion-easing-standard) !important;
 }
+
+/*
+ * Barrido circular al cambiar de tema (ThemeProvider + View Transitions API), como en el panel de
+ * monitoreo: sin el fundido por defecto, la vista nueva queda encima de la anterior y se revela en círculo.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}

@@ -180,7 +180,7 @@ Todas animan solo `transform` y `opacity` (o colores) con las duraciones de los 
 |---|---|---|
 | Hover de navegación, botones e íconos | 120–180 ms | Color, superficie y leve desplazamiento del ícono |
 | Píldora activa | 240 ms | Se desliza a la nueva sección; sin animación en la primera colocación |
-| Cambio de tema | 320 ms | Transición solo de colores |
+| Cambio de tema | 450 ms | **Barrido circular** desde el botón pulsado (View Transitions), como el panel de monitoreo de la Pi; sin la API, transición de colores de 320 ms (agregado tras la entrega, a pedido del propietario) |
 | Encabezado al desplazarse | 240 ms | Fondo, borde y sombra |
 | Menú móvil | Apertura 320 ms · cierre 240 ms | Panel lateral; enlaces escalonados 30 ms |
 | Transición de página | 420 ms | Entrada con opacidad y 8 px |

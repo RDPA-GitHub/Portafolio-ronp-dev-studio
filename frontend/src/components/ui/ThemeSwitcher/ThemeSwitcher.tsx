@@ -1,5 +1,6 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
-import type { ThemePreference } from '../../../app/providers/theme-context';
+import type { MouseEvent } from 'react';
+import type { ThemeOrigin, ThemePreference } from '../../../app/providers/theme-context';
 import { useTheme } from '../../../hooks/useTheme';
 import { useI18n } from '../../../i18n/i18n-context';
 import { IconButton } from '../IconButton/IconButton';
@@ -11,6 +12,15 @@ const OPTIONS = [
   { value: 'dark', Icon: Moon },
   { value: 'system', Icon: Monitor },
 ] as const satisfies readonly { value: ThemePreference; Icon: typeof Sun }[];
+
+/**
+ * Origen del barrido: el punto pulsado; con teclado (clic sin coordenadas) el centro del botón.
+ */
+function originOf(event: MouseEvent<HTMLElement>): ThemeOrigin {
+  if (event.clientX || event.clientY) return { x: event.clientX, y: event.clientY };
+  const r = event.currentTarget.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
 
 interface Props {
   /** Muestra el nombre de cada opción (menú móvil, pie). Por defecto solo íconos con nombre accesible. */
@@ -35,8 +45,8 @@ export function ThemeSwitcher({ showLabels = false, className }: Props) {
           className={styles.option}
           aria-pressed={preference === value}
           title={showLabels ? undefined : t.theme[value]}
-          onClick={() => {
-            setPreference(value);
+          onClick={(event) => {
+            setPreference(value, originOf(event));
           }}
         >
           <Icon aria-hidden="true" />
@@ -60,8 +70,8 @@ export function ThemeToggle({ className }: { readonly className?: string | undef
       className={className}
       label={next === 'dark' ? t.header.toggleThemeToDark : t.header.toggleThemeToLight}
       icon={next === 'dark' ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
-      onClick={() => {
-        setPreference(next);
+      onClick={(event) => {
+        setPreference(next, originOf(event));
       }}
     />
   );
