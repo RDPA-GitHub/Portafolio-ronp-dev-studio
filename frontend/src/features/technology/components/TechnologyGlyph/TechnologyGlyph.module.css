@@ -1,0 +1,25 @@
+/*
+ * Monograma: ocupa la caja que le da `className` (igual que un ícono) y escala su letra con
+ * --glyph-size, que define el contenedor. Más letras → letra más pequeña.
+ */
+.monogram {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  font: 800 calc(var(--glyph-size, 1.25rem) * 0.62) / 1 var(--font-mono);
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+
+.monogram[data-length='3'] {
+  font-size: calc(var(--glyph-size, 1.25rem) * 0.48);
+}
+
+.monogram[data-length='4'],
+.monogram[data-length='5'] {
+  font-size: calc(var(--glyph-size, 1.25rem) * 0.4);
+}
+
+.monogram::before {
+  content: attr(data-text);
+}

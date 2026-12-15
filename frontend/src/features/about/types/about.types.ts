@@ -1,3 +1,4 @@
+import type { VerificationStatus } from '../../../services/content/publication';
 import type { Locale } from '../../../i18n/config';
 import type { ProfessionalIdentity } from '../../profile/types/profile.types';
 import type { AboutIconId } from '../components/AboutIcon/aboutIcons';
@@ -5,15 +6,9 @@ import type { AboutIconId } from '../components/AboutIcon/aboutIcons';
 /**
  * Contratos del contenido de «Sobre mí» (P005). Hoy los cumple un proveedor local
  * (services/aboutContentProvider.ts); en P012–P015, la API con el mismo contrato.
- *
- * Estado de verificación de cada registro:
- * - verified: validado por el propietario; se publica siempre.
- * - pending: propuesta editorial pendiente de aprobación; se muestra en desarrollo y vista previa,
- *   NUNCA en una publicación pública (VITE_PUBLIC_RELEASE=true) como hecho confirmado.
- * - devOnly: demostración de desarrollo; jamás entra en una build de producción.
- * - unpublishable: dato que no debe publicarse; el proveedor lo descarta siempre.
+ * El estado de verificación es el compartido (services/content/publication.ts).
  */
-export type VerificationStatus = 'verified' | 'pending' | 'devOnly' | 'unpublishable';
+export type { VerificationStatus };
 
 /** De dónde sale el texto (trazabilidad hacia docs/content/pendientes-validacion.md). */
 export type ContentSource = 'owner-p004' | 'owner-p005' | 'owner-confirmed';

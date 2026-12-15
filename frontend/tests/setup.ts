@@ -11,6 +11,8 @@ beforeAll(async () => {
     import('../src/features/sections/sections.lazy'),
     import('../src/features/system/NotFoundPage.lazy'),
     import('../src/features/system/InitPage.lazy'),
+    import('../src/features/skills/SkillsPage.lazy'),
+    import('../src/features/skills/components/TechnologyUniverse/TechnologyUniverse'),
   ]);
 }, 60_000);
 
@@ -26,8 +28,9 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 });
 
-// jsdom no implementa scrollTo (ScrollRestoration y «volver arriba» lo usan).
+// jsdom no implementa scrollTo ni scrollIntoView (ScrollRestoration, «volver arriba», Skills).
 window.scrollTo = vi.fn();
+Element.prototype.scrollIntoView = vi.fn();
 
 // jsdom no implementa document.fonts (la navegación remide al cargar las fuentes).
 if (!('fonts' in document)) {
@@ -87,6 +90,7 @@ export function scrollPast(offset: string, past: boolean) {
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
   delete document.documentElement.dataset.theme;
   systemTheme.dark = false;
 });

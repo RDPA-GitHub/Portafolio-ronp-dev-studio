@@ -1,0 +1,130 @@
+/* Cabecera compacta: título y texto en dos columnas en escritorio para ceder altura al universo. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(var(--space-10), 4vw, var(--space-12)) clamp(var(--space-4), 2vw, var(--space-6));
+}
+
+.inner {
+  display: grid;
+  gap: var(--space-4) clamp(var(--space-8), 5vw, var(--space-16));
+  align-items: end;
+}
+
+@media (min-width: 1024px) {
+  .inner {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    grid-template-areas:
+      'eyebrow eyebrow'
+      'title copy'
+      'actions copy';
+  }
+
+  .eyebrow {
+    grid-area: eyebrow;
+  }
+
+  .title {
+    grid-area: title;
+  }
+
+  .copy {
+    grid-area: copy;
+    align-self: end;
+  }
+
+  .actions {
+    grid-area: actions;
+  }
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font: 600 0.8125rem / 1.2 var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-accent-emphasis);
+}
+
+.rule {
+  width: 2.5rem;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-brand);
+}
+
+.title {
+  max-width: 20ch;
+  margin: 0;
+  padding-bottom: 0.08em;
+  font: 800 clamp(2rem, 1.2rem + 2.6vw, 3.5rem) / 1.06 var(--font-display);
+  letter-spacing: -0.04em;
+  background: var(--gradient-text);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+@media (forced-colors: active) {
+  .title {
+    background: none;
+    color: CanvasText;
+  }
+}
+
+.copy {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 60ch;
+}
+
+.description {
+  margin: 0;
+  font-size: clamp(1rem, 0.96rem + 0.3vw, 1.1875rem);
+  line-height: 1.6;
+  color: var(--color-text-primary);
+}
+
+.complement {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inner [data-enter] {
+    animation: enter var(--motion-duration-page) var(--motion-easing-out) both;
+  }
+
+  .inner [data-enter='2'] {
+    animation-delay: 100ms;
+  }
+
+  .inner [data-enter='3'] {
+    animation-delay: 180ms;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.hero[data-paused] :global(*),
+.hero[data-paused] :global(*)::before,
+.hero[data-paused] :global(*)::after {
+  animation-play-state: paused !important;
+}

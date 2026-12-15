@@ -150,6 +150,64 @@ hooks/useDocumentMeta        compartidos por la portada y Sobre mí (movidos des
   estados ocultos: sin soporte o con movimiento reducido todo se ve desde el inicio); la cabecera usa
   `useSceneActivity` para pausar su decoración fuera de pantalla.
 
+## Skills y Technology Universe (P006)
+
+```
+features/technology/          CATÁLOGO TECNOLÓGICO COMPARTIDO (una sola fuente para portada, Skills,
+│                             proyectos, casos de estudio, Tech Lab y el futuro panel administrativo)
+├── types/technology.types.ts Technology, TechnologyCategory, TechnologyKnowledgeStatus,
+│                             TechnologyRelationship, TechnologyProject(Association), vistas resueltas
+├── data/                     technologyCategories · technologies · technologyRelationships ·
+│                             technologyProjects · knowledgeStatuses (configurable) · techIcons (CC0)
+├── services/                 technologyCatalog.ts: validateCatalog (ids, duplicados, huérfanos, URLs)
+│                             y resolveCatalog (política de publicación + idioma);
+│                             technologyContentProvider.ts: origen local | api (mismo contrato)
+├── hooks/useTechnologyCatalog.ts   estados loading · error (con reintento) · empty · ready
+└── components/TechnologyGlyph      logotipo incorporado, monograma o ícono genérico (decorativo)
+features/skills/
+├── SkillsPage.tsx (+ .lazy)  héroe compacto → explorador → principales → proyectos → IA →
+│                             infraestructura → invitación
+├── components/               SkillsHero · TechnologyExplorer · TechnologyUniverse (fragmento propio) ·
+│                             TechnologyGrid · TechnologyDetailPanel · ConnectionLegend · StatusBadge ·
+│                             FeaturedTechnologies · ProjectApplications · AIEcosystem · InfrastructureTools
+├── lib/                      filtering (búsqueda normalizada, facetas O/Y) · graph (TechnologyGraphNode/
+│                             Edge) · layout (disposición, encuadre, zoom) · explorerState (reductor y
+│                             persistencia validada)
+├── hooks/useSkillsExplorer.ts      estado ÚNICO compartido por búsqueda, filtros, vistas y detalle
+└── dev/syntheticCatalog.ts   SOLO desarrollo: `/skills?bench=N` (25–400 nodos) para medir
+services/content/publication.ts     VerificationStatus + isPublishable compartidos (P005 y P006)
+```
+
+- **Datos y presentación separados**: el catálogo no guarda coordenadas, zoom ni estados visuales; el
+  grafo y su disposición se derivan en `features/skills/lib`. La validación (`validateCatalog`) se prueba
+  y la usará la API (P012) antes de publicar.
+- **Publicación**: todo el catálogo está en `pending`. En publicación pública (`VITE_PUBLIC_RELEASE=true`)
+  nada pendiente aparece; y aun aprobado, el estado «pendiente de validación» nunca se muestra como
+  capacidad (`KNOWLEDGE_STATUSES[].publicRelease`). Relaciones y usos solo se publican si sus dos
+  extremos se publican (sin huérfanos).
+- **Motor del universo**: propio (React + SVG + botones HTML), sin dependencias nuevas; se descarga en
+  un fragmento aparte solo al mostrar la vista Universo. Nodos con transform (sin reflujo); transiciones
+  por requestAnimationFrame solo mientras duran, instantáneas con movimiento reducido; halo pausado
+  fuera de pantalla. Rueda: solo con Ctrl/⌘ (la página sigue desplazándose); arrastre con ratón/lápiz;
+  táctil: un dedo en horizontal y pellizco (touch-action: pan-y). Teclado: Tab recorre nodos, Enter
+  selecciona/expande, +/−/0/flechas.
+- **Disposición**: núcleo, anillo de especialidades (crece para que ninguna se monte) y arcos de
+  tecnologías por sector; una especialidad expandida gana sector y se encuadra. El estado de
+  conocimiento no influye en la posición. Conexiones hacia una especialidad contraída se agregan en su
+  nodo y solo se dibujan al resaltar.
+- **Conexiones**: 8 tipos con patrón de trazo propio y nombre en la leyenda (no solo color); flecha en
+  las dirigidas.
+- **Vistas**: Universo y Cuadrícula (Radar y Arquitectura, opcionales, no se implementaron). Comparten
+  filtros y selección; la preferencia de vista va en `localStorage` (`rds-skills-view`), el estado de
+  exploración en `sessionStorage` (`rds-skills-explorer`, validado al leer). Sin preferencia, menos de
+  768 px abre en Cuadrícula.
+- **Detalle**: panel lateral pegado (≥1024 px) u hoja inferior (<1024 px) con foco que entra y vuelve,
+  Escape para cerrar. Documentación oficial solo https, `noopener noreferrer`.
+- **Accesibilidad**: nodos como botones con nombre, `aria-expanded`/`aria-pressed`; anuncios `aria-live`;
+  equivalente textual completo (`<details>` «ver el universo como lista») y la Cuadrícula.
+- **Tokens nuevos**: `--color-category-<id>` (9, contraste ≥ 4,5:1 en ambos temas, en los controles de
+  `build.mjs`), `--color-graph-edge`, `--color-graph-edge-strong` (≥ 3:1), `--color-graph-node`.
+
 ## Reglas
 
 - **Componentes visuales sin lógica de negocio**: obtienen datos con hooks (`useResource` + `useContentSource`).
@@ -205,6 +263,12 @@ Build de P005: JS principal 436 kB (**147 kB gzip**, +2 kB: textos de interfaz e
 «Sobre mí» en su propio fragmento (44 kB, 13 kB gzip + CSS 5 kB gzip). LCP en /sobre-mi (carga directa):
 1,6 s sin limitación; 3,8 s con CPU ×2 y red de 1,6 Mb/s; 6,5 s con CPU ×4 (misma causa que P004 más la
 descarga del fragmento). CLS 0.
+Build de P006: JS principal 451 kB (**151 kB gzip**, +4 kB: textos es/en de Skills); Skills en su fragmento
+(77 kB, 23 kB gzip + CSS 5 kB gzip) y el motor del universo en otro (13 kB, 5 kB gzip + CSS 2 kB gzip), que
+solo se descarga con la vista Universo. LCP en /skills (carga directa, Chromium headless del Folio sin GPU):
+1,8 s sin limitación y 5,8 s con CPU ×4; CLS 0,0002. En ese entorno el cuadro en reposo ya ronda 50 ms, por lo
+que las cifras de fluidez no son representativas de un equipo con GPU (no se declaran FPS). Medición
+sintética (`?bench=N`, modo desarrollo): ver docs/prompts/P006/P006_REPORT.md §25.
 Presupuesto y optimización (fragmento de proveedores, precarga de fuentes latinas, SVGO del isotipo) en fase de rendimiento.
 
 ## Comandos

@@ -664,6 +664,54 @@
         "code-comment": {
           "$type": "color",
           "$value": "#6B83A0"
+        },
+        "category-backend": {
+          "$type": "color",
+          "$value": "#38BDF8"
+        },
+        "category-frontend": {
+          "$type": "color",
+          "$value": "#67E8F9"
+        },
+        "category-mobile": {
+          "$type": "color",
+          "$value": "#A78BFA"
+        },
+        "category-databases": {
+          "$type": "color",
+          "$value": "#34D399"
+        },
+        "category-architecture": {
+          "$type": "color",
+          "$value": "#93C5FD"
+        },
+        "category-devops": {
+          "$type": "color",
+          "$value": "#FBBF24"
+        },
+        "category-security": {
+          "$type": "color",
+          "$value": "#F87171"
+        },
+        "category-ai": {
+          "$type": "color",
+          "$value": "#F0ABFC"
+        },
+        "category-hardware": {
+          "$type": "color",
+          "$value": "#FDBA74"
+        },
+        "graph-edge": {
+          "$type": "color",
+          "$value": "rgb(103 232 249 / .30)"
+        },
+        "graph-edge-strong": {
+          "$type": "color",
+          "$value": "#67E8F9"
+        },
+        "graph-node": {
+          "$type": "color",
+          "$value": "rgb(10 24 42 / .92)"
         }
       },
       "gradient": {
@@ -940,6 +988,54 @@
         "code-comment": {
           "$type": "color",
           "$value": "#6A7F99"
+        },
+        "category-backend": {
+          "$type": "color",
+          "$value": "#0369A1"
+        },
+        "category-frontend": {
+          "$type": "color",
+          "$value": "#0E7490"
+        },
+        "category-mobile": {
+          "$type": "color",
+          "$value": "#6D28D9"
+        },
+        "category-databases": {
+          "$type": "color",
+          "$value": "#047857"
+        },
+        "category-architecture": {
+          "$type": "color",
+          "$value": "#1D4ED8"
+        },
+        "category-devops": {
+          "$type": "color",
+          "$value": "#9A4A06"
+        },
+        "category-security": {
+          "$type": "color",
+          "$value": "#B91C1C"
+        },
+        "category-ai": {
+          "$type": "color",
+          "$value": "#A21CAF"
+        },
+        "category-hardware": {
+          "$type": "color",
+          "$value": "#C2410C"
+        },
+        "graph-edge": {
+          "$type": "color",
+          "$value": "rgb(0 84 209 / .34)"
+        },
+        "graph-edge-strong": {
+          "$type": "color",
+          "$value": "#0054D1"
+        },
+        "graph-node": {
+          "$type": "color",
+          "$value": "rgb(255 255 255 / .96)"
         }
       },
       "gradient": {

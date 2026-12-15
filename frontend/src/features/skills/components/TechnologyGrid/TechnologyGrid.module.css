@@ -1,0 +1,143 @@
+.grid {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.groupTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font: 700 1.0625rem / 1.3 var(--font-display);
+  color: var(--color-text-primary);
+}
+
+.groupMark {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--node-color);
+  border-radius: 50%;
+}
+
+.groupCount {
+  font: 500 0.8125rem / 1 var(--font-mono);
+  color: var(--color-text-tertiary);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  display: flex;
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-width: 0;
+  padding: var(--space-4);
+  border: var(--border-thin) solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-duration-micro) var(--motion-easing-standard),
+    transform var(--motion-duration-micro) var(--motion-easing-standard),
+    box-shadow var(--motion-duration-micro) var(--motion-easing-standard);
+}
+
+.card:hover {
+  border-color: var(--node-color);
+  box-shadow: var(--shadow-md);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.card[aria-pressed='true'] {
+  border-color: var(--node-color);
+  box-shadow:
+    0 0 0 1px var(--node-color),
+    var(--shadow-md);
+  background: var(--color-surface-elevated);
+}
+
+.card[data-pending] {
+  border-style: dashed;
+}
+
+.card:focus-visible {
+  outline: var(--border-focus) solid var(--color-focus);
+  outline-offset: var(--border-focus-offset);
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--node-color) 14%, transparent);
+  color: var(--node-color);
+}
+
+.svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.name {
+  font: 700 1rem / 1.3 var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.name mark {
+  border-radius: 2px;
+  background: var(--color-selection);
+  color: inherit;
+}
+
+.description {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.type {
+  font: 500 0.75rem / 1 var(--font-mono);
+  color: var(--color-text-tertiary);
+}

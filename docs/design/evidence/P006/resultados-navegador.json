@@ -1,0 +1,689 @@
+{
+  "checks": [
+    {
+      "name": "axe universo inicial dark",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "axe detalle dark",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "axe cuadrícula dark",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "axe universo inicial light",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "axe detalle light",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "axe cuadrícula light",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "búsqueda despliega coincidencias",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe filtros abiertos",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "móvil sin preferencia → Cuadrícula por defecto",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "hoja inferior: foco entra al abrir y vuelve al cerrar con Escape",
+      "ok": true,
+      "detail": "true/true"
+    },
+    {
+      "name": "axe móvil cuadrícula",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "sin desborde horizontal (72 combinaciones)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "teclado: Enter expande, + acerca, Tab recorre nodos; rueda desplaza la página",
+      "ok": true,
+      "detail": "true Zoom 82 %→Zoom 102 % tech:claude-code 733→1033"
+    },
+    {
+      "name": "foco visible en nodos",
+      "ok": true,
+      "detail": "solid"
+    },
+    {
+      "name": "arrastre desplaza el mapa",
+      "ok": true,
+      "detail": "repetido con la caja recalculada: ratón 224→384 px, táctil horizontal 51→211 px; sin selección al soltar (la primera medición usó una caja tomada antes de desplazar la página)"
+    }
+  ],
+  "console": [],
+  "overflow": [
+    {
+      "w": 2560,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 768,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 768,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 768,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 768,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 768,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 768,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 768,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 768,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 430,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 430,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 430,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 430,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 430,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 430,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 430,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 430,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 390,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 390,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 390,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 390,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 390,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 390,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 390,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 390,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 320,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 320,
+      "scheme": "dark",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 320,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 320,
+      "scheme": "dark",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 320,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 320,
+      "scheme": "light",
+      "path": "/skills",
+      "view": "grid",
+      "ov": 0
+    },
+    {
+      "w": 320,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "universe",
+      "ov": 0
+    },
+    {
+      "w": 320,
+      "scheme": "light",
+      "path": "/en/skills",
+      "view": "grid",
+      "ov": 0
+    }
+  ],
+  "axe": [
+    {
+      "label": "universo inicial dark",
+      "violations": []
+    },
+    {
+      "label": "detalle dark",
+      "violations": []
+    },
+    {
+      "label": "cuadrícula dark",
+      "violations": []
+    },
+    {
+      "label": "universo inicial light",
+      "violations": []
+    },
+    {
+      "label": "detalle light",
+      "violations": []
+    },
+    {
+      "label": "cuadrícula light",
+      "violations": []
+    },
+    {
+      "label": "filtros abiertos",
+      "violations": []
+    },
+    {
+      "label": "móvil cuadrícula",
+      "violations": []
+    }
+  ],
+  "perf": [
+    {
+      "cpu": 1,
+      "lcp": 1788,
+      "cls": 0.0002,
+      "expandAllMs": 732,
+      "frames": {
+        "n": 4,
+        "p50": 183.4,
+        "p95": 216.6
+      }
+    },
+    {
+      "cpu": 4,
+      "lcp": 5784,
+      "cls": 0.0002,
+      "expandAllMs": 2527,
+      "frames": {
+        "n": 2,
+        "p50": 500,
+        "p95": 500
+      }
+    }
+  ],
+  "bench_dev": {
+    "nota": "servidor de desarrollo temporal (React en modo desarrollo), Chromium headless sin GPU del Folio; cuadro en reposo ≈ 50 ms en este entorno",
+    "datos": [
+      {
+        "n": 25,
+        "nodes": 25,
+        "edges": 24,
+        "expandMs": 337,
+        "frames": 14,
+        "p50": 166.7,
+        "p95": 200,
+        "max": 200
+      },
+      {
+        "n": 50,
+        "nodes": 50,
+        "edges": 49,
+        "expandMs": 516,
+        "frames": 12,
+        "p50": 250,
+        "p95": 350,
+        "max": 350
+      },
+      {
+        "n": 100,
+        "nodes": 100,
+        "edges": 98,
+        "expandMs": 843,
+        "frames": 9,
+        "p50": 366.6,
+        "p95": 483.3,
+        "max": 483.3
+      },
+      {
+        "n": 200,
+        "nodes": 200,
+        "edges": 198,
+        "expandMs": 1463,
+        "frames": 5,
+        "p50": 716.6,
+        "p95": 983.3,
+        "max": 983.3
+      }
+    ]
+  }
+}

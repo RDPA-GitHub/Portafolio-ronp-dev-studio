@@ -1,0 +1,271 @@
+/* Secciones de contenido de Skills (principales, proyectos, IA, infraestructura). */
+
+.featured {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.featured li {
+  display: flex;
+}
+
+.featuredCard {
+  position: relative;
+  display: grid;
+  flex: 1;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: var(--border-thin) solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-duration-micro) var(--motion-easing-standard),
+    box-shadow var(--motion-duration-micro) var(--motion-easing-standard),
+    transform var(--motion-duration-micro) var(--motion-easing-standard);
+}
+
+.featuredCard:hover {
+  border-color: var(--node-color);
+  box-shadow: var(--shadow-md);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .featuredCard:hover {
+    transform: translateY(-3px);
+  }
+}
+
+.featuredCard:focus-visible,
+.techChip:focus-visible {
+  outline: var(--border-focus) solid var(--color-focus);
+  outline-offset: var(--border-focus-offset);
+}
+
+.featuredIcon {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--node-color) 14%, transparent);
+  color: var(--node-color);
+}
+
+.featuredSvg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.featuredName {
+  font: 700 1.125rem / 1.2 var(--font-display);
+}
+
+.featuredText {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.featuredArrow {
+  position: absolute;
+  top: var(--space-5);
+  right: var(--space-5);
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--color-text-tertiary);
+}
+
+.projects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: var(--border-thin) solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.projectTitle {
+  margin: 0;
+  font: 700 1.25rem / 1.2 var(--font-display);
+}
+
+.projectSummary,
+.projectNote {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.projectNote {
+  font-size: 0.8125rem;
+  color: var(--color-text-tertiary);
+}
+
+.projectGroups {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.projectGroups dt {
+  margin-bottom: var(--space-1);
+  font: 600 0.75rem / 1.2 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.projectGroups dd {
+  margin: 0;
+}
+
+.projectGroups [data-status='planned'] .techChip,
+.projectGroups [data-status='pendingConfirmation'] .techChip {
+  border-style: dashed;
+}
+
+.techChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.techChip {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-elevated);
+  font: 600 0.8125rem / 1.2 var(--font-body);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.techChip:hover {
+  border-color: var(--color-accent);
+}
+
+@media (pointer: coarse) {
+  .techChip {
+    min-height: 2.75rem;
+  }
+}
+
+.ai {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.flow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: flow;
+}
+
+.flowStep {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  border: var(--border-thin) solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, var(--color-surface-elevated), var(--color-surface));
+}
+
+.flowStep strong {
+  font: 700 1rem / 1.25 var(--font-display);
+}
+
+.flowStep span:last-child {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.flowIcon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-category-ai) 16%, transparent);
+  color: var(--color-category-ai);
+}
+
+.flowIcon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.flowIndex {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  font: 700 0.75rem / 1 var(--font-mono);
+  color: var(--color-text-tertiary);
+}
+
+.infra {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.infraItem {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: var(--border-thin) solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.infraItem h3 {
+  margin: 0;
+  font: 700 1.0625rem / 1.25 var(--font-display);
+}
+
+.infraItem p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.infraIcon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--color-category-devops);
+}

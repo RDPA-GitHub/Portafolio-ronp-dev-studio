@@ -1,5 +1,6 @@
 import { contentPolicy, type ContentPolicy } from '../../../app/config/contentPolicy';
 import type { Locale } from '../../../i18n/config';
+import { isPublishable } from '../../../services/content/publication';
 import { ABOUT_CONTENT } from '../data/aboutContent';
 import type { AboutContent, ContentRecord } from '../types/about.types';
 
@@ -21,20 +22,7 @@ export interface PublishedAboutContent {
   readonly cta: AboutContent['cta'] | null;
 }
 
-/** ¿Se puede mostrar este registro con esta política? «unpublishable» nunca. */
-export function isPublishable(record: ContentRecord, policy: ContentPolicy): boolean {
-  if (!record.visible) return false;
-  switch (record.verification) {
-    case 'verified':
-      return true;
-    case 'pending':
-      return policy.includePending;
-    case 'devOnly':
-      return policy.includeDevOnly;
-    case 'unpublishable':
-      return false;
-  }
-}
+export { isPublishable };
 
 const listOf = <T extends ContentRecord>(items: readonly T[], policy: ContentPolicy): readonly T[] =>
   items.filter((item) => isPublishable(item, policy)).sort((a, b) => a.order - b.order);

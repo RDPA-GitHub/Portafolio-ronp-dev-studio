@@ -1,0 +1,48 @@
+/*
+ * Aparición progresiva de los bloques al entrar en pantalla, guiada por el desplazamiento
+ * (CSS scroll-driven, sin JavaScript ni estados ocultos: si el navegador no lo soporta, o hay
+ * movimiento reducido, el contenido se ve completo desde el inicio). Solo opacidad y transform.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .page :global([data-reveal]) {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0.001;
+    transform: translateY(24px);
+  }
+}
+
+/* Explorador: cabecera compacta para que el universo entre en la primera pantalla. */
+.explorer {
+  padding-block: var(--space-4) var(--space-16);
+  scroll-margin-top: var(--size-nav-height);
+}
+
+.explorerHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.explorerTitle {
+  margin: 0;
+  font: 800 clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem) / 1.2 var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.explorerLead {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+}

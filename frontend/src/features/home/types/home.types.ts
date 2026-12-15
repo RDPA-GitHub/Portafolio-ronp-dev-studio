@@ -1,5 +1,5 @@
 import type { ProfessionalIdentity } from '../../profile/types/profile.types';
-import type { TechIconId } from '../data/techIcons';
+import type { TechIconId } from '../../technology/data/techIcons';
 
 export type { EditorialReview } from '../../profile/types/profile.types';
 

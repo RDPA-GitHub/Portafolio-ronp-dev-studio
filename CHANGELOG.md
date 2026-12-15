@@ -41,3 +41,19 @@
   como hecho confirmado en una publicación pública). Identidad profesional compartida con la portada.
 - Componentes compartidos: fondo ambiental, llamado a contacto, `useSceneActivity`, `useDocumentMeta`.
 - 93 pruebas de frontend (26 nuevas); verificación en Chromium: 22/24 (fallan solo los LCP con CPU limitada).
+
+## P006 · Skills y RONP Technology Universe (15 dic 2026, pendiente de aprobación)
+- Página `/skills` real: héroe compacto, explorador (búsqueda, filtros, vistas Universo y Cuadrícula, leyenda
+  de conexiones, panel de detalle), tecnologías principales, aplicación en proyectos, ecosistema de IA,
+  infraestructura (solo conceptos) e invitación a los proyectos; ES/EN, temas oscuro y claro.
+- Catálogo tecnológico compartido y tipado (`features/technology`): 9 especialidades, 74 tecnologías,
+  67 relaciones tipadas, usos por proyecto con estado; validación de integridad; estados de conocimiento
+  cualitativos y configurables (sin porcentajes); todo «pendiente» hasta su aprobación y nada pendiente de
+  validación se publica como capacidad.
+- Technology Universe con motor propio (React + SVG, sin dependencias nuevas, fragmento diferido): expandir y
+  contraer especialidades con transición, zoom/desplazamiento/encuadre, ratón, táctil y teclado, rueda solo
+  con Ctrl/⌘, conexiones con trazo propio por tipo, versión en texto equivalente.
+- Tokens nuevos: color por especialidad (contraste ≥ 4,5:1 en ambos temas) y colores del grafo.
+- 26 pruebas nuevas (119 en total) y verificación en Chromium real: 15/15 comprobaciones, 9 análisis axe sin
+  infracciones, 72 combinaciones sin desborde; evidencias en `docs/design/evidence/P006/`.
+

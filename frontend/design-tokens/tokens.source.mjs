@@ -105,6 +105,20 @@ export const semantic = {
     'code-function': ['#C4B5FD', '#5B3FD1'],
     'code-annotation': ['#93C5FD', '#1468E8'],
     'code-comment': ['#6B83A0', '#6A7F99'],
+    // P006 · Technology Universe: un color semántico por especialidad (ícono, anillo y filete; el
+    // significado siempre lo lleva también el texto) y las conexiones del grafo.
+    'category-backend': ['#38BDF8', '#0369A1'],
+    'category-frontend': ['#67E8F9', '#0E7490'],
+    'category-mobile': ['#A78BFA', '#6D28D9'],
+    'category-databases': ['#34D399', '#047857'],
+    'category-architecture': ['#93C5FD', '#1D4ED8'],
+    'category-devops': ['#FBBF24', '#9A4A06'],
+    'category-security': ['#F87171', '#B91C1C'],
+    'category-ai': ['#F0ABFC', '#A21CAF'],
+    'category-hardware': ['#FDBA74', '#C2410C'],
+    'graph-edge': ['rgb(103 232 249 / .30)', 'rgb(0 84 209 / .34)'],
+    'graph-edge-strong': ['#67E8F9', '#0054D1'],
+    'graph-node': ['rgb(10 24 42 / .92)', 'rgb(255 255 255 / .96)'],
   },
   gradient: {
     brand: ['linear-gradient(135deg, #67E8F9 0%, #06D5F5 22%, #008BFF 52%, #0057D9 78%, #123BBF 100%)',

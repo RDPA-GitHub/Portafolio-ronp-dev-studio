@@ -194,6 +194,19 @@ const checks = [
   ['info', 4.5],
   ['border-strong', 3],
   ['focus', 3],
+  // Colores por especialidad (P006): se usan con texto, pero se exige 4,5:1 para poder rotular.
+  ...[
+    'backend',
+    'frontend',
+    'mobile',
+    'databases',
+    'architecture',
+    'devops',
+    'security',
+    'ai',
+    'hardware',
+  ].map((c) => [`category-${c}`, 4.5]),
+  ['graph-edge-strong', 3],
 ];
 const backgrounds = ['background', 'background-secondary', 'surface', 'surface-elevated'];
 const rows = [];

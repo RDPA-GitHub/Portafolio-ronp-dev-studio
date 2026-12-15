@@ -1,4 +1,4 @@
-import { TECH_ICONS, type TechIconId } from '../../data/techIcons';
+import { TECH_ICONS, type TechIconId } from '../../../technology/data/techIcons';
 
 /** Ícono de una tecnología (Simple Icons, CC0). Decorativo: el nombre siempre va como texto al lado. */
 export function TechIcon({ id, className }: { readonly id: TechIconId; readonly className?: string }) {
