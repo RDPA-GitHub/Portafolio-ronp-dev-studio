@@ -1,9 +1,9 @@
 import { ArrowUpRight, Eye, Info } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { format, localePath } from '../../../../i18n/config';
 import { useI18n } from '../../../../i18n/i18n-context';
-import { layoutEcosystem, PROJECT_ROW } from '../../lib/ecosystem';
+import { DEFAULT_PER_ROW, layoutEcosystem, PROJECT_ROW } from '../../lib/ecosystem';
 import type { ProjectCatalog } from '../../types/project.types';
 import { ProjectStatus } from '../ProjectStatus/ProjectStatus';
 import { brandStyle } from '../../lib/branding';
@@ -38,6 +38,28 @@ function useCompact(): boolean {
   return compact;
 }
 
+/** Ancho mínimo por etiqueta de tecnología (px): define cuántas caben por fila sin montarse. */
+const TECH_SLOT = 190;
+
+/** Tecnologías por fila según el ancho real del escenario (se recalcula al cambiar de tamaño). */
+function usePerRow(active: boolean) {
+  const stage = useRef<HTMLDivElement>(null);
+  const [perRow, setPerRow] = useState(DEFAULT_PER_ROW);
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || typeof ResizeObserver !== 'function') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry?.contentRect.width ?? 0;
+      if (width > 0) setPerRow(Math.min(6, Math.max(2, Math.floor(width / TECH_SLOT))));
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  }, [active]);
+  return { stage, perRow };
+}
+
 /**
  * Vista Ecosystem (§20–§21). Hoy no hay relaciones DIRECTAS confirmadas entre los productos (son
  * independientes): en lugar de inventarlas, se muestran agrupados por familia editorial y unidos
@@ -48,7 +70,8 @@ function useCompact(): boolean {
 export default function ProjectEcosystem({ catalog, categoryName, onPreview }: Props) {
   const { locale, t } = useI18n();
   const compact = useCompact();
-  const layout = useMemo(() => layoutEcosystem(catalog), [catalog]);
+  const { stage, perRow } = usePerRow(!compact);
+  const layout = useMemo(() => layoutEcosystem(catalog, perRow), [catalog, perRow]);
   const [selection, setSelection] = useState<Selection>(null);
   const [hover, setHover] = useState<Selection>(null);
   const focus = hover ?? selection;
@@ -75,15 +98,16 @@ export default function ProjectEcosystem({ catalog, categoryName, onPreview }: P
 
   const selectedProject =
     selection?.kind === 'project' ? catalog.projects.find((p) => p.id === selection.id) : undefined;
-  const selectedTech = selection?.kind === 'technology' ? techNodes.get(selection.id)?.tech : undefined;
+  const selectedTech =
+    selection?.kind === 'technology' ? layout.shared.find((x) => x.id === selection.id) : undefined;
 
   /** Con quién comparte tecnologías un proyecto, y cuáles. */
   const partners = (id: string) => {
     const map = new Map<string, string[]>();
-    for (const n of layout.technologies) {
-      if (!n.tech.projects.some((p) => p.id === id)) continue;
-      for (const other of n.tech.projects)
-        if (other.id !== id) map.set(other.id, [...(map.get(other.id) ?? []), n.tech.name]);
+    for (const tech of layout.shared) {
+      if (!tech.projects.some((p) => p.id === id)) continue;
+      for (const other of tech.projects)
+        if (other.id !== id) map.set(other.id, [...(map.get(other.id) ?? []), tech.name]);
     }
     return [...map.entries()];
   };
@@ -107,7 +131,7 @@ export default function ProjectEcosystem({ catalog, categoryName, onPreview }: P
         </span>
       </p>
 
-      {layout.technologies.length === 0 ? (
+      {layout.shared.length === 0 ? (
         <p className={styles.empty} role="status">
           {catalog.projects.length < 2 ? t.projects.ecosystemSingle : t.projects.ecosystemNoShared}
         </p>
@@ -139,7 +163,9 @@ export default function ProjectEcosystem({ catalog, categoryName, onPreview }: P
       ) : (
         <div className={styles.layout}>
           <div
+            ref={stage}
             className={styles.stage}
+            style={{ '--slots': String(layout.projects.length) } as CSSProperties}
             role="group"
             aria-label={t.projects.ecosystemLabel}
             aria-describedby="ecosistema-ayuda"
@@ -312,7 +338,11 @@ export default function ProjectEcosystem({ catalog, categoryName, onPreview }: P
         </div>
       )}
 
-      {layout.technologies.length > 0 && (
+      {layout.hidden > 0 && !compact && (
+        <p className={styles.more}>{format(t.projects.ecosystemMore, { n: layout.hidden })}</p>
+      )}
+
+      {layout.shared.length > 0 && (
         <div className={styles.legend} aria-hidden={compact || undefined}>
           <span className={styles.legendItem}>
             <svg viewBox="0 0 32 4" aria-hidden="true" focusable="false">
@@ -338,7 +368,7 @@ export default function ProjectEcosystem({ catalog, categoryName, onPreview }: P
             </p>
           ))}
           <ul>
-            {layout.technologies.map(({ tech }) => (
+            {layout.shared.map((tech) => (
               <li key={tech.id}>
                 <strong>{tech.name}</strong>:{' '}
                 {tech.projects

@@ -72,3 +72,8 @@
   (ni datos ni imágenes). Carga progresiva de la galería; catálogo sintético solo de desarrollo.
 - 33 pruebas nuevas (152 en total) y verificación en Chromium real: 29/29 comprobaciones, 10 análisis axe sin
   infracciones, 72 combinaciones sin desborde; evidencias en `docs/design/evidence/P007/`.
+
+- Ajuste (15 dic 2026): se agregan **RONP Digital Task App** (app móvil y web de tareas) y **UNBROKEN
+  QR Commerce** (proyecto de cliente, con autorización comunicada por el propietario; familia nueva
+  «Clientes»), sin enlaces ni capturas, en `pending`. El ecosistema agrupa por familia y dibuja solo las
+  tecnologías compartidas que caben sin montarse (el resto, en la versión en texto).

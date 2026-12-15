@@ -68,6 +68,10 @@
   text-align: center;
   text-transform: uppercase;
   color: var(--color-text-secondary);
+  /* Una sola línea: si no cabe en su tramo, se recorta (el nombre completo está en la versión en texto). */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .edges {
@@ -116,8 +120,9 @@
   display: grid;
   justify-items: center;
   gap: 0.4rem;
-  min-width: 8.5rem;
-  max-width: 30%;
+  /* Se reparten el ancho: con más proyectos, nodos más angostos (el nombre puede ocupar dos líneas). */
+  min-width: min(8.5rem, calc(100% / var(--slots, 3) - 0.75rem));
+  max-width: calc(100% / var(--slots, 3) - 0.75rem);
   padding: 0.75rem 0.9rem;
   border: 1px solid color-mix(in srgb, var(--project-accent) 45%, var(--color-border));
   border-radius: var(--radius-xl);
@@ -152,13 +157,16 @@
 }
 
 .tech {
+  /* Cabe en su tramo (190 px como mínimo): un nombre largo pasa a dos líneas. */
+  width: max-content;
+  max-width: 11.25rem;
+  text-align: center;
   min-height: 2rem;
   padding: 0.3rem 0.65rem;
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-pill);
   background: var(--color-graph-node);
   font: 600 0.75rem / 1.2 var(--font-body);
-  white-space: nowrap;
   color: var(--color-text-primary);
 }
 
@@ -375,4 +383,10 @@
   .tech {
     transition: none;
   }
+}
+
+.more {
+  margin: var(--space-3) 0 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
 }

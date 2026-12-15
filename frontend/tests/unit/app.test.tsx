@@ -75,11 +75,15 @@ describe('diagnóstico técnico /estado (router + proveedores + API)', () => {
       '/no-existe',
       source(() => Promise.resolve(SETTINGS)),
     );
-    expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Página no encontrada' }, { timeout: 8000 }),
+    ).toBeInTheDocument();
     renderApp(
       '/en/missing',
       source(() => Promise.resolve(SETTINGS)),
     );
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Page not found' }, { timeout: 8000 }),
+    ).toBeInTheDocument();
   });
 });

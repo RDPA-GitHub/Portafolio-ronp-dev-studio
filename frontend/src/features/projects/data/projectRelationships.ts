@@ -16,11 +16,22 @@ export const PROJECT_FAMILIES: readonly ProjectFamily[] = [
     verification: 'pending',
     visible: true,
   },
+  {
+    id: 'client-projects',
+    name: { es: 'Clientes', en: 'Clients' },
+    description: {
+      es: 'Soluciones desarrolladas para clientes, publicadas con su autorización.',
+      en: 'Solutions built for clients, published with their permission.',
+    },
+    displayOrder: 2,
+    verification: 'pending',
+    visible: true,
+  },
 ];
 
 /**
  * Relaciones DIRECTAS entre productos, solo las confirmadas. Hoy no hay ninguna confirmada entre los
- * proyectos publicados: los tres son independientes (no comparten código, servicios ni despliegue).
+ * proyectos publicados: son independientes (no comparten código, servicios ni despliegue).
  * La vista Ecosystem muestra entonces las tecnologías que comparten, calculadas del catálogo P006,
  * y lo explica en pantalla. No se inventan conexiones para completar el dibujo.
  */

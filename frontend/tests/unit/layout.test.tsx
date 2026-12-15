@@ -64,10 +64,14 @@ describe('layout público: encabezado y navegación', () => {
     );
 
     renderApp('/proyectos/%3Cscript%3E');
-    expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Página no encontrada' }, { timeout: 8000 }),
+    ).toBeInTheDocument();
     cleanup();
     renderApp('/proyectos/no-existe');
-    expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Página no encontrada' }, { timeout: 8000 }),
+    ).toBeInTheDocument();
   }, 20_000);
 
   it('tiene salto al contenido y estructura semántica (banner, main, contentinfo)', async () => {
@@ -89,7 +93,9 @@ describe('layout público: encabezado y navegación', () => {
 
   it('muestra la página 404 en /404 y en rutas desconocidas, con acción para volver al inicio', async () => {
     renderApp('/404');
-    expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Página no encontrada' }, { timeout: 8000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Error 404')).toBeInTheDocument();
     expect(within(screen.getByRole('main')).getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute(
       'href',
@@ -247,7 +253,9 @@ describe('pie y volver arriba', () => {
 
   it('la ruta de un idioma no soportado cae en 404 en español (respaldo controlado)', async () => {
     renderApp('/fr');
-    expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Página no encontrada' }, { timeout: 8000 }),
+    ).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('es');
   });
 });

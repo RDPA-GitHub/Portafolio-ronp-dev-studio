@@ -71,7 +71,7 @@
       "detail": ""
     },
     {
-      "name": "búsqueda: «spring» → 2 proyectos",
+      "name": "búsqueda: «spring» → 4 proyectos",
       "ok": true,
       "detail": ""
     },
@@ -129,6 +129,36 @@
       "name": "móvil horizontal (844×390) sin desborde",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "ecosystem 1024 dark: sin solapes ni nodos cortados",
+      "ok": true,
+      "detail": "{\"overlaps\":0,\"outside\":0,\"nodes\":11}"
+    },
+    {
+      "name": "ecosystem 1024 light: sin solapes ni nodos cortados",
+      "ok": true,
+      "detail": "{\"overlaps\":0,\"outside\":0,\"nodes\":11}"
+    },
+    {
+      "name": "ecosystem 1280 dark: sin solapes ni nodos cortados",
+      "ok": true,
+      "detail": "{\"overlaps\":0,\"outside\":0,\"nodes\":17}"
+    },
+    {
+      "name": "ecosystem 1280 light: sin solapes ni nodos cortados",
+      "ok": true,
+      "detail": "{\"overlaps\":0,\"outside\":0,\"nodes\":17}"
+    },
+    {
+      "name": "ecosystem 1920 dark: sin solapes ni nodos cortados",
+      "ok": true,
+      "detail": "{\"overlaps\":0,\"outside\":0,\"nodes\":23}"
+    },
+    {
+      "name": "ecosystem 1920 light: sin solapes ni nodos cortados",
+      "ok": true,
+      "detail": "{\"overlaps\":0,\"outside\":0,\"nodes\":23}"
     },
     {
       "name": "detalle: una sola etiqueta robots con noindex",
@@ -698,19 +728,19 @@
   "perf": [
     {
       "cpu": 1,
-      "lcp": 1816,
+      "lcp": 2248,
       "cls": 0.0002,
       "filterToPaintMs": [
-        230,
-        348,
-        182,
-        278,
-        177,
-        222
+        295,
+        458,
+        187,
+        305,
+        164,
+        287
       ],
       "initialImages": [
         {
-          "url": "/media/projects/ronp-dev-studio/home-dark-720.webp",
+          "url": "/assets/home-dark-720-CNOl7tGv.webp",
           "bytes": 21690
         }
       ]
@@ -720,16 +750,16 @@
       "lcp": 0,
       "cls": 0,
       "filterToPaintMs": [
-        905,
-        973,
-        556,
-        857,
-        518,
-        874
+        860,
+        1431,
+        643,
+        1195,
+        536,
+        1394
       ],
       "initialImages": [
         {
-          "url": "/media/projects/ronp-dev-studio/home-dark-720.webp",
+          "url": "/assets/home-dark-720-CNOl7tGv.webp",
           "bytes": 21690
         }
       ]

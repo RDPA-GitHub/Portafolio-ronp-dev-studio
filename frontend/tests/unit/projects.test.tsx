@@ -133,10 +133,9 @@ describe('Proyectos · catálogo compartido', () => {
       expect(isSafePublicUrl(bad), bad).toBe(false);
   });
 
-  it('no contiene proyectos excluidos, direcciones internas ni datos privados', () => {
+  it('no contiene proyectos excluidos (Smart Key, Ecosystem), direcciones internas ni datos privados', () => {
     const text = JSON.stringify(LOCAL_PROJECT_CATALOG);
     for (const banned of [
-      /UNBROKEN/i,
       /Smart Key/i,
       /RONP Ecosystem/i,
       /\b\d{1,3}(\.\d{1,3}){3}\b/,
@@ -200,7 +199,13 @@ describe('Proyectos · búsqueda, filtros y orden', () => {
   it('busca sin acentos ni mayúsculas en nombre, descripción, tecnología, categoría y etiquetas', () => {
     expect(run({ ...EMPTY_PROJECT_FILTER, query: 'GIMNASIOS' })).toEqual(['ronp-gym']);
     expect(run({ ...EMPTY_PROJECT_FILTER, query: 'orquestacion' })).toEqual(['ronp-agent-center']);
-    expect(run({ ...EMPTY_PROJECT_FILTER, query: 'spring boot' })).toEqual(['ronp-dev-studio', 'ronp-gym']);
+    expect(run({ ...EMPTY_PROJECT_FILTER, query: 'spring boot' })).toEqual([
+      'ronp-dev-studio',
+      'ronp-gym',
+      'ronp-digital-task-app',
+      'unbroken-qr-commerce',
+    ]);
+    expect(run({ ...EMPTY_PROJECT_FILTER, query: 'EXPO' })).toEqual(['ronp-digital-task-app']);
     expect(run({ ...EMPTY_PROJECT_FILTER, query: 'inteligencia artificial' })).toEqual(['ronp-agent-center']);
     expect(run({ ...EMPTY_PROJECT_FILTER, query: 'cobol' })).toEqual([]);
   });
@@ -218,11 +223,19 @@ describe('Proyectos · búsqueda, filtros y orden', () => {
 
   it('ordena por relevancia, nombre y destacados', () => {
     expect(run({ ...EMPTY_PROJECT_FILTER, query: 'gym' })[0]).toBe('ronp-gym');
-    expect(run(EMPTY_PROJECT_FILTER, 'name')).toEqual(['ronp-agent-center', 'ronp-dev-studio', 'ronp-gym']);
+    expect(run(EMPTY_PROJECT_FILTER, 'name')).toEqual([
+      'ronp-agent-center',
+      'ronp-dev-studio',
+      'ronp-digital-task-app',
+      'ronp-gym',
+      'unbroken-qr-commerce',
+    ]);
     expect(run(EMPTY_PROJECT_FILTER, 'featured')).toEqual([
       'ronp-dev-studio',
       'ronp-agent-center',
       'ronp-gym',
+      'ronp-digital-task-app',
+      'unbroken-qr-commerce',
     ]);
   });
 
@@ -232,7 +245,7 @@ describe('Proyectos · búsqueda, filtros y orden', () => {
     expect(options.caseStudy).toBe(false);
     expect(options.updated).toBe(false);
     expect(options.featured).toBe(true);
-    expect(options.categories).not.toContain('digital-commerce');
+    expect(options.categories).not.toContain('iot-hardware');
   });
 
   it('lee y escribe el estado en la URL y descarta valores desconocidos', () => {
@@ -286,7 +299,12 @@ describe('Proyectos · ecosistema', () => {
     expect(catalog.relationships).toEqual([]);
     const shared = sharedTechnologies(catalog);
     const java = shared.find((s) => s.id === 'java');
-    expect(java?.projects.map((p) => p.id).sort()).toEqual(['ronp-dev-studio', 'ronp-gym']);
+    expect(java?.projects.map((p) => p.id).sort()).toEqual([
+      'ronp-dev-studio',
+      'ronp-digital-task-app',
+      'ronp-gym',
+      'unbroken-qr-commerce',
+    ]);
     expect(java?.confirmed).toBe(true);
     expect(shared.find((s) => s.id === 'codex')?.confirmed).toBe(false);
     const layout = layoutEcosystem(catalog);
@@ -298,9 +316,21 @@ describe('Proyectos · ecosistema', () => {
       expect(use).toBeDefined();
       expect(edge.confirmed).toBe(use?.status === 'implemented');
     }
-    // El que más comparte queda al centro; determinista.
-    expect(layout.projects[1]?.project.id).toBe('ronp-dev-studio');
+    // Cada familia ocupa un tramo continuo; dentro de ella, el que más comparte queda al centro.
+    const sharedCount = (id: string) => shared.filter((t) => t.projects.some((p) => p.id === id)).length;
+    const familyRuns = layout.projects.map((p) => p.project.familyId).filter((f, i, all) => f !== all[i - 1]);
+    expect(familyRuns).toEqual([...new Set(familyRuns)]);
+    for (const familyId of new Set(familyRuns)) {
+      const group = layout.projects.filter((p) => p.project.familyId === familyId);
+      const center = group[Math.floor(group.length / 2)]?.project.id ?? '';
+      expect(sharedCount(center)).toBe(Math.max(...group.map((p) => sharedCount(p.project.id))));
+    }
     expect(layoutEcosystem(catalog)).toEqual(layout);
+    // Capacidad: como máximo `perRow` por fila en 3 filas; lo que no cabe se cuenta, no se pierde.
+    const narrow = layoutEcosystem(catalog, 2);
+    expect(narrow.technologies.length).toBeLessThanOrEqual(6);
+    expect(narrow.technologies.length + narrow.hidden).toBe(shared.length);
+    expect(narrow.edges.every((e) => narrow.technologies.some((n) => n.tech.id === e.techId))).toBe(true);
   });
 });
 
@@ -369,7 +399,13 @@ describe('Proyectos · página', () => {
 
   it('tarjetas: estado en texto, naturaleza de la imagen, miniatura liviana y composición de marca', async () => {
     await renderProjects();
-    expect(cardNames()).toEqual(['RONP Dev Studio', 'RONP Agent Center', 'RONP Gym']);
+    expect(cardNames()).toEqual([
+      'RONP Dev Studio',
+      'RONP Agent Center',
+      'RONP Gym',
+      'RONP Digital Task App',
+      'UNBROKEN QR Commerce',
+    ]);
     const dev = cards()[0]!;
     const img = within(dev).getByRole('img', { name: /Portada de RONP Dev Studio/ });
     expect(img.getAttribute('src')).toMatch(/home-dark-720.*\.webp$/);
@@ -401,13 +437,13 @@ describe('Proyectos · página', () => {
     const search = screen.getByRole('searchbox', { name: 'Buscar proyectos' });
     await user.type(search, 'agentes');
     expect(cardNames()).toEqual(['RONP Agent Center']);
-    expect(screen.getByText('1 de 3 proyectos')).toBeInTheDocument();
+    expect(screen.getByText('1 de 5 proyectos')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?q=agentes');
     await user.clear(search);
     await user.type(search, 'xyz');
     expect(screen.getByRole('heading', { name: 'Sin coincidencias' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Limpiar búsqueda y filtros' }));
-    expect(cards()).toHaveLength(3);
+    expect(cards()).toHaveLength(5);
     await user.type(search, 'gym');
     await user.click(screen.getByRole('button', { name: 'Limpiar búsqueda' }));
     expect(search).toHaveValue('');
@@ -425,7 +461,7 @@ describe('Proyectos · página', () => {
     await user.click(within(categories).getByRole('button', { name: /^Inteligencia artificial/ }));
     expect(cardNames()).toEqual(['RONP Agent Center', 'RONP Gym']);
     await user.click(within(categories).getByRole('button', { name: /^Todos/ }));
-    expect(cards()).toHaveLength(3);
+    expect(cards()).toHaveLength(5);
     await user.click(within(gallery()).getByRole('button', { name: 'Filtros' }));
     const tech = within(gallery()).getByRole('group', { name: 'Tecnología' });
     await user.click(within(tech).getByRole('checkbox', { name: 'Claude Code' }));
@@ -438,7 +474,13 @@ describe('Proyectos · página', () => {
     await user.click(within(chips).getByRole('button', { name: /Claude Code/ }));
     expect(within(tech).getByRole('checkbox', { name: 'Claude Code' })).not.toBeChecked();
     await user.selectOptions(within(gallery()).getByRole('combobox', { name: 'Ordenar' }), 'name');
-    expect(cardNames()).toEqual(['RONP Agent Center', 'RONP Dev Studio', 'RONP Gym']);
+    expect(cardNames()).toEqual([
+      'RONP Agent Center',
+      'RONP Dev Studio',
+      'RONP Digital Task App',
+      'RONP Gym',
+      'UNBROKEN QR Commerce',
+    ]);
     expect(router.state.location.search).toContain('orden=name');
     // Sin fechas verificadas no se ofrece ordenar por actualización.
     expect(within(gallery()).queryByRole('option', { name: 'Actualización' })).toBeNull();
@@ -527,12 +569,14 @@ describe('Proyectos · página', () => {
     ).toBeInTheDocument();
     await user.click(within(stage).getByRole('button', { name: /RONP Gym/ }));
     const panel = screen.getByRole('heading', { level: 3, name: 'RONP Gym' }).parentElement!;
-    expect(within(panel).getByText(/Java, /)).toBeInTheDocument();
-    await user.click(within(stage).getByRole('button', { name: /^Claude Code/ }));
+    expect(within(panel).getAllByText(/Java, /).length).toBeGreaterThan(0);
+    await user.click(within(stage).getByRole('button', { name: /^Java,/ }));
     expect(screen.getByRole('link', { name: /Ver en Technology Universe/ })).toHaveAttribute(
       'href',
-      '/skills?tecnologia=claude-code#universo',
+      '/skills?tecnologia=java#universo',
     );
+    // Solo se dibujan las que caben (3 filas); el resto se anuncia y está en la versión en texto.
+    expect(screen.getByText(/tecnologías compartidas más: están en la versión en texto/)).toBeInTheDocument();
     await user.click(screen.getByText('Ver el ecosistema como lista'));
     expect(
       screen.getByText(/RONP Dev Studio \(Implementada\), RONP Agent Center \(Implementada\)/),

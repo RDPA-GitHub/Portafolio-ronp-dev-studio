@@ -120,7 +120,8 @@ describe('Skills · catálogo tecnológico', () => {
     const text = JSON.stringify([LOCAL_TECHNOLOGY_CATALOG, messages.es.skills, messages.en.skills]);
     expect(text).not.toMatch(/\d+\s?%/);
     expect(text).not.toMatch(/expert/i);
-    expect(text).not.toMatch(/unbroken|smart key|ronp ecosystem/i);
+    // UNBROKEN se publica desde P007 con autorización; siguen fuera Smart Key y Ecosystem.
+    expect(text).not.toMatch(/smart key|ronp ecosystem/i);
     expect(text).not.toMatch(/\b(?:\d{1,3}\.){3}\d{1,3}\b/);
     expect(text).not.toMatch(/\.ts\.net|tailnet|\bfolio\b|raspberrypi\.local/i);
   });

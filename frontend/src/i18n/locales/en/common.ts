@@ -513,6 +513,7 @@ export const en: Messages = {
       'Choose a project to see which technologies it shares and with whom, or a technology to see which projects use it.',
     ecosystemRelations: 'Shared technologies',
     ecosystemAsText: 'View the ecosystem as a list',
+    ecosystemMore: 'And {n} more shared technologies: see the text version.',
     sharedTechnology: 'Shared technology',
     sharedBy: 'shared by {n} projects',
     sharesWith: 'Shares with {name}',

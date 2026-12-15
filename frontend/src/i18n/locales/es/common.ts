@@ -521,6 +521,7 @@ export const es = {
       'Elige un proyecto para ver con quién comparte tecnologías, o una tecnología para ver qué proyectos la usan.',
     ecosystemRelations: 'Tecnologías compartidas',
     ecosystemAsText: 'Ver el ecosistema como lista',
+    ecosystemMore: 'Y {n} tecnologías compartidas más: están en la versión en texto.',
     sharedTechnology: 'Tecnología compartida',
     sharedBy: 'compartida por {n} proyectos',
     sharesWith: 'Comparte con {name}',

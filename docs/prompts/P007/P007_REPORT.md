@@ -29,9 +29,9 @@ La ruta `/proyectos` deja de ser provisional. En orden, contiene:
 - la portada (FeaturedProjects) y Skills (Technology Universe) lo consumen como única fuente;
 - las tecnologías de cada proyecto se toman del catálogo de P006 y no se duplican.
 
-**Proyectos publicados en la vista previa.** Son 3: RONP Dev Studio, RONP Agent Center y RONP Gym.
+**Proyectos publicados en la vista previa.** Son 5: RONP Dev Studio, RONP Agent Center, RONP Gym, RONP Digital Task App y UNBROKEN QR Commerce (los dos últimos, agregados el 15 dic 2026 a pedido del propietario; UNBROKEN con la autorización del cliente que él comunicó).
 - Todos están en `pending`: ninguno aparece en una publicación pública (`VITE_PUBLIC_RELEASE=true`), y en ese caso la build no incluye ni sus datos ni sus imágenes.
-- UNBROKEN, RONP Smart Key y RONP Ecosystem quedan **fuera del paquete** hasta que el propietario lo autorice (§7, §8 y §40).
+- RONP Smart Key y RONP Ecosystem quedan **fuera del paquete** hasta que el propietario lo autorice (§7, §8 y §40).
 
 **Verificación:**
 
@@ -40,7 +40,7 @@ La ruta `/proyectos` deja de ser provisional. En orden, contiene:
 | `scripts/verificar.sh` | EXIT=0 |
 | Pruebas de frontend | 152/152 (33 nuevas) |
 | Pruebas de backend | 20/20 |
-| Chromium real | 29/29 comprobaciones |
+| Chromium real | 35/35 comprobaciones (con 5 proyectos) |
 | axe-core en navegador (con contraste) | 10 análisis, 0 infracciones |
 | Desborde horizontal | 0 en 72 combinaciones (9 anchos × 2 temas × 2 idiomas × 2 vistas) |
 | Consola | sin errores ni advertencias |
@@ -160,15 +160,25 @@ La ruta `/proyectos` deja de ser provisional. En orden, contiene:
 
 ## 7. Proyectos autorizados
 
-Ninguno está aprobado todavía. Los tres incluidos son los que el prompt permite mostrar, con datos comprobados en sus repositorios en el Folio (solo lectura). Todos tienen `verification: pending` y `publicationStatus: inReview`:
+Ninguno está aprobado todavía. Los cinco incluidos son los que el prompt permite mostrar o los que el propietario pidió agregar, con datos comprobados en sus repositorios en el Folio (solo lectura). Todos tienen `verification: pending` y `publicationStatus: inReview`:
 
 | Proyecto | Desarrollo | Despliegue | Identidad | Fuente de los datos |
 |---|---|---|---|---|
 | RONP Dev Studio | En desarrollo | Vista previa privada | isotipo RONP, `#06D5F5 → #123BBF` | este repositorio |
 | RONP Agent Center | En desarrollo | Uso interno | monograma AC, `#14D1E5 → #9A80F0` sobre `#0B1020` (colores de su propia interfaz) | registros del proyecto |
 | RONP Gym | En desarrollo («fundación técnica») | Sin desplegar | monograma GY, `#1649D8 → #00AFDC` (colores de su marca) | su repositorio y su `avance.json` |
+| RONP Digital Task App | En desarrollo (su certificación: «aún no apta» para producción) | Uso interno | monograma TA, `#F0063C → #A010D8` sobre `#1E033C` (colores de su ícono) | su repositorio (solo lectura) |
+| UNBROKEN QR Commerce | En desarrollo (cierre funcional de Fase 1) | En pruebas (entorno interno sin datos reales) | monograma UB, plateado `#E2E6EA → #565D67` sobre `#111111` (colores de la marca del cliente) | su repositorio, README y PLANIFICACION (solo lectura) |
 
 **RONP Agent Center.** No se afirma que todos los agentes ni las integraciones estén operativos.
+
+**RONP Digital Task App.** Sin enlaces: el repositorio es privado y su demostración está en la red privada del propietario (no se publica ninguna dirección).
+
+**UNBROKEN QR Commerce:**
+- Publicado con su nombre comercial y detalles por autorización del cliente, comunicada por el propietario.
+- Familia propia: «Clientes» (no se presenta como producto propio ni como parte de RONP Ecosystem).
+- Los pagos se describen como **simulados**: no se afirma que Mercado Pago esté integrado en producción (su validación en sandbox está pendiente).
+- Sin enlaces, capturas, datos de clientes, RUT ni direcciones.
 
 **RONP Gym:**
 - Tecnologías implementadas: Java, Spring Boot, Maven, monolito modular, React, TypeScript, Vite y Git.
@@ -184,11 +194,11 @@ Ninguno está aprobado todavía. Los tres incluidos son los que el prompt permit
 
 | Proyecto | Situación |
 |---|---|
-| UNBROKEN QR Commerce | Proyecto de un cliente. **Excluido del paquete** hasta contar con la autorización de publicación del nombre comercial, las imágenes y los detalles. |
+| UNBROKEN QR Commerce | **Incluido** (15 dic 2026) con la autorización del cliente comunicada por el propietario: nombre y detalles. Imágenes: ninguna (solo la composición de marca). Textos en `pending`. |
 | RONP Smart Key | Excluido: no hay datos confirmados ni autorización. No se afirma compatibilidad con cerraduras. |
 | RONP Ecosystem | Excluido: no hay autorización. Hallazgo relevante: el repositorio de RONP Gym es en realidad el monorepo «RONP Ecosystem», y Gym es su producto prioritario. No se afirma que Agent Center, Smart Key ni UNBROKEN formen parte técnica de él. Ver §40. |
 
-Además, **todo** lo que se muestra de los 3 proyectos autorizados está en `pending` (textos, estados, tecnologías, capturas y el enlace al repositorio). Está registrado en `docs/content/pendientes-validacion.md`.
+Además, **todo** lo que se muestra de los 5 proyectos está en `pending` (textos, estados, tecnologías, capturas y el enlace al repositorio). Está registrado en `docs/content/pendientes-validacion.md`.
 
 ## 9. Clasificación y estados
 
@@ -328,7 +338,7 @@ No hay controles anidados (comprobado en las pruebas).
 ## 16. Vista Ecosystem
 
 **Contenido.** No hay relaciones confirmadas entre proyectos, así que no se inventan conexiones. Lo dice un aviso visible: «No hay relaciones directas confirmadas…». La vista muestra:
-- la **familia** «Proyectos propios»;
+- las **familias** «Proyectos propios» y «Clientes», cada una en un tramo continuo (dentro de ella, el proyecto que más comparte va al centro);
 - las **tecnologías compartidas**, calculadas a partir de los usos de P006.
   - Trazo continuo: implementada en el proyecto.
   - Trazo discontinuo: planificada o por confirmar.
@@ -346,8 +356,9 @@ No hay controles anidados (comprobado en las pruebas).
 - los filtros también aplican: con un solo proyecto se explica que hacen falta dos.
 
 **Carga y comprobaciones:**
-- se descarga en un fragmento aparte (9,4 kB, 3,1 kB gzip) solo al elegir la vista;
-- sin nodos superpuestos a 1440 px en ningún tema (comprobado).
+- se descarga en un fragmento aparte (10,5 kB, 3,5 kB gzip) solo al elegir la vista;
+- con 5 proyectos hay 21 tecnologías compartidas: el escenario dibuja solo las que caben sin montarse (hasta 3 filas, según el ancho real medido con `ResizeObserver`), ordenadas por cuántos proyectos las comparten; el resto se anuncia («Y N tecnologías compartidas más…») y está completo en la versión en texto y en el panel lateral;
+- sin nodos superpuestos ni cortados a 1024, 1280, 1440 y 1920 px, en ambos temas (comprobado).
 
 ## 17. Integración con Technology Universe
 
@@ -454,12 +465,12 @@ No se simula un caso de estudio.
 |---|---|---|
 | `ProjectsPage` (diferido) | 40,1 kB | 11,8 kB |
 | CSS de `ProjectsPage` | 26,9 kB | 5,2 kB |
-| `ProjectEcosystem` (solo con la vista Ecosystem) | 9,4 kB | 3,1 kB |
+| `ProjectEcosystem` (solo con la vista Ecosystem) | 10,5 kB | 3,5 kB |
 | `useProjectCatalog` (compartido) | 7,4 kB | 3,0 kB |
 | `ProjectDetailPage` | 3,5 kB | 1,5 kB |
-| JS principal | 479,0 kB | 160,4 kB |
+| JS principal | 483,6 kB | 161,9 kB |
 
-El JS principal sumó +9 kB gzip respecto de P006. Corresponde a los textos es/en de proyectos y al catálogo compartido, que usa la portada. `SkillsPage` bajó de 23,4 a 12,7 kB gzip porque el catálogo tecnológico pasó a un fragmento compartido.
+El JS principal sumó +9 kB gzip respecto de P006 (+1,5 kB más con los textos de Digital Task App y UNBROKEN). Corresponde a los textos es/en de proyectos y al catálogo compartido, que usa la portada. `SkillsPage` bajó de 23,4 a 12,7 kB gzip porque el catálogo tecnológico pasó a un fragmento compartido.
 
 **Imágenes:** la carga inicial de `/proyectos` descarga **una sola imagen**, la miniatura de 720 px de 21,7 kB. El resto es diferido.
 
@@ -467,15 +478,15 @@ El JS principal sumó +9 kB gzip respecto de P006. Corresponde a los textos es/e
 
 | Condición | LCP | CLS |
 |---|---|---|
-| Sin limitación | 1,5 a 2,2 s (5 corridas; última 1,7 s) | 0,0002 |
+| Sin limitación | 1,5 a 2,2 s (5 corridas con 3 proyectos); con 5 proyectos, 1,8 y 2,2 s | 0,0002 |
 | CPU ×4 | no registrado por el observador (no se inventa) | — |
 
 **Filtrar (clic → cuadro pintado), 6 repeticiones:**
 
 | Condición | Tiempos |
 |---|---|
-| Sin limitación | 152–342 ms (p50 entre 215 y 280 ms según la corrida; 2 corridas) |
-| CPU ×4 | 480–944 ms |
+| Sin limitación | 152–342 ms (p50 entre 215 y 280 ms según la corrida; 2 corridas); con 5 proyectos, 164–495 ms |
+| CPU ×4 | 480–944 ms; con 5 proyectos, 536–1473 ms |
 
 El perfil atribuye la mayor parte al diseño y pintado nativo del entorno sin GPU (diseño de unos 30–100 ms por cuadro) y unos 40 ms a JS. Se memoizaron los destacados, la matriz y las tarjetas, sin cambio apreciable.
 
@@ -582,7 +593,7 @@ REF-022 a REF-026 no estaban disponibles, así que no se comparó con ellas.
 - estado vacío;
 - carga progresiva con foco.
 
-**Chromium real:** 29/29 comprobaciones (lista en `resultados-navegador.json`).
+**Chromium real:** 35/35 comprobaciones (incluye ecosistema sin solapes ni nodos cortados a 1024, 1280 y 1920 px en ambos temas) (lista en `resultados-navegador.json`).
 
 ## 29. Pruebas de regresión
 
@@ -688,12 +699,12 @@ Ninguno para continuar con P008.
 
 ## 40. Decisiones pendientes
 
-1. **Aprobar o corregir los textos, estados y tecnologías** de RONP Dev Studio, RONP Agent Center y RONP Gym.
+1. **Aprobar o corregir los textos, estados y tecnologías** de RONP Dev Studio, RONP Agent Center, RONP Gym, RONP Digital Task App y UNBROKEN QR Commerce.
 2. **Autorizar la publicación** de las 4 capturas de RONP Dev Studio y del enlace a su repositorio.
-3. **UNBROKEN QR Commerce**: si se publica, con qué nombre, nivel de detalle e imágenes. Requiere autorización del cliente.
+3. **UNBROKEN QR Commerce**: incluido con autorización; falta decidir si se agregan capturas (deberán ser del entorno de prueba, sin datos reales) y si se destaca.
 4. **RONP Smart Key**: datos y autorización.
 5. **RONP Ecosystem**: si se presenta como proyecto propio. El repositorio de RONP Gym es el monorepo «RONP Ecosystem», con Gym como producto prioritario. Hay que confirmar si debe mostrarse como familia o relación (Gym → Ecosystem) y qué otros productos la integran. Hoy no se afirma ninguna relación.
-6. **Capturas** de Agent Center y Gym, si se desean.
+6. **Capturas** de Agent Center, Gym y Digital Task App, si se desean; y si Digital Task App se destaca.
 7. **Las referencias REF-022 a REF-026**, si existen como archivos.
 
 ## 41. Recomendación concreta para continuar con P008
