@@ -5,7 +5,8 @@ import type { Project } from '../types/project.types';
  * NO están, ni como registros ocultos (el catálogo local viaja en el JavaScript publicado):
  * RONP Smart Key y RONP Ecosystem (publicación pendiente de autorización del propietario).
  * UNBROKEN QR Commerce (proyecto de cliente) se incluye con la autorización comunicada por el
- * propietario el 15 dic 2026; sin enlaces (repositorio privado, entornos internos). Ver docs/content/pendientes-validacion.md.
+ * propietario el 15 dic 2026; sin enlaces (repositorio privado, entornos internos). Sus capturas son
+ * del entorno de prueba con datos sintéticos. Ver docs/content/pendientes-validacion.md.
  *
  * Estados con evidencia:
  * - RONP Dev Studio: este repositorio (P000–P007), vista previa privada; sin publicación pública.
@@ -248,7 +249,7 @@ const PENDING_PROJECTS: readonly Project[] =
             logo: null,
             monogram: 'UB',
           },
-          mediaIds: [],
+          mediaIds: ['ub-dashboard', 'ub-products', 'ub-mobile-checkout'],
           highlightTechnologyIds: ['react', 'typescript', 'java', 'spring-boot', 'postgresql', 'hexagonal'],
           featured: false,
           displayOrder: 5,

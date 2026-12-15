@@ -12,6 +12,12 @@ import about1440 from '../media/ronp-dev-studio/about-1440.webp';
 import about720 from '../media/ronp-dev-studio/about-720.webp';
 import homeLight1440 from '../media/ronp-dev-studio/home-light-1440.webp';
 import homeLight720 from '../media/ronp-dev-studio/home-light-720.webp';
+import ubDashboard1280 from '../media/unbroken-qr-commerce/dashboard-dark-1280.webp';
+import ubDashboard640 from '../media/unbroken-qr-commerce/dashboard-dark-640.webp';
+import ubProducts1280 from '../media/unbroken-qr-commerce/products-dark-1280.webp';
+import ubProducts640 from '../media/unbroken-qr-commerce/products-dark-640.webp';
+import ubMobile1280 from '../media/unbroken-qr-commerce/mobile-checkout-dark-1280.webp';
+import ubMobile640 from '../media/unbroken-qr-commerce/mobile-checkout-dark-640.webp';
 
 const capture = (
   id: string,
@@ -19,13 +25,15 @@ const capture = (
   order: number,
   altText: Localized,
   caption: Localized,
+  projectId = 'ronp-dev-studio',
+  [width, height]: readonly [number, number] = [1440, 900],
 ): ProjectMedia => ({
   id,
-  projectId: 'ronp-dev-studio',
+  projectId,
   mediaType: 'implementationCapture',
   format: 'image',
-  source: { src: large, width: 1440, height: 900 },
-  thumbnail: { src: small, width: 720, height: 450 },
+  source: { src: large, width, height },
+  thumbnail: { src: small, width: width / 2, height: height / 2 },
   altText,
   caption,
   displayOrder: order,
@@ -36,8 +44,12 @@ const capture = (
 
 /**
  * Recursos multimedia (§16). Solo capturas REALES de este portafolio en funcionamiento (tomadas de
- * la build en Chromium, sin datos privados ni direcciones). RONP Agent Center y RONP Gym no tienen
- * capturas autorizadas: se muestran con una composición de marca rotulada como tal.
+ * la build en Chromium, sin datos privados ni direcciones) y de UNBROKEN QR Commerce: capturas de su
+ * manual de usuario (docs/user-manual/capturas, 12 dic 2026), tomadas del software implementado en su
+ * entorno de PRUEBA con datos sintéticos (rótulos «E2E», pagos simulados); se descartaron las de diseño
+ * (P003) y la del QR (muestra una dirección localhost). El cliente autorizó publicar imágenes
+ * (comunicado por el propietario el 15 dic 2026). RONP Agent Center, RONP Gym y RONP Digital Task App
+ * no tienen capturas: se muestran con una composición de marca rotulada como tal.
  * `publicationAuthorized: false` hasta que el propietario las apruebe.
  */
 export const PENDING_CAPTURES: readonly ProjectMedia[] = [
@@ -80,5 +92,47 @@ export const PENDING_CAPTURES: readonly ProjectMedia[] = [
       en: 'RONP Dev Studio home page in light mode.',
     },
     { es: 'Portada · modo claro (P004)', en: 'Home page · light mode (P004)' },
+  ),
+  capture(
+    'ub-dashboard',
+    [ubDashboard1280, ubDashboard640],
+    1,
+    {
+      es: 'Dashboard del portal administrativo de UNBROKEN en el entorno de prueba: ventas, margen estimado, cobros y aviso de datos de prueba.',
+      en: 'UNBROKEN admin portal dashboard in the test environment: sales, estimated margin, collections and a test-data notice.',
+    },
+    {
+      es: 'Dashboard · entorno de prueba, datos sintéticos',
+      en: 'Dashboard · test environment, synthetic data',
+    },
+    'unbroken-qr-commerce',
+    [1280, 800],
+  ),
+  capture(
+    'ub-products',
+    [ubProducts1280, ubProducts640],
+    2,
+    {
+      es: 'Catálogo de productos del portal de UNBROKEN con un producto de prueba, precio, costo, stock y estado.',
+      en: 'UNBROKEN portal product catalog with a test product, price, cost, stock and status.',
+    },
+    { es: 'Catálogo de productos · entorno de prueba', en: 'Product catalog · test environment' },
+    'unbroken-qr-commerce',
+    [1280, 800],
+  ),
+  capture(
+    'ub-mobile-checkout',
+    [ubMobile1280, ubMobile640],
+    3,
+    {
+      es: 'Compra desde el móvil tras escanear el QR: ficha del producto y pago de prueba aprobado (simulado, sin cobro real).',
+      en: 'Mobile purchase after scanning the QR code: product page and an approved test payment (simulated, no real charge).',
+    },
+    {
+      es: 'Compra desde el móvil · dos pantallas reales, pago simulado',
+      en: 'Mobile purchase · two real screens, simulated payment',
+    },
+    'unbroken-qr-commerce',
+    [1280, 800],
   ),
 ];

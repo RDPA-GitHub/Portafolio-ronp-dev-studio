@@ -38,7 +38,7 @@ La ruta `/proyectos` deja de ser provisional. En orden, contiene:
 | Comprobación | Resultado |
 |---|---|
 | `scripts/verificar.sh` | EXIT=0 |
-| Pruebas de frontend | 152/152 (33 nuevas) |
+| Pruebas de frontend | 153/153 (34 nuevas) |
 | Pruebas de backend | 20/20 |
 | Chromium real | 35/35 comprobaciones (con 5 proyectos) |
 | axe-core en navegador (con contraste) | 10 análisis, 0 infracciones |
@@ -178,7 +178,8 @@ Ninguno está aprobado todavía. Los cinco incluidos son los que el prompt permi
 - Publicado con su nombre comercial y detalles por autorización del cliente, comunicada por el propietario.
 - Familia propia: «Clientes» (no se presenta como producto propio ni como parte de RONP Ecosystem).
 - Los pagos se describen como **simulados**: no se afirma que Mercado Pago esté integrado en producción (su validación en sandbox está pendiente).
-- Sin enlaces, capturas, datos de clientes, RUT ni direcciones.
+- Sin enlaces, datos de clientes, RUT ni direcciones.
+- **Capturas (ajuste del 15 dic 2026):** 3 capturas reales tomadas de su manual de usuario (`docs/user-manual/capturas`, 12 dic 2026), del software implementado en su entorno de PRUEBA con datos sintéticos: dashboard, catálogo de productos y compra desde el móvil (dos pantallas reales lado a lado, pago simulado). Se descartaron las de `docs/ui-ux/capturas` (prototipo de diseño de P003: «logo provisional», «vista de diseño, no escaneable» y nombres ficticios de personas) y la del detalle del QR (muestra una dirección `localhost`). WebP 1280×800 y 640×400; `publicationAuthorized: false` y excluidas de la build pública como las de Dev Studio. Evidencias: `unbroken-card.png`, `unbroken-detail.png`, `unbroken-preview.png`.
 
 **RONP Gym:**
 - Tecnologías implementadas: Java, Spring Boot, Maven, monolito modular, React, TypeScript, Vite y Git.
@@ -194,7 +195,7 @@ Ninguno está aprobado todavía. Los cinco incluidos son los que el prompt permi
 
 | Proyecto | Situación |
 |---|---|
-| UNBROKEN QR Commerce | **Incluido** (15 dic 2026) con la autorización del cliente comunicada por el propietario: nombre y detalles. Imágenes: ninguna (solo la composición de marca). Textos en `pending`. |
+| UNBROKEN QR Commerce | **Incluido** (15 dic 2026) con la autorización del cliente comunicada por el propietario: nombre, detalles e imágenes (3 capturas reales del entorno de prueba). Textos y capturas en `pending`. |
 | RONP Smart Key | Excluido: no hay datos confirmados ni autorización. No se afirma compatibilidad con cerraduras. |
 | RONP Ecosystem | Excluido: no hay autorización. Hallazgo relevante: el repositorio de RONP Gym es en realidad el monorepo «RONP Ecosystem», y Gym es su producto prioritario. No se afirma que Agent Center, Smart Key ni UNBROKEN formen parte técnica de él. Ver §40. |
 
@@ -701,10 +702,10 @@ Ninguno para continuar con P008.
 
 1. **Aprobar o corregir los textos, estados y tecnologías** de RONP Dev Studio, RONP Agent Center, RONP Gym, RONP Digital Task App y UNBROKEN QR Commerce.
 2. **Autorizar la publicación** de las 4 capturas de RONP Dev Studio y del enlace a su repositorio.
-3. **UNBROKEN QR Commerce**: incluido con autorización; falta decidir si se agregan capturas (deberán ser del entorno de prueba, sin datos reales) y si se destaca.
+3. **UNBROKEN QR Commerce**: incluido con autorización y 3 capturas del entorno de prueba; falta aprobar las capturas elegidas y decidir si se destaca.
 4. **RONP Smart Key**: datos y autorización.
 5. **RONP Ecosystem**: si se presenta como proyecto propio. El repositorio de RONP Gym es el monorepo «RONP Ecosystem», con Gym como producto prioritario. Hay que confirmar si debe mostrarse como familia o relación (Gym → Ecosystem) y qué otros productos la integran. Hoy no se afirma ninguna relación.
-6. **Capturas** de Agent Center, Gym y Digital Task App, si se desean; y si Digital Task App se destaca.
+6. **Capturas** de Agent Center, Gym y Digital Task App, si se desean (Digital Task App: el propietario las enviará o indicará dónde corre); y si Digital Task App se destaca.
 7. **Las referencias REF-022 a REF-026**, si existen como archivos.
 
 ## 41. Recomendación concreta para continuar con P008

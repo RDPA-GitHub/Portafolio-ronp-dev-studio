@@ -77,3 +77,6 @@
   QR Commerce** (proyecto de cliente, con autorización comunicada por el propietario; familia nueva
   «Clientes»), sin enlaces ni capturas, en `pending`. El ecosistema agrupa por familia y dibuja solo las
   tecnologías compartidas que caben sin montarse (el resto, en la versión en texto).
+- Ajuste (15 dic 2026): UNBROKEN QR Commerce muestra 3 capturas reales de su entorno de prueba
+  (dashboard, productos y compra desde el móvil; datos sintéticos, pago simulado), fuera de la build
+  pública como el resto de las capturas pendientes.

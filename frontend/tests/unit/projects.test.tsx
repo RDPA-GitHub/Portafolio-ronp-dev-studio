@@ -133,6 +133,19 @@ describe('Proyectos · catálogo compartido', () => {
       expect(isSafePublicUrl(bad), bad).toBe(false);
   });
 
+  it('UNBROKEN muestra solo capturas reales del entorno de prueba, propias, con texto alternativo', () => {
+    const media = LOCAL_PROJECT_CATALOG.media.filter((m) => m.projectId === 'unbroken-qr-commerce');
+    expect(media.map((m) => m.id)).toEqual(['ub-dashboard', 'ub-products', 'ub-mobile-checkout']);
+    for (const m of media) {
+      expect(m.mediaType).toBe('implementationCapture');
+      expect(m.publicationAuthorized).toBe(false);
+      expect(m.altText.es.length).toBeGreaterThan(20);
+      expect(m.altText.en.length).toBeGreaterThan(20);
+      expect(m.source.src).toMatch(/unbroken-qr-commerce\/.+\.webp$/);
+      expect(JSON.stringify(m)).not.toMatch(/localhost|\b\d{1,3}(\.\d{1,3}){3}\b/);
+    }
+  });
+
   it('no contiene proyectos excluidos (Smart Key, Ecosystem), direcciones internas ni datos privados', () => {
     const text = JSON.stringify(LOCAL_PROJECT_CATALOG);
     for (const banned of [
