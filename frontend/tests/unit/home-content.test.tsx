@@ -7,7 +7,8 @@ vi.mock('../../src/app/config/profile', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/app/config/profile')>()),
   PROFILE_CV: { href: '/docs/Ronald-Pena-CV.pdf', fileName: 'Ronald-Pena-CV.pdf', sizeLabel: 'PDF · 120 KB' },
 }));
-vi.mock('../../src/features/home/data/featuredProjects', () => ({ FEATURED_PROJECTS: { es: [], en: [] } }));
+// Catálogo compartido sin proyectos publicables: la portada debe mostrar su estado vacío.
+vi.mock('../../src/features/home/data/featuredProjects', () => ({ homeFeaturedProjects: () => [] }));
 
 describe('portada · variantes de contenido', () => {
   it('con CV aprobado, «Descargar CV» descarga el PDF con un nombre coherente e informa el formato', async () => {

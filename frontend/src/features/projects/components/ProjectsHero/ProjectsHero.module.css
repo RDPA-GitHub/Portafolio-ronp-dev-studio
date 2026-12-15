@@ -1,0 +1,27 @@
+/* Indicadores calculados: número grande arriba, rótulo debajo (el <dt> va primero en el DOM). */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+  margin: var(--space-2) 0 0;
+}
+
+.stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.25rem;
+}
+
+.stats dt {
+  font: 600 0.75rem / 1.2 var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.stats dd {
+  margin: 0;
+  font: 800 1.75rem / 1 var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}

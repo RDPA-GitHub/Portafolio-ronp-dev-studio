@@ -208,6 +208,50 @@ services/content/publication.ts     VerificationStatus + isPublishable compartid
 - **Tokens nuevos**: `--color-category-<id>` (9, contraste ≥ 4,5:1 en ambos temas, en los controles de
   `build.mjs`), `--color-graph-edge`, `--color-graph-edge-strong` (≥ 3:1), `--color-graph-node`.
 
+## Proyectos y RONP Project Showcase (P007)
+
+```
+features/projects/            CATÁLOGO DE PROYECTOS COMPARTIDO (portada, Skills, galería y P008)
+├── types/project.types.ts    Project, ProjectMedia, ProjectRelationship, ProjectFamily, ProjectLink,
+│                             ProjectBranding, estados de desarrollo/despliegue/publicación, vistas
+├── data/                     projectCategories · projects · projectRelationships (vacío: ninguna
+│                             confirmada) · projectMedia + projectMedia.captures (capturas pendientes)
+├── media/ronp-dev-studio/    capturas WebP 1440/720 importadas como módulos
+├── services/                 projectCatalog.ts: validateProjectCatalog (integridad, URLs y medios
+│                             seguros) y resolveProjectCatalog (política + idioma + tecnologías de P006);
+│                             projectContentProvider.ts: origen local | api (mismo contrato)
+├── hooks/                    useProjectCatalog (loading · error con reintento · empty · ready) ·
+│                             useProjectGallery (estado ÚNICO en la URL, validado contra el catálogo)
+├── lib/                      filtering (índice, O/Y, orden, URL) · ecosystem (disposición) · branding
+├── components/               ProjectsHero · FeaturedShowcase · ProjectGallery (tandas de 24) ·
+│                             ProjectCard · ProjectSearch · ProjectFilters · ProjectViewSwitcher ·
+│                             ProjectPreview · ProjectMediaGallery · ProjectVisual · ProjectStatus ·
+│                             ProjectTechnologyStack · ProjectEcosystem (fragmento propio) ·
+│                             ProjectTechnologyMatrix · ProjectEmptyState · Highlight
+├── ProjectsPage.tsx (+ .lazy)      cabecera → destacados → galería → matriz → invitación
+├── ProjectDetailPage.tsx (+ .lazy) /proyectos/:slug temporal para P008 (noindex)
+└── dev/syntheticProjects.ts  SOLO desarrollo: `/proyectos?bench=N`
+```
+
+- **Fuente única**: `technology/data/technologyProjects.ts` se deriva de `PROJECTS`; la portada usa
+  `localFeaturedProjects`. Las tecnologías de un proyecto se resuelven contra el catálogo de P006 (no se
+  duplican registros).
+- **Publicación**: proyectos, medios y enlaces en `pending`. En publicación pública
+  (`VITE_PUBLIC_RELEASE=true`) los datos pendientes se eliminan en compilación y `vite.config.ts`
+  (`excludePendingContent`) sustituye `projectMedia.captures` por una lista vacía: ni datos ni imágenes
+  llegan al paquete. Solo `publicationStatus: published` y aprobado se muestra; los medios requieren además
+  `publicationAuthorized`.
+- **Estado en la URL** (`q`, `categoria`, `tecnologia`, `estado`, `tipo`, `demo`, `caso`, `destacados`,
+  `orden`, `vista`, `proyecto`): `replace` + `preventScrollReset` + `flushSync` (requiere
+  `RouterProvider` de `react-router/dom`); valores desconocidos se descartan.
+- **Vista previa**: portal con `role="dialog"`, resto del `body` `inert`, foco al título, Tab atrapado,
+  Escape/fondo cierran y el foco vuelve a quien la abrió (al desmontar, tras quitar `inert`).
+- **Ecosistema**: sin relaciones confirmadas no se dibujan conexiones entre proyectos: familia + tecnologías
+  compartidas (continuo = implementada, discontinuo = planificada/por confirmar); lista en móvil y versión
+  en texto.
+- **Grillas**: columnas `minmax(0, 1fr)` y `min-width: 0` en contenedores de tiras desplazables; el
+  contenedor desplazable de la tabla es `position: relative` (los textos ocultos no escapan).
+
 ## Reglas
 
 - **Componentes visuales sin lógica de negocio**: obtienen datos con hooks (`useResource` + `useContentSource`).

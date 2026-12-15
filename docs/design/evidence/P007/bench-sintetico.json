@@ -1,0 +1,65 @@
+{
+  "out": [
+    {
+      "projects": 3,
+      "cards": 3,
+      "mountMs": 6956,
+      "searchToPaintMs": [
+        614,
+        676,
+        537,
+        609
+      ],
+      "errors": []
+    },
+    {
+      "projects": 25,
+      "cards": 24,
+      "mountMs": 4215,
+      "searchToPaintMs": [
+        1122,
+        1198,
+        427,
+        1218
+      ],
+      "errors": []
+    },
+    {
+      "projects": 100,
+      "cards": 24,
+      "mountMs": 5970,
+      "searchToPaintMs": [
+        1266,
+        1108,
+        434,
+        1745
+      ],
+      "errors": []
+    },
+    {
+      "projects": 250,
+      "cards": 24,
+      "mountMs": 5782,
+      "searchToPaintMs": [
+        1287,
+        1048,
+        428,
+        1076
+      ],
+      "errors": []
+    },
+    {
+      "projects": 500,
+      "cards": 24,
+      "mountMs": 4497,
+      "searchToPaintMs": [
+        1612,
+        1161,
+        431,
+        1230
+      ],
+      "errors": []
+    }
+  ],
+  "reducedMotionAnimatedElements": 0
+}

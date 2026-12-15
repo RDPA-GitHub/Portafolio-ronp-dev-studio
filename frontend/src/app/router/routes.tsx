@@ -42,8 +42,14 @@ function localeRoutes(locale: Locale): RouteObject {
               { index: true, element: <HomePage /> },
               { path: 'sobre-mi', lazy: lazyPage(() => import('../../features/about/AboutPage.lazy')) },
               { path: 'skills', lazy: lazyPage(() => import('../../features/skills/SkillsPage.lazy')) },
-              { path: 'proyectos', lazy: section((m) => m.ProjectsRoute) },
-              { path: 'proyectos/:slug', lazy: section((m) => m.ProjectDetailRoute) },
+              {
+                path: 'proyectos',
+                lazy: lazyPage(() => import('../../features/projects/ProjectsPage.lazy')),
+              },
+              {
+                path: 'proyectos/:slug',
+                lazy: lazyPage(() => import('../../features/projects/ProjectDetailPage.lazy')),
+              },
               { path: 'experiencia', lazy: section((m) => m.ExperienceRoute) },
               { path: 'tech-lab', lazy: section((m) => m.TechLabRoute) },
               { path: 'contacto', lazy: section((m) => m.ContactRoute) },

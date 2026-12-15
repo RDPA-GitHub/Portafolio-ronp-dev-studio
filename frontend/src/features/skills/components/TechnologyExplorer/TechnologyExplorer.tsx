@@ -33,9 +33,6 @@ const TechnologyUniverse = lazy(() =>
 
 const VIEW_ICONS = { universe: Orbit, grid: LayoutGrid } as const;
 
-/** Proyectos con ficha pública (llegan en P007): hasta entonces no se enlaza ninguna. */
-const PROJECT_PAGES: ReadonlySet<string> = new Set();
-
 interface Props {
   readonly catalog: TechnologyCatalog;
   readonly explorer: SkillsExplorer;
@@ -223,7 +220,9 @@ export function TechnologyExplorer({ catalog, explorer }: Props) {
           <Filter aria-hidden="true" />
           {t.skills.filtersToggle}
           {facets > 0 && (
-            <span className={styles.filtersCount}>{format(t.skills.filtersActive, { n: facets })}</span>
+            <span className={styles.filtersCount}>
+              {format(facets === 1 ? t.skills.filtersActiveOne : t.skills.filtersActive, { n: facets })}
+            </span>
           )}
         </button>
         <div className={segmented.group} role="group" aria-label={t.skills.viewLabel}>
@@ -377,7 +376,6 @@ export function TechnologyExplorer({ catalog, explorer }: Props) {
           catalog={catalog}
           selection={selection}
           view={state.view}
-          projectPages={PROJECT_PAGES}
           onSelect={select}
           onShowInUniverse={showInUniverse}
           onClose={() => {

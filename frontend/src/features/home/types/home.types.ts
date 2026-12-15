@@ -42,7 +42,7 @@ export interface EngineeringPillar {
 }
 
 /** Estado de la ficha pública del proyecto (no del producto): nunca «terminado» sin evidencia. */
-export type ProjectContentStatus = 'pending-approval';
+export type ProjectContentStatus = 'pending-approval' | 'approved';
 
 export interface FeaturedProject {
   readonly slug: string;
@@ -51,6 +51,9 @@ export interface FeaturedProject {
   readonly summary: string;
   /** Monograma para la identidad visual mientras no haya imágenes autorizadas. */
   readonly monogram: string;
+  /** Identidad propia del producto (catálogo compartido de proyectos, P007). */
+  readonly gradient: readonly [string, string];
+  readonly logo: 'ronp-isotype' | null;
   readonly technologies: readonly string[];
   readonly status: ProjectContentStatus;
 }
@@ -60,6 +63,9 @@ export interface ContactCTA {
   readonly text: string;
   readonly action: string;
 }
+
+/** Contenido editorial propio de la portada; los proyectos salen del catálogo compartido. */
+export type HomeEditorialContent = Omit<HomeContent, 'projects'>;
 
 export interface HomeContent {
   readonly hero: HeroContent;

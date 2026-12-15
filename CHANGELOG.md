@@ -57,3 +57,18 @@
 - 26 pruebas nuevas (119 en total) y verificación en Chromium real: 15/15 comprobaciones, 9 análisis axe sin
   infracciones, 72 combinaciones sin desborde; evidencias en `docs/design/evidence/P006/`.
 
+## P007 · Galería interactiva de proyectos — RONP Project Showcase (15 dic 2026, pendiente de aprobación)
+- Página `/proyectos` real: cabecera con indicadores calculados, proyectos destacados (navegación manual, sin
+  reproducción automática), galería con buscador, filtros combinados (O dentro de un grupo, Y entre grupos),
+  orden, estado compartible en la URL, vistas Showcase y Ecosystem, vista previa modal con galería multimedia,
+  matriz proyecto ↔ tecnología e invitación; ES/EN, temas oscuro y claro.
+- Catálogo de proyectos tipado y compartido (`features/projects`): 3 proyectos (RONP Dev Studio, RONP Agent
+  Center, RONP Gym) con estados de desarrollo, despliegue y publicación separados, identidad visual propia,
+  validación de integridad y de enlaces/medios seguros; todo «pendiente» hasta su aprobación. UNBROKEN, RONP
+  Smart Key y RONP Ecosystem fuera del paquete hasta autorización.
+- La portada y Skills consumen el catálogo (fuente única); integración en ambos sentidos con Technology Universe.
+- `/proyectos/:slug` preparada para P008 (estado temporal explícito, `noindex`).
+- Capturas reales del portafolio en WebP; en una publicación pública la build no incluye contenido pendiente
+  (ni datos ni imágenes). Carga progresiva de la galería; catálogo sintético solo de desarrollo.
+- 33 pruebas nuevas (152 en total) y verificación en Chromium real: 29/29 comprobaciones, 10 análisis axe sin
+  infracciones, 72 combinaciones sin desborde; evidencias en `docs/design/evidence/P007/`.

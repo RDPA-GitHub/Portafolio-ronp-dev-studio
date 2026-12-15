@@ -1,5 +1,7 @@
 import { ArrowRight, ArrowUpRight, Clock3, FolderPlus } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
+import { Isotipo } from '../../../../components/brand/Isotipo';
 import { SectionContainer } from '../../../../components/layout/SectionContainer/SectionContainer';
 import { ButtonLink } from '../../../../components/ui/Button/Button';
 import { format, localePath } from '../../../../i18n/config';
@@ -37,9 +39,21 @@ export function FeaturedProjects({ items }: { readonly items: readonly FeaturedP
         <ul className={styles.grid}>
           {projects.map((project) => (
             <li key={project.slug}>
-              <article className={styles.card}>
+              <article
+                className={styles.card}
+                style={
+                  {
+                    '--project-from': project.gradient[0],
+                    '--project-to': project.gradient[1],
+                  } as CSSProperties
+                }
+              >
                 <div className={styles.media} aria-hidden="true">
-                  <span className={styles.monogram}>{project.monogram}</span>
+                  {project.logo === 'ronp-isotype' ? (
+                    <Isotipo className={styles.logo} height="3.25rem" />
+                  ) : (
+                    <span className={styles.monogram}>{project.monogram}</span>
+                  )}
                 </div>
                 <div className={styles.body}>
                   <p className={styles.category}>{project.category}</p>
@@ -61,10 +75,14 @@ export function FeaturedProjects({ items }: { readonly items: readonly FeaturedP
                     </ul>
                   )}
                   <div className={styles.footer}>
-                    <span className={styles.status}>
-                      <Clock3 aria-hidden="true" />
-                      {t.home.projectPending}
-                    </span>
+                    {project.status === 'pending-approval' ? (
+                      <span className={styles.status}>
+                        <Clock3 aria-hidden="true" />
+                        {t.home.projectPending}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
                     <span className={styles.more} aria-hidden="true">
                       {t.home.projectViewShort}
                       <ArrowUpRight />

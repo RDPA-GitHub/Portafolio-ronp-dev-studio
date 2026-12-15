@@ -1,3 +1,4 @@
+import { normalize } from '../../../utils/text';
 import type {
   TechnologyCatalog,
   TechnologyCategoryId,
@@ -36,12 +37,7 @@ export const activeFacetCount = (f: TechnologyFilter) =>
   f.categories.length + f.statuses.length + f.projects.length + f.types.length + f.relationTypes.length;
 
 /** Minúsculas y sin acentos: «Autenticación» = «autenticacion». */
-export const normalize = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim();
+export { normalize };
 
 /** Texto donde se busca cada tecnología: nombre, alias, especialidad, descripción, etiquetas,
  *  proyectos y tecnologías relacionadas. Se calcula una vez por catálogo (búsqueda local, sin red). */

@@ -62,10 +62,14 @@
   position: relative;
   font: 800 clamp(2.5rem, 2rem + 2vw, 3.5rem) / 1 var(--font-display);
   letter-spacing: -0.04em;
-  background: var(--gradient-brand);
+  background: linear-gradient(135deg, var(--project-from, #06d5f5), var(--project-to, #123bbf));
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
+}
+
+.logo {
+  position: relative;
 }
 
 .body {

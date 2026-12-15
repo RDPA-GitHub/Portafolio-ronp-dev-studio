@@ -91,7 +91,13 @@ describe('portada · secciones', () => {
   it('los proyectos destacados declaran su estado en texto y llevan a su ficha', async () => {
     const { router } = await renderHome();
     const section = screen.getByRole('region', { name: 'Proyectos destacados' });
-    expect(within(section).getAllByText('Ficha pendiente de aprobación')).toHaveLength(2);
+    // Salen del catálogo compartido (P007), en su orden editorial.
+    expect(within(section).getAllByText('Ficha pendiente de aprobación')).toHaveLength(3);
+    expect(
+      within(section)
+        .getAllByRole('heading', { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(['RONP Dev Studio', 'RONP Agent Center', 'RONP Gym']);
     expect(within(section).queryByText(/UNBROKEN/)).toBeNull();
     await userEvent.click(within(section).getByRole('link', { name: 'Ver ficha de RONP Agent Center' }));
     await waitFor(() => {

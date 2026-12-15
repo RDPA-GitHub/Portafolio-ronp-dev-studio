@@ -117,8 +117,13 @@
 }
 
 .projectNote {
-  font-size: 0.8125rem;
-  color: var(--color-text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--size-touch-min);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-link);
 }
 
 .projectGroups {

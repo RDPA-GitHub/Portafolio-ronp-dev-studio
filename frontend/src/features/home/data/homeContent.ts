@@ -1,14 +1,13 @@
 import type { Locale } from '../../../i18n/config';
-import type { HomeContent } from '../types/home.types';
+import type { HomeEditorialContent } from '../types/home.types';
 import { PROFESSIONAL_IDENTITY } from '../../profile/data/professionalIdentity';
-import { FEATURED_PROJECTS } from './featuredProjects';
 
 /**
  * Contenido editorial de la página principal, en ambos idiomas.
  * Origen: propuesta del propietario en el prompt P004 (perfil, descripción, principios, contacto).
  * No incluye años de experiencia, cifras, clientes, empresas ni certificaciones.
  */
-export const HOME_CONTENT: Record<Locale, HomeContent> = {
+export const HOME_CONTENT: Record<Locale, HomeEditorialContent> = {
   es: {
     hero: {
       profile: { greeting: 'Hola, soy', ...PROFESSIONAL_IDENTITY.es },
@@ -43,7 +42,6 @@ export const HOME_CONTENT: Record<Locale, HomeContent> = {
         points: ['Optimización', 'Evolución progresiva', 'Eficiencia técnica'],
       },
     ],
-    projects: FEATURED_PROJECTS.es,
     contact: {
       title: '¿Construimos algo extraordinario?',
       text: 'Transformemos ideas en soluciones tecnológicas funcionales, seguras y escalables.',
@@ -84,7 +82,6 @@ export const HOME_CONTENT: Record<Locale, HomeContent> = {
         points: ['Optimization', 'Progressive evolution', 'Technical efficiency'],
       },
     ],
-    projects: FEATURED_PROJECTS.en,
     contact: {
       title: 'Shall we build something extraordinary?',
       text: "Let's turn ideas into functional, secure and scalable technology solutions.",

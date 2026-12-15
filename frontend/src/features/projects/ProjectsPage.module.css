@@ -1,0 +1,72 @@
+.page {
+  display: grid;
+  /* Columna que puede encogerse: sin esto la cuadrícula de tarjetas impone su ancho mínimo. */
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gallery {
+  padding-block: var(--space-12) var(--space-16);
+  scroll-margin-top: var(--size-nav-height);
+}
+
+.galleryHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.eyebrow {
+  margin: 0 0 var(--space-2);
+  font: 700 0.75rem / 1 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-accent-emphasis);
+}
+
+.galleryTitle {
+  margin: 0;
+  font: var(--type-h2-weight) var(--type-h2-size) / var(--type-h2-line) var(--font-display);
+  letter-spacing: var(--type-h2-tracking);
+}
+
+.galleryTitle:focus {
+  outline: none;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+@media (min-width: 1024px) {
+  .controls > :first-child {
+    max-width: 32rem;
+  }
+}
+
+.count {
+  margin: 0 0 var(--space-4);
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.view {
+  animation: swap var(--motion-duration-component) var(--motion-easing-out) both;
+}
+
+@keyframes swap {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view {
+    animation: none;
+  }
+}

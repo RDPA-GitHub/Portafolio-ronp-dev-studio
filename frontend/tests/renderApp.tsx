@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import { AppProviders } from '../src/app/providers/AppProviders';
 import { routes } from '../src/app/router/routes';
 import type { ContentSource } from '../src/services/content/ContentSource';

@@ -1,0 +1,87 @@
+.scroller {
+  /* Bloque contenedor de los textos ocultos (posición absoluta) de las celdas: así no escapan
+     del desplazamiento ni ensanchan la página. */
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.scroller:focus-visible {
+  outline: var(--border-focus) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.table {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.table th,
+.table td {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table thead th {
+  border-top: 3px solid transparent;
+  background: var(--color-surface-elevated);
+  font: 700 0.8125rem / 1.2 var(--font-display);
+  color: var(--color-text-primary);
+}
+
+.table thead th:first-child {
+  font: 700 0.75rem / 1 var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.table tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody th a {
+  color: var(--color-text-link);
+}
+
+.table tbody tr:hover > * {
+  background: var(--color-state-hover);
+}
+
+.cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+}
+
+.cell svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+td[data-status='implemented'] svg {
+  color: var(--color-success);
+}
+
+td[data-status='planned'] svg,
+td[data-status='pendingConfirmation'] svg {
+  color: var(--color-warning);
+}
+
+td[data-status='none'] .cell {
+  color: var(--color-text-tertiary);
+}

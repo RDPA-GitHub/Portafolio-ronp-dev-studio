@@ -1,0 +1,172 @@
+.gallery {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Vista ampliada: ocupa la ventana, por encima del contenido de la vista previa. */
+.gallery[data-expanded] {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  align-content: center;
+  padding: clamp(var(--space-3), 3vw, var(--space-8));
+  background: rgb(2 6 16 / 0.94);
+  color: #f5f9ff;
+}
+
+.gallery[data-expanded] .figure {
+  width: min(100%, 160vh);
+  margin-inline: auto;
+}
+
+.figure {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.stage {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-lg);
+  background: #000;
+}
+
+.nav {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--size-touch-min);
+  height: var(--size-touch-min);
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 50%;
+  background: rgb(3 9 22 / 0.72);
+  color: #f5f9ff;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.nav[data-side='prev'] {
+  left: var(--space-2);
+}
+
+.nav[data-side='next'] {
+  right: var(--space-2);
+}
+
+.nav:disabled {
+  /* En los extremos no hay a dónde ir: la flecha desaparece y no tapa la imagen. */
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.nav:focus-visible,
+.expand:focus-visible,
+.thumb:focus-visible {
+  outline: var(--border-focus) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.gallery[data-expanded] .caption {
+  color: #dbe7f7;
+}
+
+.kind {
+  font-weight: 600;
+}
+
+.tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.position {
+  font: 600 0.8125rem / 1 var(--font-mono);
+}
+
+.expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font: 600 0.8125rem / 1 var(--font-body);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.expand svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.thumbs {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.thumb {
+  display: block;
+  width: 6.5rem;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity var(--motion-duration-micro) var(--motion-easing-standard);
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.thumb:hover {
+  opacity: 1;
+}
+
+.thumb[aria-current='true'] {
+  border-color: var(--project-accent, var(--color-accent));
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .expand {
+    min-height: var(--size-touch-min);
+  }
+}

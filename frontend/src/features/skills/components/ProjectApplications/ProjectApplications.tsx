@@ -1,4 +1,6 @@
 import { SectionContainer } from '../../../../components/layout/SectionContainer/SectionContainer';
+import { Link } from 'react-router';
+import { localePath } from '../../../../i18n/config';
 import { useI18n } from '../../../../i18n/i18n-context';
 import type {
   ProjectImplementationStatus,
@@ -24,7 +26,7 @@ interface Props {
  * por confirmar. Solo proyectos propios publicables; nunca se afirma un uso sin estado explícito.
  */
 export function ProjectApplications({ catalog, onOpen }: Props) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const projects = catalog.projects
     .map((project) => ({
       project,
@@ -73,7 +75,13 @@ export function ProjectApplications({ catalog, onOpen }: Props) {
                 </div>
               ))}
             </dl>
-            <p className={styles.projectNote}>{t.skills.projectsSoon}</p>
+            <Link
+              className={styles.projectNote}
+              to={`${localePath(locale, 'proyectos')}?proyecto=${project.slug}`}
+            >
+              {t.skills.projectsDetail}
+              <span className="visually-hidden">: {project.name}</span>
+            </Link>
           </li>
         ))}
       </ul>

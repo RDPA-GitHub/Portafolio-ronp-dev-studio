@@ -1,5 +1,6 @@
 import type { Locale } from '../../../i18n/config';
 import { HOME_CONTENT } from '../data/homeContent';
+import { homeFeaturedProjects } from '../data/featuredProjects';
 import type { HomeContent } from '../types/home.types';
 
 /**
@@ -15,5 +16,5 @@ export interface HomeContentProvider {
 
 export const localHomeContentProvider: HomeContentProvider = {
   kind: 'local',
-  getHomeContent: (locale) => HOME_CONTENT[locale],
+  getHomeContent: (locale) => ({ ...HOME_CONTENT[locale], projects: homeFeaturedProjects(locale) }),
 };

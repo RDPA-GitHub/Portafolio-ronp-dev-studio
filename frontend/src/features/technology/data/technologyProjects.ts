@@ -1,3 +1,4 @@
+import { PROJECTS } from '../../projects/data/projects';
 import type {
   ProjectImplementationStatus,
   TechnologyProject,
@@ -5,49 +6,21 @@ import type {
 } from '../types/technology.types';
 
 /**
- * Proyectos que pueden relacionarse con tecnologías (§21). Solo proyectos propios ya presentados en
- * P004 y este mismo portafolio. UNBROKEN QR Commerce (proyecto de cliente, sin permiso), RONP Smart
- * Key y RONP Ecosystem NO se incluyen ni siquiera como registros ocultos: el contenido local viaja en
- * el JavaScript publicado. Se agregarán cuando su publicación esté autorizada.
+ * Proyectos que pueden relacionarse con tecnologías (§21). NO es otro catálogo: se derivan del
+ * catálogo compartido de proyectos (features/projects, P007), que decide qué proyectos existen y
+ * cuáles se publican. Aquí solo se proyectan los campos que necesita el catálogo tecnológico.
  */
-export const TECHNOLOGY_PROJECTS: readonly TechnologyProject[] = [
-  {
-    id: 'ronp-dev-studio',
-    slug: 'ronp-dev-studio',
-    name: 'RONP Dev Studio',
-    summary: {
-      es: 'Este portafolio: React + TypeScript y API Spring Boot, con CI en GitHub Actions.',
-      en: 'This portfolio: React + TypeScript and a Spring Boot API, with CI on GitHub Actions.',
-    },
-    displayOrder: 1,
-    verification: 'pending',
-    visible: true,
-  },
-  {
-    id: 'ronp-agent-center',
-    slug: 'ronp-agent-center',
-    name: 'RONP Agent Center',
-    summary: {
-      es: 'Orquestador multiagente con IA para tareas de desarrollo.',
-      en: 'AI multi-agent orchestrator for development tasks.',
-    },
-    displayOrder: 2,
-    verification: 'pending',
-    visible: true,
-  },
-  {
-    id: 'ronp-gym',
-    slug: 'ronp-gym',
-    name: 'RONP Gym',
-    summary: {
-      es: 'SaaS multiempresa para la gestión de gimnasios.',
-      en: 'Multi-tenant SaaS for gym management.',
-    },
-    displayOrder: 3,
-    verification: 'pending',
-    visible: true,
-  },
-];
+export const TECHNOLOGY_PROJECTS: readonly TechnologyProject[] = PROJECTS.filter(
+  (p) => p.visibility === 'public',
+).map((p) => ({
+  id: p.id,
+  slug: p.slug,
+  name: p.name,
+  summary: p.shortDescription,
+  displayOrder: p.displayOrder,
+  verification: p.verification,
+  visible: p.visible,
+}));
 
 const uses = (
   projectId: string,
@@ -64,44 +37,60 @@ const uses = (
 
 /**
  * Uso de cada tecnología por proyecto. Este portafolio: lo que está en el repositorio. RONP Agent
- * Center: lo que consta en sus registros. RONP Gym: todo «por confirmar» (sin registros a la vista).
+ * Center: lo que consta en sus registros. RONP Gym: lo que consta en su repositorio (P007): API Java +
+ * Spring Boot con Maven y Spring Modulith, SPA React + TypeScript + Vite; móvil y bases de datos
+ * relacionales planificadas (el piloto usa repositorios en memoria).
  */
-export const TECHNOLOGY_PROJECT_ASSOCIATIONS: readonly TechnologyProjectAssociation[] = [
-  ...uses('ronp-dev-studio', 'implemented', [
-    'react',
-    'typescript',
-    'vite',
-    'react-router',
-    'html',
-    'css',
-    'design-systems',
-    'ui-design',
-    'java',
-    'spring-boot',
-    'spring-security',
-    'maven',
-    'rest-apis',
-    'api-design',
-    'api-security',
-    'hexagonal',
-    'modular-monolith',
-    'git',
-    'github',
-    'github-actions',
-    'claude-code',
-  ]),
-  ...uses('ronp-dev-studio', 'planned', ['postgresql', 'flyway', 'nginx', 'systemd']),
-  ...uses('ronp-dev-studio', 'pendingConfirmation', ['codex']),
-  ...uses('ronp-agent-center', 'implemented', [
-    'ai-agents',
-    'multi-agent',
-    'agent-skills',
-    'claude-code',
-    'codex',
-    'task-automation',
-    'raspberry-pi',
-  ]),
-  ...uses('ronp-agent-center', 'pendingConfirmation', ['linux', 'github', 'llm']),
-  ...uses('ronp-gym', 'pendingConfirmation', ['java', 'spring-boot', 'react', 'hexagonal', 'postgresql']),
-  ...uses('ronp-gym', 'planned', ['react-native']),
-];
+export const TECHNOLOGY_PROJECT_ASSOCIATIONS: readonly TechnologyProjectAssociation[] =
+  // Todos pendientes: en una publicación pública (constante de compilación) no entran al bundle.
+  import.meta.env.VITE_PUBLIC_RELEASE === 'true'
+    ? []
+    : [
+        ...uses('ronp-dev-studio', 'implemented', [
+          'react',
+          'typescript',
+          'vite',
+          'react-router',
+          'html',
+          'css',
+          'design-systems',
+          'ui-design',
+          'java',
+          'spring-boot',
+          'spring-security',
+          'maven',
+          'rest-apis',
+          'api-design',
+          'api-security',
+          'hexagonal',
+          'modular-monolith',
+          'git',
+          'github',
+          'github-actions',
+          'claude-code',
+        ]),
+        ...uses('ronp-dev-studio', 'planned', ['postgresql', 'flyway', 'nginx', 'systemd']),
+        ...uses('ronp-dev-studio', 'pendingConfirmation', ['codex']),
+        ...uses('ronp-agent-center', 'implemented', [
+          'ai-agents',
+          'multi-agent',
+          'agent-skills',
+          'claude-code',
+          'codex',
+          'task-automation',
+          'raspberry-pi',
+        ]),
+        ...uses('ronp-agent-center', 'pendingConfirmation', ['linux', 'github', 'llm']),
+        ...uses('ronp-gym', 'implemented', [
+          'java',
+          'spring-boot',
+          'maven',
+          'modular-monolith',
+          'react',
+          'typescript',
+          'vite',
+          'git',
+        ]),
+        ...uses('ronp-gym', 'pendingConfirmation', ['hexagonal', 'rest-apis']),
+        ...uses('ronp-gym', 'planned', ['react-native', 'react-native-cli', 'postgresql', 'mariadb']),
+      ];

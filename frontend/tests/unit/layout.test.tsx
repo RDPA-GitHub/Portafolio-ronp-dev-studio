@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../renderApp';
@@ -37,17 +37,17 @@ describe('layout público: encabezado y navegación', () => {
 
   it('navega sin recargar: cambia la página, la sección activa, el título y lleva el foco al contenido', async () => {
     const { router } = renderApp('/');
-    await userEvent.click(within(mainNav()).getByRole('link', { name: 'Proyectos' }));
+    await userEvent.click(within(mainNav()).getByRole('link', { name: 'Experiencia' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Proyectos' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/proyectos');
-    expect(within(mainNav()).getByRole('link', { name: 'Proyectos' })).toHaveAttribute(
+    expect(await screen.findByRole('heading', { level: 1, name: 'Experiencia' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/experiencia');
+    expect(within(mainNav()).getByRole('link', { name: 'Experiencia' })).toHaveAttribute(
       'aria-current',
       'page',
     );
     expect(within(mainNav()).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current');
     await waitFor(() => {
-      expect(document.title).toBe('Proyectos · RONP Dev Studio');
+      expect(document.title).toBe('Experiencia · RONP Dev Studio');
     });
     expect(screen.getByRole('main')).toHaveFocus();
     expect(screen.getByText('Sección en construcción')).toBeInTheDocument();
@@ -55,7 +55,9 @@ describe('layout público: encabezado y navegación', () => {
 
   it('marca «Proyectos» también en la ficha de un proyecto y rechaza slugs inválidos', async () => {
     renderApp('/proyectos/ronp-gym');
-    expect(await screen.findByText('Ficha individual de un proyecto: «ronp-gym».')).toBeInTheDocument();
+    // Ruta preparada para P008: estado temporal explícito (sin simular el caso de estudio).
+    expect(await screen.findByRole('heading', { level: 1, name: 'RONP Gym' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Caso de estudio en preparación' })).toBeInTheDocument();
     expect(within(mainNav()).getByRole('link', { name: 'Proyectos' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -63,7 +65,10 @@ describe('layout público: encabezado y navegación', () => {
 
     renderApp('/proyectos/%3Cscript%3E');
     expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument();
-  });
+    cleanup();
+    renderApp('/proyectos/no-existe');
+    expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument();
+  }, 20_000);
 
   it('tiene salto al contenido y estructura semántica (banner, main, contentinfo)', async () => {
     renderApp('/');
@@ -105,13 +110,13 @@ describe('layout público: encabezado y navegación', () => {
 
 describe('preferencias: idioma y tema', () => {
   it('cambia al inglés conservando la página, traduce la interfaz, persiste y devuelve el foco', async () => {
-    const { router } = renderApp('/proyectos');
-    await screen.findByRole('heading', { level: 1, name: 'Proyectos' });
+    const { router } = renderApp('/experiencia');
+    await screen.findByRole('heading', { level: 1, name: 'Experiencia' });
     const switcher = within(header()).getByRole('group', { name: 'Idioma' });
     await userEvent.click(within(switcher).getByRole('link', { name: 'English' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/en/proyectos');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Experience' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/en/experiencia');
     expect(document.documentElement.lang).toBe('en');
     expect(localStorage.getItem('rds-locale')).toBe('en');
     const nav = within(header()).getAllByRole('navigation', { name: 'Main navigation' })[0]!;

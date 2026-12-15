@@ -1,0 +1,124 @@
+/* Proporción fija: reserva el espacio antes de cargar (sin saltos de diseño). */
+.frame,
+.composition {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  isolation: isolate;
+}
+
+/* Marco de ventana neutro alrededor de la captura real. */
+.frame {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-md);
+}
+
+.chrome {
+  display: flex;
+  gap: 0.3rem;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-elevated);
+}
+
+.chrome i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--color-border-strong);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  transition: transform var(--motion-duration-panel) var(--motion-easing-out);
+}
+
+/* Composición de marca: el degradado y la superficie del PRODUCTO, igual en ambos temas. */
+.composition {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--project-accent) 35%, transparent);
+  background:
+    radial-gradient(
+      70% 90% at 85% 10%,
+      color-mix(in srgb, var(--project-to) 55%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 80% at 10% 100%,
+      color-mix(in srgb, var(--project-from) 45%, transparent),
+      transparent 70%
+    ),
+    var(--project-surface);
+  color: #f5f9ff;
+}
+
+.mesh {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.3px);
+  background-size: 18px 18px;
+  mask-image: radial-gradient(80% 80% at 50% 45%, #000, transparent);
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  height: clamp(3rem, 22%, 7rem);
+  aspect-ratio: 1;
+}
+
+.composition[data-size='card'] .mark {
+  height: 34%;
+}
+
+.monogram {
+  font: 800 clamp(2rem, 1.2rem + 3vw, 4.5rem) / 1 var(--font-display);
+  letter-spacing: -0.05em;
+  background: linear-gradient(135deg, var(--project-from), var(--project-to));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.25rem 1.25rem color-mix(in srgb, var(--project-from) 40%, transparent));
+}
+
+.composition[data-size='card'] .monogram {
+  font-size: clamp(2rem, 1.5rem + 1.5vw, 3rem);
+}
+
+.name {
+  font: 700 clamp(1rem, 0.9rem + 0.5vw, 1.375rem) / 1.2 var(--font-display);
+  letter-spacing: -0.01em;
+  color: #f5f9ff;
+}
+
+/* Naturaleza del recurso: siempre legible sobre cualquier fondo. */
+.kind {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: rgb(3 9 22 / 0.78);
+  font: 600 0.6875rem / 1.3 var(--font-body);
+  color: #e8f1ff;
+}
+
+.kind svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}

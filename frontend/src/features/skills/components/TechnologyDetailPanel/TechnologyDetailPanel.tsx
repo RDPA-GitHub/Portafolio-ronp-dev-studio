@@ -2,7 +2,7 @@ import { ArrowUpRight, Orbit, X } from 'lucide-react';
 import { useEffect, useId, useRef, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { IconButton } from '../../../../components/ui/IconButton/IconButton';
-import { localePath } from '../../../../i18n/config';
+import { format, localePath } from '../../../../i18n/config';
 import { useI18n } from '../../../../i18n/i18n-context';
 import {
   CategoryGlyph,
@@ -17,8 +17,6 @@ interface Props {
   readonly catalog: TechnologyCatalog;
   readonly selection: Selection | null;
   readonly view: SkillsView;
-  /** Proyectos con ficha publicada (P007): solo a esos se enlaza. */
-  readonly projectPages: ReadonlySet<string>;
   readonly onSelect: (selection: Selection) => void;
   readonly onShowInUniverse: (selection: Selection) => void;
   readonly onClose: () => void;
@@ -35,7 +33,6 @@ export function TechnologyDetailPanel({
   catalog,
   selection,
   view,
-  projectPages,
   onSelect,
   onShowInUniverse,
   onClose,
@@ -163,19 +160,24 @@ export function TechnologyDetailPanel({
                       <ul className={styles.projects}>
                         {technology.projects.map((p) => (
                           <li key={p.projectId}>
-                            {projectPages.has(p.projectSlug) ? (
-                              <Link to={localePath(locale, `proyectos/${p.projectSlug}`)}>
-                                {p.projectName}
-                              </Link>
-                            ) : (
-                              <span className={styles.projectName}>{p.projectName}</span>
-                            )}
+                            {/* Vista previa del proyecto en la galería (P007). */}
+                            <Link to={`${localePath(locale, 'proyectos')}?proyecto=${p.projectSlug}`}>
+                              {p.projectName}
+                            </Link>
                             <span className={styles.projectStatus} data-status={p.status}>
                               {t.skills.projectStatus[p.status]}
                             </span>
                           </li>
                         ))}
                       </ul>
+                    )}
+                    {technology.projects.length > 0 && (
+                      <Link
+                        className={styles.projectsLink}
+                        to={`${localePath(locale, 'proyectos')}?tecnologia=${encodeURIComponent(technology.id)}#galeria`}
+                      >
+                        {format(t.skills.detailProjectsWith, { name: technology.name })}
+                      </Link>
                     )}
                   </dd>
                 </div>

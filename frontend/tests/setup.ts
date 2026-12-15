@@ -13,6 +13,9 @@ beforeAll(async () => {
     import('../src/features/system/InitPage.lazy'),
     import('../src/features/skills/SkillsPage.lazy'),
     import('../src/features/skills/components/TechnologyUniverse/TechnologyUniverse'),
+    import('../src/features/projects/ProjectsPage.lazy'),
+    import('../src/features/projects/ProjectDetailPage.lazy'),
+    import('../src/features/projects/components/ProjectEcosystem/ProjectEcosystem'),
   ]);
 }, 60_000);
 

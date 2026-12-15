@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer } from 'react';
+import { useLocation } from 'react-router';
 import type { TechnologyCatalog, TechnologyCategoryId } from '../../technology/types/technology.types';
 import {
   explorerReducer,
@@ -31,13 +32,24 @@ const defaultView = (): SkillsView =>
  */
 const INITIAL_EXPANDED: readonly TechnologyCategoryId[] = [];
 
-function init(): ExplorerState {
+/** Tecnología pedida por la URL (?tecnologia=id), p. ej. desde la galería de proyectos (P007). */
+function linkedTechnology(catalog: TechnologyCatalog, search: string) {
+  const id = new URLSearchParams(search).get('tecnologia');
+  return catalog.technologies.find((t) => t.id === id) ?? null;
+}
+
+function init({ catalog, search }: { catalog: TechnologyCatalog; search: string }): ExplorerState {
   const session = readSession(storage('sessionStorage'));
+  const linked = linkedTechnology(catalog, search);
+  const expanded = session.expanded ?? INITIAL_EXPANDED;
+  const category = linked?.categoryIds[0];
   return {
-    filter: session.filter ?? EMPTY_FILTER,
+    // Con un enlace, sin filtros previos que pudieran ocultar la tecnología pedida.
+    filter: linked ? EMPTY_FILTER : (session.filter ?? EMPTY_FILTER),
     view: readViewPreference(storage('localStorage')) ?? defaultView(),
-    selection: session.selection ?? null,
-    expanded: session.expanded ?? INITIAL_EXPANDED,
+    // El enlace manda sobre la selección de la sesión; su especialidad se despliega.
+    selection: linked ? { kind: 'technology', id: linked.id } : (session.selection ?? null),
+    expanded: category && !expanded.includes(category) ? [...expanded, category] : expanded,
   };
 }
 
@@ -46,7 +58,8 @@ function init(): ExplorerState {
  * el panel de detalle. Cambiar de vista conserva filtros y selección (§18).
  */
 export function useSkillsExplorer(catalog: TechnologyCatalog) {
-  const [state, dispatch] = useReducer(explorerReducer, undefined, init);
+  const { search } = useLocation();
+  const [state, dispatch] = useReducer(explorerReducer, { catalog, search }, init);
 
   useEffect(() => {
     writeSession(storage('sessionStorage'), state);

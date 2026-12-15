@@ -1,0 +1,49 @@
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-elevated);
+  font: 600 0.75rem / 1.2 var(--font-body);
+  color: var(--color-text-primary);
+}
+
+.list[data-size='sm'] .badge {
+  min-height: 1.5rem;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
+}
+
+.badge svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--color-accent-emphasis);
+}
+
+.badge[data-status='production'] svg,
+.badge[data-status='completed'] svg,
+.badge[data-status='internalUse'] svg {
+  color: var(--color-success);
+}
+
+.badge[data-status='unconfirmed'] {
+  border-style: dashed;
+}
+
+.badge[data-status='unconfirmed'] svg,
+.badge[data-status='notDeployed'] svg {
+  color: var(--color-text-secondary);
+}

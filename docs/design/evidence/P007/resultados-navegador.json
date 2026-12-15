@@ -1,0 +1,739 @@
+{
+  "checks": [
+    {
+      "name": "axe página dark",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "axe vista previa dark",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "vista previa: el foco entra al título",
+      "ok": true,
+      "detail": "H2:RONP Dev Studio"
+    },
+    {
+      "name": "vista previa: fondo inerte",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Escape cierra primero la vista ampliada",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Escape cierra y el foco vuelve a la tarjeta",
+      "ok": true,
+      "detail": "RONP Dev Studio"
+    },
+    {
+      "name": "axe ecosystem dark",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "ecosystem dark: nodos sin solaparse (1440)",
+      "ok": true,
+      "detail": "solapes 0"
+    },
+    {
+      "name": "axe página light",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "axe vista previa light",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "axe ecosystem light",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "ecosystem light: nodos sin solaparse (1440)",
+      "ok": true,
+      "detail": "solapes 0"
+    },
+    {
+      "name": "carrusel: flechas del teclado",
+      "ok": true,
+      "detail": "3 de 3: RONP Gym"
+    },
+    {
+      "name": "carrusel: sin reproducción automática",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "búsqueda: «spring» → 2 proyectos",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "búsqueda: la URL refleja la consulta",
+      "ok": true,
+      "detail": "http://127.0.0.1:8323/proyectos?q=spring"
+    },
+    {
+      "name": "axe filtros abiertos",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "URL compartida restaura filtros",
+      "ok": true,
+      "detail": "?tecnologia=claude-code&categoria=developer-tools"
+    },
+    {
+      "name": "Skills abre la tecnología pedida y enlaza a la galería",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Skills → galería filtrada sin recarga",
+      "ok": true,
+      "detail": "http://127.0.0.1:8323/proyectos?tecnologia=spring-boot#galeria"
+    },
+    {
+      "name": "axe móvil",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "móvil: vista previa a pantalla completa",
+      "ok": true,
+      "detail": "{\"x\":0,\"y\":0,\"width\":390,\"height\":844}"
+    },
+    {
+      "name": "axe vista previa móvil",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "móvil: ecosistema simplificado (lista)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sin desborde horizontal (72 combinaciones)",
+      "ok": true,
+      "detail": "con desborde: 0"
+    },
+    {
+      "name": "móvil horizontal (844×390) sin desborde",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "detalle: una sola etiqueta robots con noindex",
+      "ok": true,
+      "detail": "[\"noindex, nofollow\"]"
+    },
+    {
+      "name": "axe detalle temporal",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "consola sin errores ni advertencias",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "console": [],
+  "overflow": [
+    {
+      "w": 2560,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 2560,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1920,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1440,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1280,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 1024,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 768,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 768,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 768,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 768,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 768,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 768,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 768,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 768,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 430,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 430,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 430,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 430,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 430,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 430,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 430,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 430,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 390,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 390,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 390,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 390,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 390,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 390,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 390,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 390,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 320,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 320,
+      "scheme": "dark",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 320,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 320,
+      "scheme": "dark",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 320,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 320,
+      "scheme": "light",
+      "lang": "/es",
+      "view": "ecosystem",
+      "overflow": 0
+    },
+    {
+      "w": 320,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "showcase",
+      "overflow": 0
+    },
+    {
+      "w": 320,
+      "scheme": "light",
+      "lang": "/en",
+      "view": "ecosystem",
+      "overflow": 0
+    }
+  ],
+  "axe": [
+    {
+      "label": "página dark",
+      "violations": []
+    },
+    {
+      "label": "vista previa dark",
+      "violations": []
+    },
+    {
+      "label": "ecosystem dark",
+      "violations": []
+    },
+    {
+      "label": "página light",
+      "violations": []
+    },
+    {
+      "label": "vista previa light",
+      "violations": []
+    },
+    {
+      "label": "ecosystem light",
+      "violations": []
+    },
+    {
+      "label": "filtros abiertos",
+      "violations": []
+    },
+    {
+      "label": "móvil",
+      "violations": []
+    },
+    {
+      "label": "vista previa móvil",
+      "violations": []
+    },
+    {
+      "label": "detalle temporal",
+      "violations": []
+    }
+  ],
+  "perf": [
+    {
+      "cpu": 1,
+      "lcp": 1816,
+      "cls": 0.0002,
+      "filterToPaintMs": [
+        230,
+        348,
+        182,
+        278,
+        177,
+        222
+      ],
+      "initialImages": [
+        {
+          "url": "/media/projects/ronp-dev-studio/home-dark-720.webp",
+          "bytes": 21690
+        }
+      ]
+    },
+    {
+      "cpu": 4,
+      "lcp": 0,
+      "cls": 0,
+      "filterToPaintMs": [
+        905,
+        973,
+        556,
+        857,
+        518,
+        874
+      ],
+      "initialImages": [
+        {
+          "url": "/media/projects/ronp-dev-studio/home-dark-720.webp",
+          "bytes": 21690
+        }
+      ]
+    }
+  ],
+  "images": []
+}
