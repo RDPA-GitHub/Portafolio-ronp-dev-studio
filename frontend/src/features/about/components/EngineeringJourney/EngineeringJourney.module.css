@@ -1,0 +1,116 @@
+.section {
+  overflow: clip;
+}
+
+.track {
+  --node: 3.25rem;
+  position: relative;
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Línea de evolución: vertical por defecto (móvil y tablet). */
+.track::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--node) / 2);
+  bottom: calc(var(--node) / 2);
+  left: calc(var(--node) / 2 - 1px);
+  width: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-brand);
+  opacity: 0.55;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--node) minmax(0, 1fr);
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  align-items: start;
+}
+
+.node {
+  grid-row: span 3;
+  display: grid;
+  place-items: center;
+  width: var(--node);
+  height: var(--node);
+  border: var(--border-thin) solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface-elevated);
+  color: var(--color-accent-emphasis);
+  box-shadow: 0 0 0 6px var(--color-background);
+  transition:
+    transform var(--motion-duration-component) var(--motion-easing-out),
+    border-color var(--motion-duration-component) var(--motion-easing-standard);
+}
+
+.icon {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.stage:hover .node {
+  transform: scale(1.08);
+  border-color: var(--color-accent-emphasis);
+}
+
+.step {
+  font: 600 0.75rem / 1.4 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.title {
+  margin: 0;
+  font: 700 1.125rem / 1.3 var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.text {
+  grid-column: 2;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+/* Escritorio: línea horizontal con siete nodos. */
+@media (min-width: 1280px) {
+  .track {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+
+  .track::before {
+    top: calc(var(--node) / 2 - 1px);
+    bottom: auto;
+    left: calc(100% / 14);
+    right: calc(100% / 14);
+    width: auto;
+    height: 2px;
+  }
+
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    row-gap: var(--space-2);
+    text-align: center;
+  }
+
+  .node {
+    grid-row: auto;
+    margin-bottom: var(--space-3);
+  }
+
+  .text {
+    grid-column: 1;
+  }
+}

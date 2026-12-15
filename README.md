@@ -8,7 +8,7 @@ Portafolio profesional de ingeniería y desarrollo de software de **Ronald Peña
 |---|---|
 | Nombre técnico | `ronp-dev-studio` |
 | Identidad visual | Deep Ocean Studio |
-| Estado | **P004 entregado, pendiente de aprobación**: portada, Hero y presentación profesional ([informe](docs/prompts/P004/P004_REPORT.md)). P003 ([informe](docs/prompts/P003/P003_REPORT.md)), P001 y P002 pendientes de aprobación ([P001](docs/prompts/P001/P001_REPORT.md) · [P002](docs/prompts/P002/P002_REPORT.md)) |
+| Estado | **P005 entregado, pendiente de aprobación**: Sobre mí, perfil y trayectoria ([informe](docs/prompts/P005/P005_REPORT.md)). P004 ([informe](docs/prompts/P004/P004_REPORT.md)), P003 ([informe](docs/prompts/P003/P003_REPORT.md)), P001 y P002 pendientes de aprobación ([P001](docs/prompts/P001/P001_REPORT.md) · [P002](docs/prompts/P002/P002_REPORT.md)) |
 | Infraestructura | Servidor HP Folio (Arch Linux) |
 | Frontend | React 19 + TypeScript 6 + Vite 8 + React Router 8 (sin Next.js) |
 | Backend | Java 25 + Spring Boot 4.2: monolito modular con arquitectura hexagonal |

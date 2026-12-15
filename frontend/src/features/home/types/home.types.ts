@@ -1,24 +1,17 @@
+import type { ProfessionalIdentity } from '../../profile/types/profile.types';
 import type { TechIconId } from '../data/techIcons';
+
+export type { EditorialReview } from '../../profile/types/profile.types';
 
 /**
  * Contratos del contenido de la página principal. Hoy los cumple un proveedor local
  * (services/homeContentProvider.ts); más adelante, la API REST con el mismo contrato.
- *
- * `review` indica el estado editorial de cada bloque: «proposal» = texto propuesto por el
- * propietario en P004, pendiente de su validación final (docs/content/pendientes-validacion.md).
+ * El perfil sale de la identidad compartida (features/profile), igual que en Sobre mí.
  */
-export type EditorialReview = 'approved' | 'proposal';
 
-export interface ProfessionalProfile {
+export interface ProfessionalProfile extends ProfessionalIdentity {
   /** «Hola, soy». */
   readonly greeting: string;
-  readonly givenName: string;
-  /** Se destaca con el degradado de marca. */
-  readonly familyName: string;
-  /** Especialización: una línea por rol, sin cargos inventados. */
-  readonly roles: readonly string[];
-  readonly description: string;
-  readonly review: EditorialReview;
 }
 
 export interface ProfessionalAction {

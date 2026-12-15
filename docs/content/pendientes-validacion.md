@@ -34,3 +34,13 @@ Nada de esta lista se publica hasta que el propietario lo confirme. Formato del 
 | stack.portada | Java, Spring Boot, React, TypeScript, PostgreSQL, Docker, Git, Linux (con su uso) | Prompt P004 | Por confirmar contra el perfil aprobado |
 | contacto.cta (P004) | «¿Construimos algo extraordinario?» · «Hablemos de tu proyecto» (+ en) | Prompt P004 | Propuesta del propietario, por confirmar |
 | eslogan en español | P004 fija «Engineering ideas. Building solutions.»; el propietario pidió (14 dic) que siga el idioma activo: ES «Diseñando ideas. Construyendo soluciones.» | Conversación 14 dic | Aplicada la indicación más reciente; confirmar el texto |
+| about.hero (P005) | Etiqueta «El ingeniero detrás del código», título «Ingeniería, tecnología e innovación.», presentación y descripción (+ en) | Prompt P005 | Propuesta del propietario: visible en vista previa, oculta en publicación pública hasta aprobarse |
+| about.perfil (P005) | Tres párrafos del perfil profesional (+ en) | Prompt P005 | Propuesta, por confirmar |
+| about.evolucion (P005) | 7 etapas del mapa de evolución y sus descripciones breves (sin fechas) | Prompt P005 (descripciones redactadas en P005) | Por confirmar textos y orden |
+| about.dna (P005) | 8 disciplinas, descripciones y 14 relaciones entre ellas | Prompt P005 (relaciones propuestas en P005) | Por confirmar |
+| about.areas (P005) | 6 áreas con contenidos candidatos y naturaleza: backend, frontend, arquitectura, infraestructura, IA = «aplicada en proyectos propios»; móvil = «aprendizaje continuo» | Prompt P005 | Confirmar la naturaleza de cada área |
+| about.filosofia (P005) | 6 principios (en español: Ingeniería primero, Arquitectura limpia, Seguridad desde el diseño, Calidad como guía, Mejora continua, Innovación práctica) | Prompt P005 | Propuesta; confirmar si los nombres van en inglés |
+| about.metodologia (P005) | 7 fases con sus puntos | Prompt P005 | Propuesta, por confirmar |
+| about.vision (P005) | Declaración de visión + «Una identidad profesional y tecnológica personal, pensada para crecer.» | Prompt P005 | Propuesta, por confirmar |
+| about.objetivos (P005) | 8 objetivos profesionales | Prompt P005 | Propuesta, por confirmar |
+| perfil.fotografia | Fotografía profesional autorizada (sin EXIF, WebP/AVIF con variantes) | — | Falta: se usa la composición de identidad RP |

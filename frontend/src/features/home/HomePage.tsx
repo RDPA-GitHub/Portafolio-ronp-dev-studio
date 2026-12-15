@@ -1,11 +1,11 @@
+import { ContactCTA } from '../../components/sections/ContactCTA/ContactCTA';
+import { useDocumentMeta } from '../../hooks/useDocumentMeta';
 import { useI18n } from '../../i18n/i18n-context';
 import { EngineeringPillars } from './components/EngineeringPillars/EngineeringPillars';
 import { FeaturedProjects } from './components/FeaturedProjects/FeaturedProjects';
 import { HeroSection } from './components/HeroSection/HeroSection';
-import { HomeContactCTA } from './components/HomeContactCTA/HomeContactCTA';
 import { PortfolioExplore } from './components/PortfolioExplore/PortfolioExplore';
 import { TechnologyStack } from './components/TechnologyStack/TechnologyStack';
-import { useDocumentMeta } from './hooks/useDocumentMeta';
 import { useHomeContent } from './hooks/useHomeContent';
 
 const TECHNOLOGIES_ID = 'tecnologias';
@@ -32,7 +32,7 @@ export function HomePage() {
       <EngineeringPillars items={content.pillars} />
       <FeaturedProjects items={content.projects} />
       <PortfolioExplore />
-      <HomeContactCTA content={content.contact} />
+      <ContactCTA content={{ ...content.contact, eyebrow: t.home.contactEyebrow }} />
     </>
   );
 }

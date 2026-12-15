@@ -40,7 +40,7 @@ function localeRoutes(locale: Locale): RouteObject {
             errorElement: <RouteErrorPage />,
             children: [
               { index: true, element: <HomePage /> },
-              { path: 'sobre-mi', lazy: section((m) => m.AboutRoute) },
+              { path: 'sobre-mi', lazy: lazyPage(() => import('../../features/about/AboutPage.lazy')) },
               { path: 'skills', lazy: section((m) => m.SkillsRoute) },
               { path: 'proyectos', lazy: section((m) => m.ProjectsRoute) },
               { path: 'proyectos/:slug', lazy: section((m) => m.ProjectDetailRoute) },

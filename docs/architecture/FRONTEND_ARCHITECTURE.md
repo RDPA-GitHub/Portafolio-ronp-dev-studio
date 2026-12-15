@@ -89,10 +89,10 @@ features/home/
 ├── HomePage.tsx              compone Hero → tecnologías → principios → proyectos → explorar → contacto
 ├── components/               HeroSection · HeroIntroduction · HeroBrandVisual · AmbientBackground ·
 │                             ProfessionalActions · ScrollIndicator · TechnologyStack · TechIcon ·
-│                             EngineeringPillars · FeaturedProjects · PortfolioExplore · HomeContactCTA
+│                             EngineeringPillars · FeaturedProjects · PortfolioExplore
 ├── data/                     homeContent.ts (es/en) · featuredProjects.ts · techIcons.ts (Simple Icons, CC0)
 ├── services/                 homeContentProvider.ts (contrato; hoy local, mañana la API)
-├── hooks/                    useHomeContent · useSceneActivity · usePointerDepth · useDocumentMeta
+├── hooks/                    useHomeContent · usePointerDepth
 └── types/                    home.types.ts (HeroContent, FeaturedTechnology, EngineeringPillar, …)
 ```
 
@@ -111,6 +111,44 @@ features/home/
   «Disponible próximamente» (nunca un PDF vacío ni un enlace roto). Gestión definitiva: P009.
 - **SEO inicial**: título y descripción por idioma (`<title>` de React 19 + `useDocumentMeta`, que
   actualiza las etiquetas de `index.html` sin duplicarlas); Open Graph con imagen relativa hasta P017.
+
+## Sobre mí (P005)
+
+```
+features/profile/             identidad profesional compartida (nombre, formación, roles, descripción):
+                              una sola fuente para la portada y Sobre mí
+features/about/
+├── AboutPage.tsx (+ .lazy)   fragmento propio; compone Hero → perfil → evolución → DNA → áreas →
+│                             filosofía → metodología → visión → objetivos → contacto
+├── components/               AboutHero · PersonalPortrait · ProfessionalProfile · EngineeringJourney ·
+│                             ProfessionalDNA · SpecializationAreas · EngineeringPhilosophy ·
+│                             DevelopmentMethodology · RonpVision · ProfessionalObjectives · AboutIcon
+├── data/aboutContent.ts      textos profesionales es/en (propuestas de P005, todas «pending»)
+├── services/                 aboutContentProvider.ts: filtra por estado de verificación y ordena
+├── hooks/useAboutContent.ts
+└── types/about.types.ts      AboutContent, ProfessionalProfile, ProfilePortrait, EngineeringJourneyItem,
+                              ProfessionalDNANode/Connection, SpecializationArea, EngineeringPrinciple,
+                              DevelopmentMethodologyStep, BrandVision, ProfessionalObjective, AboutCTA
+components/decor/AmbientBackground · components/sections/ContactCTA · hooks/useSceneActivity ·
+hooks/useDocumentMeta        compartidos por la portada y Sobre mí (movidos desde features/home)
+```
+
+- **Estado de verificación** por registro (`verified` · `pending` · `devOnly` · `unpublishable`) con
+  `id`, `order`, `visible` y `source`. Política en `app/config/contentPolicy.ts`: en desarrollo y vista
+  previa se ve lo pendiente; `devOnly` nunca entra en producción; `unpublishable` nunca sale; con
+  `VITE_PUBLIC_RELEASE=true` (publicación pública, P017) **solo lo verificado**: lo pendiente no aparece
+  como hecho confirmado. Un bloque sin contenido publicable no se muestra.
+- **Fotografía**: `PROFILE_PORTRAIT` en `app/config/profile.ts` (null). Sin foto autorizada se usa una
+  composición de identidad (monograma RP, isotipo, trazos de circuito) con texto alternativo; nunca un
+  rostro generado. Con foto: `<img>` con dimensiones, `srcset` y punto focal, sin tocar el componente.
+- **Professional DNA**: SVG (radios y conexiones) + botones HTML con `aria-pressed`; flechas/Inicio/Fin;
+  panel `aria-live`; nodo activo con relleno y marca (no solo color); cuadrícula bajo 700 px; versión
+  en texto (`<details>`). Sin niveles ni porcentajes.
+- **Metodología**: patrón WAI-ARIA Tabs (tabindex itinerante, activación automática), horizontal desde
+  1024 px y vertical debajo; indicador de ciclo Evolucionar → Entender.
+- **Movimiento**: aparición por desplazamiento con CSS `animation-timeline: view()` (sin JavaScript ni
+  estados ocultos: sin soporte o con movimiento reducido todo se ve desde el inicio); la cabecera usa
+  `useSceneActivity` para pausar su decoración fuera de pantalla.
 
 ## Reglas
 
@@ -163,6 +201,10 @@ Build de P004 (portada completa): JS principal 430 kB (**145 kB gzip**, +17 kB: 
 íconos de tecnologías), CSS 78 kB (19 kB gzip). LCP medido en Chromium del Folio: 1,3 s sin limitación; 3,1 s
 con CPU ×2 y red de 1,6 Mb/s; 5,0 s con CPU ×4. Causa: renderizado en el cliente (el primer pintado espera
 al JS). Mitigación prevista: prerender en P017. CLS 0 en las tres condiciones.
+Build de P005: JS principal 436 kB (**147 kB gzip**, +2 kB: textos de interfaz es/en y perfil compartido);
+«Sobre mí» en su propio fragmento (44 kB, 13 kB gzip + CSS 5 kB gzip). LCP en /sobre-mi (carga directa):
+1,6 s sin limitación; 3,8 s con CPU ×2 y red de 1,6 Mb/s; 6,5 s con CPU ×4 (misma causa que P004 más la
+descarga del fragmento). CLS 0.
 Presupuesto y optimización (fragmento de proveedores, precarga de fuentes latinas, SVGO del isotipo) en fase de rendimiento.
 
 ## Comandos

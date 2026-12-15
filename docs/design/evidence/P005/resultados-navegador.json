@@ -1,0 +1,667 @@
+{
+  "overflow": [],
+  "consoleErrors": [],
+  "axe": [
+    {
+      "label": "dark 1440px /sobre-mi",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "dark 1440px /en/sobre-mi",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "dark 390px /sobre-mi",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "dark 390px /en/sobre-mi",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "dark interacción (nodo, texto del diagrama, última fase)",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "light 1440px /sobre-mi",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "light 1440px /en/sobre-mi",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "light 390px /sobre-mi",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "light 390px /en/sobre-mi",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "light interacción (nodo, texto del diagrama, última fase)",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "regresión light 1440px /",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "regresión light 1440px /skills",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "regresión light 320px /en",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    },
+    {
+      "label": "regresión light 320px /",
+      "violations": [],
+      "incomplete": [
+        "color-contrast:pseudoContent"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "sin desbordamiento horizontal (13 anchos × 2 temas × ES/EN)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "DNA legible en todos los anchos: letra ≥ 12 px, nodos ≥ 44 px, sin solaparse",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "móvil horizontal 844×390: sin desborde y título visible",
+      "ok": true,
+      "detail": "scroll=0 h1.y=158"
+    },
+    {
+      "name": "móvil: presentación antes del retrato; DNA en cuadrícula; metodología y evolución verticales",
+      "ok": true,
+      "detail": "{\"presentationFirst\":true,\"dnaLinesHidden\":true,\"methodVertical\":true,\"journeyVertical\":true}"
+    },
+    {
+      "name": "móvil: áreas táctiles ≥ 24 px (WCAG 2.5.8)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "táctil: tocar un nodo y una fase los selecciona",
+      "ok": true,
+      "detail": "{\"pressed\":\"true\",\"panelTitle\":\"Seguridad\",\"tabSel\":\"true\"}"
+    },
+    {
+      "name": "DNA: clic en «Arquitectura» resalta sus 5 conexiones + su radio y 5 nodos relacionados",
+      "ok": true,
+      "detail": "{\"activeLines\":6,\"related\":5,\"title\":\"Arquitectura de software\"}"
+    },
+    {
+      "name": "DNA: flecha → siguiente nodo seleccionado con foco visible",
+      "ok": true,
+      "detail": "{\"t\":\"Infraestructura\",\"pressed\":\"true\",\"outline\":true}"
+    },
+    {
+      "name": "metodología: flechas recorren las fases, el panel cambia, foco visible",
+      "ok": true,
+      "detail": "{\"t\":\"Arquitectar\",\"selected\":\"true\",\"panel\":\"Arquitectar\",\"outline\":true}"
+    },
+    {
+      "name": "cabecera fuera de pantalla: animaciones decorativas en pausa",
+      "ok": true,
+      "detail": "{\"visibleRunning\":2,\"flag\":true,\"running\":0}"
+    },
+    {
+      "name": "aparición progresiva: tras desplazarse, ningún bloque queda atenuado",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "teclado: salto al contenido → «Ver proyectos» → «Hablemos» → Skills/Experiencia/Tech Lab, con foco visible",
+      "ok": true,
+      "detail": "[{\"t\":\"Ver proyectos\",\"outline\":true},{\"t\":\"Hablemos\",\"outline\":true},{\"t\":\"Skills\",\"outline\":true},{\"t\":\"Experiencia\",\"outline\":true},{\"t\":\"Tech Lab\",\"outline\":true}]"
+    },
+    {
+      "name": "movimiento reducido: sin animaciones en curso ni contenido atenuado",
+      "ok": true,
+      "detail": "{\"running\":0,\"dim\":0}"
+    },
+    {
+      "name": "CLS ≤ 0,1 en las tres condiciones",
+      "ok": true,
+      "detail": "[0,0,0]"
+    },
+    {
+      "name": "LCP ≤ 2,5 s · sin limitación",
+      "ok": true,
+      "detail": "1632 ms (SPAN._name_1mqac_34)"
+    },
+    {
+      "name": "LCP ≤ 2,5 s · CPU ×2 + red 1,6 Mb/s · 150 ms",
+      "ok": false,
+      "detail": "3776 ms (SPAN._name_1mqac_34)"
+    },
+    {
+      "name": "LCP ≤ 2,5 s · CPU ×4 + red 1,6 Mb/s · 150 ms",
+      "ok": false,
+      "detail": "6500 ms (SPAN._name_1mqac_34)"
+    },
+    {
+      "name": "regresión / a 1440px: sin desbordamiento",
+      "ok": true,
+      "detail": "scroll=0 elementos=0"
+    },
+    {
+      "name": "regresión /skills a 1440px: sin desbordamiento",
+      "ok": true,
+      "detail": "scroll=0 elementos=0"
+    },
+    {
+      "name": "regresión /en a 320px: sin desbordamiento",
+      "ok": true,
+      "detail": "scroll=0 elementos=0"
+    },
+    {
+      "name": "regresión / a 320px: sin desbordamiento",
+      "ok": true,
+      "detail": "scroll=0 elementos=0"
+    },
+    {
+      "name": "axe: 14 análisis sin infracciones (incluye regresión de portada y sección)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "navegación SPA: portada → Sobre mí sin recarga, enlace activo y título propio",
+      "ok": true,
+      "detail": "{\"marker\":1,\"path\":\"/sobre-mi\",\"current\":\"Sobre mí\",\"title\":\"Sobre mí | Ronald Peña — RONP Dev Studio\"}"
+    },
+    {
+      "name": "consola sin errores ni avisos",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "perf": [
+    {
+      "label": "sin limitación",
+      "lcp": 1632,
+      "cls": 0,
+      "el": "SPAN._name_1mqac_34",
+      "transfer": 296
+    },
+    {
+      "label": "CPU ×2 + red 1,6 Mb/s · 150 ms",
+      "lcp": 3776,
+      "cls": 0,
+      "el": "SPAN._name_1mqac_34",
+      "transfer": 296
+    },
+    {
+      "label": "CPU ×4 + red 1,6 Mb/s · 150 ms",
+      "lcp": 6500,
+      "cls": 0,
+      "el": "SPAN._name_1mqac_34",
+      "transfer": 296
+    }
+  ],
+  "legibility": [
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 2560,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 1920,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 1440,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 1366,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 1280,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 1024,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 900,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 768,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 600,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 430,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 390,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 360,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/sobre-mi",
+      "w": 320,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 2560,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 1920,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 1440,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 1366,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 1280,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 1024,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 900,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 768,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 600,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 430,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 390,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 360,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "dark",
+      "path": "/en/sobre-mi",
+      "w": 320,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 2560,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 1920,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 1440,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 1366,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 1280,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 1024,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 900,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 768,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 600,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 430,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 390,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 360,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/sobre-mi",
+      "w": 320,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 2560,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 1920,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 1440,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 1366,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 1280,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 1024,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 900,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 768,
+      "font": 13,
+      "minH": 57.59375,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 600,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 430,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 390,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 360,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    },
+    {
+      "scheme": "light",
+      "path": "/en/sobre-mi",
+      "w": 320,
+      "font": 13,
+      "minH": 44,
+      "overlap": false
+    }
+  ]
+}

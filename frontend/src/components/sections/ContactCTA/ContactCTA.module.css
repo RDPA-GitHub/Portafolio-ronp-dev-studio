@@ -54,3 +54,36 @@
   font-size: clamp(1rem, 0.96rem + 0.25vw, 1.1875rem);
   color: var(--color-text-secondary);
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* Pantallas muy angostas (320 px, textos en inglés): nada se sale del panel. */
+.panel > * {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.title {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 479px) {
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .actions > * {
+    height: auto;
+    min-height: 48px;
+    padding-block: var(--space-2);
+    white-space: normal;
+    text-align: center;
+  }
+}

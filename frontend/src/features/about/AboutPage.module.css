@@ -1,0 +1,21 @@
+/*
+ * Aparición progresiva de los bloques al entrar en pantalla, guiada por el desplazamiento
+ * (CSS scroll-driven, sin JavaScript ni estados ocultos: si el navegador no lo soporta, o hay
+ * movimiento reducido, el contenido se ve completo desde el inicio). Solo opacidad y transform.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .page :global([data-reveal]) {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0.001;
+    transform: translateY(24px);
+  }
+}

@@ -1,5 +1,6 @@
 import type { Locale } from '../../../i18n/config';
 import type { HomeContent } from '../types/home.types';
+import { PROFESSIONAL_IDENTITY } from '../../profile/data/professionalIdentity';
 import { FEATURED_PROJECTS } from './featuredProjects';
 
 /**
@@ -10,15 +11,7 @@ import { FEATURED_PROJECTS } from './featuredProjects';
 export const HOME_CONTENT: Record<Locale, HomeContent> = {
   es: {
     hero: {
-      profile: {
-        greeting: 'Hola, soy',
-        givenName: 'Ronald',
-        familyName: 'Peña',
-        roles: ['Ingeniero Electrónico', 'Backend & Full-Stack Developer'],
-        description:
-          'Diseño y desarrollo soluciones de software, aplicaciones web y móviles, con enfoque en arquitectura, seguridad, calidad y escalabilidad.',
-        review: 'proposal',
-      },
+      profile: { greeting: 'Hola, soy', ...PROFESSIONAL_IDENTITY.es },
       primaryAction: { label: 'Explorar proyectos' },
       cvAction: { label: 'Descargar CV', hint: 'PDF', unavailable: 'Disponible próximamente' },
     },
@@ -59,15 +52,7 @@ export const HOME_CONTENT: Record<Locale, HomeContent> = {
   },
   en: {
     hero: {
-      profile: {
-        greeting: "Hi, I'm",
-        givenName: 'Ronald',
-        familyName: 'Peña',
-        roles: ['Electronic Engineer', 'Backend & Full-Stack Developer'],
-        description:
-          'I design and build software solutions, web and mobile applications, with a focus on architecture, security, quality and scalability.',
-        review: 'proposal',
-      },
+      profile: { greeting: "Hi, I'm", ...PROFESSIONAL_IDENTITY.en },
       primaryAction: { label: 'Explore projects' },
       cvAction: { label: 'Download CV', hint: 'PDF', unavailable: 'Coming soon' },
     },

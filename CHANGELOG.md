@@ -32,3 +32,12 @@
   movimiento reducido. SEO inicial (título, descripción y Open Graph por idioma).
 - 67 pruebas; verificación en Chromium (desbordes, teclado, táctil, axe, rendimiento medido).
 
+## P005 · Sobre mí, perfil y trayectoria profesional (15 dic 2026, pendiente de aprobación)
+- Página `/sobre-mi` real (fragmento propio): cabecera editorial, retrato con composición de identidad
+  (sin foto autorizada), perfil profesional, mapa de evolución tecnológica, Professional DNA interactivo,
+  áreas de especialización con su naturaleza, filosofía, metodología interactiva, visión RONP, objetivos
+  y contacto. Todo en español e inglés, ambos temas.
+- Contratos tipados con estado de verificación y política de publicación (lo pendiente no se publica
+  como hecho confirmado en una publicación pública). Identidad profesional compartida con la portada.
+- Componentes compartidos: fondo ambiental, llamado a contacto, `useSceneActivity`, `useDocumentMeta`.
+- 93 pruebas de frontend (26 nuevas); verificación en Chromium: 22/24 (fallan solo los LCP con CPU limitada).

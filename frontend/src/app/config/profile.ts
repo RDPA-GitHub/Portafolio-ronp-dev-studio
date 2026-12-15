@@ -61,3 +61,23 @@ export interface ProfileCv {
 }
 
 export const PROFILE_CV: ProfileCv | null = null;
+
+/**
+ * Fotografía profesional autorizada para «Sobre mí» (P005). NULL A PROPÓSITO: no hay una foto
+ * entregada ni autorizada (pendientes-validacion.md: perfil.fotografia). Mientras sea null se usa la
+ * composición de identidad (isotipo + monograma RP). Al aprobarse: exportarla sin metadatos EXIF, en
+ * WebP/AVIF con variantes, y completar este objeto (o enviarla desde la API) sin tocar el componente.
+ */
+export interface ProfilePortrait {
+  /** Ruta pública optimizada (sin metadatos EXIF). */
+  readonly src: string;
+  /** Variantes responsive: «/img/ronald-640.webp 640w, …». */
+  readonly srcSet?: string;
+  readonly width: number;
+  readonly height: number;
+  readonly alt: string;
+  /** Punto focal del recorte (object-position), p. ej. «50% 30%». */
+  readonly focus?: string;
+}
+
+export const PROFILE_PORTRAIT: ProfilePortrait | null = null;
