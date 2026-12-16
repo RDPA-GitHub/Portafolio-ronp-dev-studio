@@ -12,6 +12,18 @@ import about1440 from '../media/ronp-dev-studio/about-1440.webp';
 import about720 from '../media/ronp-dev-studio/about-720.webp';
 import homeLight1440 from '../media/ronp-dev-studio/home-light-1440.webp';
 import homeLight720 from '../media/ronp-dev-studio/home-light-720.webp';
+import gymAdmin1280 from '../media/ronp-gym/admin-dashboard-1280.webp';
+import gymAdmin640 from '../media/ronp-gym/admin-dashboard-640.webp';
+import gymBooking1280 from '../media/ronp-gym/mobile-booking-1280.webp';
+import gymBooking640 from '../media/ronp-gym/mobile-booking-640.webp';
+import acAtlas1280 from '../media/ronp-agent-center/atlas-1280.webp';
+import acAtlas640 from '../media/ronp-agent-center/atlas-640.webp';
+import acCoordination1280 from '../media/ronp-agent-center/coordination-1280.webp';
+import acCoordination640 from '../media/ronp-agent-center/coordination-640.webp';
+import taTasks1280 from '../media/ronp-digital-task-app/mobile-tasks-1280.webp';
+import taTasks640 from '../media/ronp-digital-task-app/mobile-tasks-640.webp';
+import taSignIn1280 from '../media/ronp-digital-task-app/sign-in-1280.webp';
+import taSignIn640 from '../media/ronp-digital-task-app/sign-in-640.webp';
 import ubDashboard1280 from '../media/unbroken-qr-commerce/dashboard-dark-1280.webp';
 import ubDashboard640 from '../media/unbroken-qr-commerce/dashboard-dark-640.webp';
 import ubProducts1280 from '../media/unbroken-qr-commerce/products-dark-1280.webp';
@@ -27,10 +39,11 @@ const capture = (
   caption: Localized,
   projectId = 'ronp-dev-studio',
   [width, height]: readonly [number, number] = [1440, 900],
+  mediaType: ProjectMedia['mediaType'] = 'implementationCapture',
 ): ProjectMedia => ({
   id,
   projectId,
-  mediaType: 'implementationCapture',
+  mediaType,
   format: 'image',
   source: { src: large, width, height },
   thumbnail: { src: small, width: width / 2, height: height / 2 },
@@ -48,8 +61,15 @@ const capture = (
  * manual de usuario (docs/user-manual/capturas, 12 dic 2026), tomadas del software implementado en su
  * entorno de PRUEBA con datos sintéticos (rótulos «E2E», pagos simulados); se descartaron las de diseño
  * (P003) y la del QR (muestra una dirección localhost). El cliente autorizó publicar imágenes
- * (comunicado por el propietario el 15 dic 2026). RONP Agent Center, RONP Gym y RONP Digital Task App
- * no tienen capturas: se muestran con una composición de marca rotulada como tal.
+ * (comunicado por el propietario el 15 dic 2026).
+ * RONP Agent Center y RONP Gym (en desarrollo) muestran PROTOTIPOS VISUALES pedidos por el propietario
+ * (15 dic 2026): maquetas HTML propias de cómo se proyectan, con sus colores y con datos de ejemplo,
+ * rotuladas «Prototipo visual» en la imagen y en la interfaz (mediaType visualPrototype), nunca como
+ * capturas. Gym sigue su mapa de pantallas (Gym Admin, Cycling Rooms, Gym Mobile); Agent Center, su
+ * guía «Atlas de agentes» y la coordinación multiagente. Sin cifras reales, cuotas ni configuración.
+ * RONP Digital Task App: capturas REALES de su versión web en el Folio usando su propio «modo
+ * demostración» (usuario ficticio, datos locales del navegador, sin llamadas a la API ni cuentas
+ * creadas): lista de tareas y detalle a tamaño de teléfono, y la pantalla de inicio de sesión.
  * `publicationAuthorized: false` hasta que el propietario las apruebe.
  */
 export const PENDING_CAPTURES: readonly ProjectMedia[] = [
@@ -133,6 +153,85 @@ export const PENDING_CAPTURES: readonly ProjectMedia[] = [
       en: 'Mobile purchase · two real screens, simulated payment',
     },
     'unbroken-qr-commerce',
+    [1280, 800],
+  ),
+  capture(
+    'gym-proto-admin',
+    [gymAdmin1280, gymAdmin640],
+    1,
+    {
+      es: 'Prototipo del panel Gym Admin con datos de ejemplo: clases del día, reservas, check-ins con QR y ocupación semanal.',
+      en: 'Gym Admin dashboard prototype with sample data: today’s classes, bookings, QR check-ins and weekly occupancy.',
+    },
+    { es: 'Gym Admin · datos de ejemplo', en: 'Gym Admin · sample data' },
+    'ronp-gym',
+    [1280, 800],
+    'visualPrototype',
+  ),
+  capture(
+    'gym-proto-booking',
+    [gymBooking1280, gymBooking640],
+    2,
+    {
+      es: 'Prototipo de la app móvil del socio: reserva de un puesto en la sala de cycling y entrada con código QR.',
+      en: 'Member mobile app prototype: booking a spot in the cycling room and entry with a QR code.',
+    },
+    { es: 'Reserva y check-in desde el móvil', en: 'Mobile booking and check-in' },
+    'ronp-gym',
+    [1280, 800],
+    'visualPrototype',
+  ),
+  capture(
+    'ac-proto-atlas',
+    [acAtlas1280, acAtlas640],
+    1,
+    {
+      es: 'Prototipo de la vista Atlas de agentes: motor de políticas, decisiones permitidas, en espera o detenidas, y explicación de por qué un agente espera.',
+      en: 'Agent Atlas view prototype: policy engine, allowed, held or stopped decisions, and why an agent is waiting.',
+    },
+    { es: 'Atlas de agentes · datos de ejemplo', en: 'Agent Atlas · sample data' },
+    'ronp-agent-center',
+    [1280, 800],
+    'visualPrototype',
+  ),
+  capture(
+    'ac-proto-coordination',
+    [acCoordination1280, acCoordination640],
+    2,
+    {
+      es: 'Prototipo de la coordinación multiagente: tareas por agente, entregas entre ellos y aprobación del responsable humano.',
+      en: 'Multi-agent coordination prototype: tasks per agent, handoffs and the human owner’s approval.',
+    },
+    { es: 'Coordinación multiagente', en: 'Multi-agent coordination' },
+    'ronp-agent-center',
+    [1280, 800],
+    'visualPrototype',
+  ),
+  capture(
+    'ta-mobile-tasks',
+    [taTasks1280, taTasks640],
+    1,
+    {
+      es: 'RONP Digital Task App en modo demostración: lista de tareas con filtros y prioridades, y detalle de una tarea con vencimiento y acciones.',
+      en: 'RONP Digital Task App in demo mode: task list with filters and priorities, and a task detail with due date and actions.',
+    },
+    {
+      es: 'Mis tareas y detalle · modo demostración, datos ficticios',
+      en: 'My tasks and detail · demo mode, fictitious data',
+    },
+    'ronp-digital-task-app',
+    [1280, 800],
+  ),
+  capture(
+    'ta-sign-in',
+    [taSignIn1280, taSignIn640],
+    2,
+    {
+      es: 'Pantalla de inicio de sesión de RONP Digital Task App con su logotipo, acceso con cuenta y botón de modo demostración.',
+      en: 'RONP Digital Task App sign-in screen with its logo, account sign-in and a demo mode button.',
+    },
+    { es: 'Inicio de sesión · versión web', en: 'Sign-in · web version' },
+    'ronp-digital-task-app',
     [1280, 800],
   ),
 ];

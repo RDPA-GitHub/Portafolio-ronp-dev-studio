@@ -57,9 +57,10 @@ export function ProjectVisual({ name, branding, media, size, priority = false, c
             setFailed(image.id);
           }}
         />
-        {image.mediaType === 'implementationCapture' && (
-          <span className={styles.kind}>{t.projects.mediaType.implementationCapture}</span>
-        )}
+        {/* Siempre se rotula qué es la imagen: una captura real nunca se confunde con un prototipo. */}
+        <span className={styles.kind} data-kind={image.mediaType}>
+          {t.projects.mediaType[image.mediaType]}
+        </span>
       </div>
     );
   }

@@ -426,11 +426,13 @@ describe('Proyectos · página', () => {
     expect(img).toHaveAttribute('width', '720');
     expect(within(dev).getByText('Captura real')).toBeInTheDocument();
     const gym = cards()[2]!;
-    expect(
-      within(gym).getByRole('img', {
-        name: 'RONP Gym: composición de marca (no es una captura del producto)',
-      }),
-    ).toBeInTheDocument();
+    // En desarrollo: prototipo visual rotulado como tal, nunca como captura.
+    expect(within(gym).getByRole('img', { name: /Prototipo del panel Gym Admin/ })).toBeInTheDocument();
+    expect(within(gym).getByText('Prototipo visual')).toBeInTheDocument();
+    expect(within(gym).queryByText('Captura real')).toBeNull();
+    const tasks = cards()[3]!;
+    expect(within(tasks).getByRole('img', { name: /en modo demostración/ })).toBeInTheDocument();
+    expect(within(tasks).getByText('Captura real')).toBeInTheDocument();
     expect(within(gym).getByText('En desarrollo')).toBeInTheDocument();
     expect(within(gym).getByText('Sin desplegar')).toBeInTheDocument();
     // Sin botones ni enlaces anidados.
@@ -548,7 +550,8 @@ describe('Proyectos · página', () => {
     // Proyecto siguiente sin cerrar.
     await user.click(within(dialog).getByRole('button', { name: /Proyecto siguiente/ }));
     expect(await screen.findByRole('dialog', { name: 'RONP Agent Center' })).toBeInTheDocument();
-    expect(screen.getByText(/Aún no hay capturas autorizadas/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Atlas de agentes · datos de ejemplo/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Prototipo visual/).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: /Código fuente/ })).toBeNull();
     await user.keyboard('{Escape}');
     await waitFor(() => {

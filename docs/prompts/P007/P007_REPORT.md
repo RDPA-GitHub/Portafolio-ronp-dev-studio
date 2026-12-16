@@ -172,7 +172,14 @@ Ninguno está aprobado todavía. Los cinco incluidos son los que el prompt permi
 
 **RONP Agent Center.** No se afirma que todos los agentes ni las integraciones estén operativos.
 
-**RONP Digital Task App.** Sin enlaces: el repositorio es privado y su demostración está en la red privada del propietario (no se publica ninguna dirección).
+**Prototipos visuales de RONP Agent Center y RONP Gym (15 dic 2026, a pedido del propietario):**
+- Ambos siguen **en desarrollo** (estado visible en tarjeta, vista previa y ficha). Para mostrar cómo se proyectan, cada uno tiene 2 imágenes de tipo `visualPrototype`, rotuladas «Prototipo visual» en la interfaz y con la franja «Prototipo visual · datos de ejemplo · no es el producto final» dentro de la propia imagen: nunca se presentan como capturas.
+- Son maquetas HTML propias renderizadas en Chromium (no fotos ni capturas de terceros), con las fuentes del portafolio y los colores de cada proyecto, y datos de ejemplo («Socia de ejemplo», «Agente de ejemplo»). No muestran cifras reales, cuotas, configuración ni nombres de agentes internos; los contadores del Atlas muestran «—».
+- **RONP Gym** (paleta Deep Ocean de su repositorio, `#081321`/`#1649D8`/`#00AFDC`): panel Gym Admin («Hoy en el gimnasio», secciones de su mapa de pantallas P006 §13) y reserva de puesto en una sala de cycling con entrada por QR desde Gym Mobile (§14–§15). No se usaron sus capturas existentes: muestran la marca «RONP Ecosystem» (sin autorización) y pantallas vacías «Sección planificada».
+- **RONP Agent Center** (`#14D1E5 → #9A80F0` sobre `#0B1020`): vista «Atlas de agentes» según su guía de adaptación RONP (motor de políticas, decisiones permitidas/en espera/detenidas, «¿por qué espera este agente?») y coordinación multiagente (tareas por agente, entregas y aprobación humana, costo adicional $0). La imagen de referencia de terceros de esa guía **no** se copió.
+- Excluidos de la build pública como el resto del contenido pendiente. Evidencia: `prototypes-gallery.png`.
+
+**RONP Digital Task App.** Sin enlaces: el repositorio es privado y su demostración está en la red privada del propietario (no se publica ninguna dirección). **Capturas (15 dic 2026):** 2 capturas reales de su versión web en el Folio usando su propio «modo demostración» (usuario ficticio, datos solo en el navegador; se comprobó que no hubo ninguna llamada a la API): lista de tareas y detalle a tamaño de teléfono (390 px), y la pantalla de inicio de sesión. El propietario autorizó crear un usuario de demostración, pero no hizo falta: no se creó ninguna cuenta ni se escribió en su base de datos. La portada no se usó porque su saludo lleva un emoji y el Folio no tiene fuente de emoji (no se instaló nada). Evidencia: `task-app-card.png`.
 
 **UNBROKEN QR Commerce:**
 - Publicado con su nombre comercial y detalles por autorización del cliente, comunicada por el propietario.
@@ -705,7 +712,7 @@ Ninguno para continuar con P008.
 3. **UNBROKEN QR Commerce**: incluido con autorización y 3 capturas del entorno de prueba; falta aprobar las capturas elegidas y decidir si se destaca.
 4. **RONP Smart Key**: datos y autorización.
 5. **RONP Ecosystem**: si se presenta como proyecto propio. El repositorio de RONP Gym es el monorepo «RONP Ecosystem», con Gym como producto prioritario. Hay que confirmar si debe mostrarse como familia o relación (Gym → Ecosystem) y qué otros productos la integran. Hoy no se afirma ninguna relación.
-6. **Capturas** de Agent Center, Gym y Digital Task App, si se desean (Digital Task App: el propietario las enviará o indicará dónde corre); y si Digital Task App se destaca.
+6. **Prototipos de Agent Center y Gym**: aprobar o corregir las 4 maquetas. **Digital Task App**: aprobar sus 2 capturas (modo demostración) y decidir si se destaca.
 7. **Las referencias REF-022 a REF-026**, si existen como archivos.
 
 ## 41. Recomendación concreta para continuar con P008
