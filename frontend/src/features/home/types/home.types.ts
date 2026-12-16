@@ -1,3 +1,4 @@
+import type { ProjectBranding, ProjectMediaView } from '../../projects/types/project.types';
 import type { ProfessionalIdentity } from '../../profile/types/profile.types';
 import type { TechIconId } from '../../technology/data/techIcons';
 
@@ -56,6 +57,9 @@ export interface FeaturedProject {
   readonly logo: 'ronp-isotype' | null;
   readonly technologies: readonly string[];
   readonly status: ProjectContentStatus;
+  /** Identidad y pantalla principal del catálogo de proyectos (captura real o prototipo rotulado). */
+  readonly branding: ProjectBranding;
+  readonly media?: ProjectMediaView | undefined;
 }
 
 export interface ContactCTA {

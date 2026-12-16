@@ -4,7 +4,7 @@ import { localFeaturedProjects, projectCategoryName } from '../../projects/servi
 import type { FeaturedProject } from '../types/home.types';
 
 /**
- * Proyectos destacados de la portada (máx. 3): YA NO es un inventario propio. Salen del catálogo
+ * Proyectos destacados de la portada (todos los marcados en el catálogo): YA NO es un inventario propio. Salen del catálogo
  * compartido de proyectos (P007) con su orden editorial y las mismas reglas de publicación que la
  * galería: lo que cambia en el catálogo cambia en ambas secciones.
  */
@@ -22,5 +22,7 @@ export function homeFeaturedProjects(
     logo: p.branding.logo,
     technologies: [],
     status: p.verification === 'verified' ? 'approved' : 'pending-approval',
+    branding: p.branding,
+    media: p.media[0],
   }));
 }

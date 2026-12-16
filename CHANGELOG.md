@@ -104,3 +104,7 @@
   al caso de estudio. Textos del caso en el fragmento diferido (paquete principal sin cambios: 490 kB).
 - 25 pruebas nuevas (179 en total), grafos sintéticos de 10–200 nodos solo en pruebas y desarrollo; evidencias en
   `docs/design/evidence/P008/`; informe en `docs/prompts/P008/P008_REPORT.md`.
+
+- Ajuste (16 dic 2026): la portada y «Productos en primer plano» muestran los 5 proyectos destacados (antes
+  se cortaban en 3; RONP Digital Task App y UNBROKEN QR Commerce pasan a destacados). Las fichas de la portada
+  muestran la pantalla principal de cada proyecto (captura real o prototipo, rotulado) en vez del monograma.

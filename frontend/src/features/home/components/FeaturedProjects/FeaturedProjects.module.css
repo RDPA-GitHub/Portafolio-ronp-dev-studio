@@ -38,38 +38,9 @@
   outline-offset: var(--border-focus-offset);
 }
 
-/* Identidad visual provisional: monograma sobre la malla de marca (sin capturas no autorizadas). */
+/* Pantalla principal del proyecto (captura real o prototipo rotulado, del catálogo compartido). */
 .media {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 16 / 7;
-  background:
-    radial-gradient(60% 90% at 80% 0%, var(--color-ambient-1), transparent 70%),
-    radial-gradient(50% 80% at 0% 100%, var(--color-ambient-2), transparent 70%),
-    var(--color-background-secondary);
-}
-
-.media::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(var(--color-mesh-line) 1.2px, transparent 1.4px);
-  background-size: 18px 18px;
-}
-
-.monogram {
-  position: relative;
-  font: 800 clamp(2.5rem, 2rem + 2vw, 3.5rem) / 1 var(--font-display);
-  letter-spacing: -0.04em;
-  background: linear-gradient(135deg, var(--project-from, #06d5f5), var(--project-to, #123bbf));
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-}
-
-.logo {
-  position: relative;
+  padding: var(--space-3) var(--space-3) 0;
 }
 
 .body {

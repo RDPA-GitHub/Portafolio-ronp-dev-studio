@@ -393,18 +393,18 @@ describe('Proyectos · página', () => {
     try {
       await renderProjects();
       const showcase = screen.getByRole('region', { name: 'Productos en primer plano' });
-      const slide = () => within(showcase).getByRole('group', { name: /^\d de 3:/ });
-      expect(slide()).toHaveAccessibleName('1 de 3: RONP Dev Studio');
+      const slide = () => within(showcase).getByRole('group', { name: /^\d de 5:/ });
+      expect(slide()).toHaveAccessibleName('1 de 5: RONP Dev Studio');
       act(() => {
         vi.advanceTimersByTime(30_000);
       });
-      expect(slide()).toHaveAccessibleName('1 de 3: RONP Dev Studio');
+      expect(slide()).toHaveAccessibleName('1 de 5: RONP Dev Studio');
       fireEvent.click(within(showcase).getByRole('button', { name: 'Proyecto siguiente' }));
-      expect(slide()).toHaveAccessibleName('2 de 3: RONP Agent Center');
-      fireEvent.click(within(showcase).getByRole('button', { name: /RONP Gym/ }));
-      expect(slide()).toHaveAccessibleName('3 de 3: RONP Gym');
+      expect(slide()).toHaveAccessibleName('2 de 5: RONP Agent Center');
+      fireEvent.click(within(showcase).getByRole('button', { name: /UNBROKEN QR Commerce/ }));
+      expect(slide()).toHaveAccessibleName('5 de 5: UNBROKEN QR Commerce');
       fireEvent.keyDown(slide(), { key: 'ArrowRight' });
-      expect(slide()).toHaveAccessibleName('1 de 3: RONP Dev Studio');
+      expect(slide()).toHaveAccessibleName('1 de 5: RONP Dev Studio');
       // Solo la diapositiva activa está montada: las imágenes de las demás no se descargan.
       expect(within(showcase).getAllByRole('heading', { level: 3 })).toHaveLength(1);
     } finally {

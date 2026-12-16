@@ -1,21 +1,21 @@
 import { ArrowRight, ArrowUpRight, Clock3, FolderPlus } from 'lucide-react';
-import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
-import { Isotipo } from '../../../../components/brand/Isotipo';
 import { SectionContainer } from '../../../../components/layout/SectionContainer/SectionContainer';
 import { ButtonLink } from '../../../../components/ui/Button/Button';
 import { format, localePath } from '../../../../i18n/config';
 import { useI18n } from '../../../../i18n/i18n-context';
+import { ProjectVisual } from '../../../projects/components/ProjectVisual/ProjectVisual';
 import type { FeaturedProject } from '../../types/home.types';
 import styles from './FeaturedProjects.module.css';
 
 /**
- * Vista previa de proyectos (máx. 3). Cada ficha declara su estado de contenido con ícono y texto
- * (no solo color) y lleva a su ruta de detalle de P003. Galería completa: P007; casos: P008.
+ * Proyectos destacados del catálogo, cada uno con su pantalla principal (captura real o prototipo,
+ * siempre rotulado). Cada ficha declara su estado de contenido con ícono y texto (no solo color) y
+ * lleva a su caso de estudio. Si la grilla queda incompleta, la cierra «Ver todos los proyectos».
  */
 export function FeaturedProjects({ items }: { readonly items: readonly FeaturedProject[] }) {
   const { locale, t } = useI18n();
-  const projects = items.slice(0, 3);
+  const projects = items;
   return (
     <SectionContainer
       eyebrow={t.home.projectsEyebrow}
@@ -39,21 +39,14 @@ export function FeaturedProjects({ items }: { readonly items: readonly FeaturedP
         <ul className={styles.grid}>
           {projects.map((project) => (
             <li key={project.slug}>
-              <article
-                className={styles.card}
-                style={
-                  {
-                    '--project-from': project.gradient[0],
-                    '--project-to': project.gradient[1],
-                  } as CSSProperties
-                }
-              >
-                <div className={styles.media} aria-hidden="true">
-                  {project.logo === 'ronp-isotype' ? (
-                    <Isotipo className={styles.logo} height="3.25rem" />
-                  ) : (
-                    <span className={styles.monogram}>{project.monogram}</span>
-                  )}
+              <article className={styles.card}>
+                <div className={styles.media}>
+                  <ProjectVisual
+                    name={project.name}
+                    branding={project.branding}
+                    media={project.media}
+                    size="card"
+                  />
                 </div>
                 <div className={styles.body}>
                   <p className={styles.category}>{project.category}</p>
@@ -92,7 +85,7 @@ export function FeaturedProjects({ items }: { readonly items: readonly FeaturedP
               </article>
             </li>
           ))}
-          {projects.length < 3 && (
+          {(projects.length < 3 || projects.length % 3 === 2) && (
             <li>
               <Link className={styles.next} to={localePath(locale, 'proyectos')}>
                 <FolderPlus aria-hidden="true" />

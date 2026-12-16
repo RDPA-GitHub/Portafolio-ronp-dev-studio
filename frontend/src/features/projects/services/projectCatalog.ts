@@ -264,8 +264,7 @@ export function resolveProjectCatalog(
 export const featuredProjects = (catalog: ProjectCatalog): readonly ProjectView[] =>
   catalog.projects
     .filter((p) => p.featured)
-    .sort((a, b) => (a.featuredOrder ?? 99) - (b.featuredOrder ?? 99))
-    .slice(0, 3);
+    .sort((a, b) => (a.featuredOrder ?? 99) - (b.featuredOrder ?? 99));
 
 export const projectBySlug = (catalog: ProjectCatalog, slug: string): ProjectView | undefined =>
   catalog.projects.find((p) => p.slug === slug);

@@ -109,13 +109,25 @@ describe('portada · secciones', () => {
     const { router } = await renderHome();
     const section = screen.getByRole('region', { name: 'Proyectos destacados' });
     // Salen del catálogo compartido (P007), en su orden editorial.
-    expect(within(section).getAllByText('Ficha pendiente de aprobación')).toHaveLength(3);
+    // Todos los destacados (5), cada uno con su pantalla principal rotulada (captura o prototipo).
+    expect(within(section).getAllByText('Ficha pendiente de aprobación')).toHaveLength(5);
     expect(
       within(section)
         .getAllByRole('heading', { level: 3 })
         .map((h) => h.textContent),
-    ).toEqual(['RONP Dev Studio', 'RONP Agent Center', 'RONP Gym']);
-    expect(within(section).queryByText(/UNBROKEN/)).toBeNull();
+    ).toEqual([
+      'RONP Dev Studio',
+      'RONP Agent Center',
+      'RONP Gym',
+      'RONP Digital Task App',
+      'UNBROKEN QR Commerce',
+    ]);
+    expect(within(section).getAllByRole('img')).toHaveLength(5);
+    // 5 fichas: la sexta celda de la grilla invita a ver la galería completa.
+    expect(within(section).getByRole('link', { name: /Más proyectos en camino/ })).toHaveAttribute(
+      'href',
+      '/proyectos',
+    );
     await userEvent.click(within(section).getByRole('link', { name: 'Ver ficha de RONP Agent Center' }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/proyectos/ronp-agent-center');
