@@ -1,0 +1,452 @@
+{
+  "date": "2026-12-16T17:14:32.880Z",
+  "base": "vista previa local de la build (vite preview)",
+  "checks": [
+    {
+      "name": "axe caso de estudio dark",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "título SEO",
+      "ok": true,
+      "detail": "RONP Dev Studio | RONP Dev Studio — Ronald Peña"
+    },
+    {
+      "name": "noindex (contenido en revisión)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ancla de sección no queda bajo la barra fija",
+      "ok": true,
+      "detail": "top=224 barra=126"
+    },
+    {
+      "name": "URL con #ancla",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sección activa marcada",
+      "ok": true,
+      "detail": "Decisiones"
+    },
+    {
+      "name": "sin sección de demos (ninguna autorizada)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe caso de estudio light",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "componentes: nodos sin superposición en pantalla",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "selección resalta conexiones",
+      "ok": true,
+      "detail": "3 conexiones"
+    },
+    {
+      "name": "axe explorador con nodo seleccionado",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "Ctrl+rueda acerca sin desplazar la página",
+      "ok": true,
+      "detail": "80 % → 146 %"
+    },
+    {
+      "name": "rueda sola no queda secuestrada por el diagrama",
+      "ok": true,
+      "detail": "el visor usa desplazamiento nativo"
+    },
+    {
+      "name": "flechas mueven el foco entre nodos",
+      "ok": true,
+      "detail": "Errores y trazabilidad, Módulo, Probado"
+    },
+    {
+      "name": "foco visible en nodo",
+      "ok": true,
+      "detail": "solid"
+    },
+    {
+      "name": "axe arquitectura en texto",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "flujo: paso actual marcado en el diagrama",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "flujo: tramo del paso visible",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "movimiento reducido: sin animaciones CSS en curso",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "movimiento normal: el tramo del flujo se anima",
+      "ok": true,
+      "detail": "[\"_pulse-travel_knbti_1127\"]"
+    },
+    {
+      "name": "móvil: el panel de detalle va debajo del diagrama",
+      "ok": true,
+      "detail": "visor fin 900 panel 1099"
+    },
+    {
+      "name": "axe móvil 390",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "axe móvil 390 claro",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "sin desbordamiento horizontal 2560px",
+      "ok": true,
+      "detail": "{\"doc\":0,\"offenders\":[]}"
+    },
+    {
+      "name": "sin desbordamiento horizontal 1920px",
+      "ok": true,
+      "detail": "{\"doc\":0,\"offenders\":[]}"
+    },
+    {
+      "name": "sin desbordamiento horizontal 1440px",
+      "ok": true,
+      "detail": "{\"doc\":0,\"offenders\":[]}"
+    },
+    {
+      "name": "sin desbordamiento horizontal 1280px",
+      "ok": true,
+      "detail": "{\"doc\":0,\"offenders\":[]}"
+    },
+    {
+      "name": "sin desbordamiento horizontal 1024px",
+      "ok": true,
+      "detail": "{\"doc\":0,\"offenders\":[]}"
+    },
+    {
+      "name": "sin desbordamiento horizontal 768px",
+      "ok": true,
+      "detail": "{\"doc\":0,\"offenders\":[]}"
+    },
+    {
+      "name": "sin desbordamiento horizontal 390px",
+      "ok": true,
+      "detail": "{\"doc\":0,\"offenders\":[]}"
+    },
+    {
+      "name": "sin desbordamiento horizontal 360px",
+      "ok": true,
+      "detail": "{\"doc\":0,\"offenders\":[]}"
+    },
+    {
+      "name": "sin desbordamiento horizontal 320px",
+      "ok": true,
+      "detail": "{\"doc\":0,\"offenders\":[]}"
+    },
+    {
+      "name": "parcial: sin arquitectura inventada",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe caso parcial (RONP Gym)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "inglés: explorador traducido",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe explorador claro (inglés) con nodo seleccionado",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "/proyectos/smart-key → no encontrado",
+      "ok": true,
+      "detail": "Página no encontrada"
+    },
+    {
+      "name": "/proyectos/ronp-ecosystem → no encontrado",
+      "ok": true,
+      "detail": "Página no encontrada"
+    },
+    {
+      "name": "galería → caso: transición de vista con imagen compartida",
+      "ok": true,
+      "detail": "startViewTransition=0 nombres=[\"root\"]"
+    },
+    {
+      "name": "la ruta de regreso conserva los filtros de la galería",
+      "ok": true,
+      "detail": "/proyectos?tecnologia=react"
+    }
+  ],
+  "console": [],
+  "overflow": [
+    {
+      "w": 2560,
+      "doc": 0,
+      "offenders": []
+    },
+    {
+      "w": 1920,
+      "doc": 0,
+      "offenders": []
+    },
+    {
+      "w": 1440,
+      "doc": 0,
+      "offenders": []
+    },
+    {
+      "w": 1280,
+      "doc": 0,
+      "offenders": []
+    },
+    {
+      "w": 1024,
+      "doc": 0,
+      "offenders": []
+    },
+    {
+      "w": 768,
+      "doc": 0,
+      "offenders": []
+    },
+    {
+      "w": 390,
+      "doc": 0,
+      "offenders": []
+    },
+    {
+      "w": 360,
+      "doc": 0,
+      "offenders": []
+    },
+    {
+      "w": 320,
+      "doc": 0,
+      "offenders": []
+    }
+  ],
+  "axe": [
+    {
+      "label": "caso de estudio dark",
+      "violations": []
+    },
+    {
+      "label": "caso de estudio light",
+      "violations": []
+    },
+    {
+      "label": "explorador con nodo seleccionado",
+      "violations": []
+    },
+    {
+      "label": "arquitectura en texto",
+      "violations": []
+    },
+    {
+      "label": "móvil 390",
+      "violations": []
+    },
+    {
+      "label": "móvil 390 claro",
+      "violations": []
+    },
+    {
+      "label": "caso parcial (RONP Gym)",
+      "violations": []
+    },
+    {
+      "label": "explorador claro (inglés) con nodo seleccionado",
+      "violations": []
+    }
+  ],
+  "perf": [
+    {
+      "page": "/proyectos/ronp-dev-studio",
+      "cpu": 1,
+      "runs": [
+        {
+          "lcp": 2028,
+          "el": "A «Experiencia»",
+          "h1Ms": 1357,
+          "explorerReadyMs": 3115,
+          "cls": 0.0002,
+          "selectToPaintMs": [
+            243,
+            267,
+            131,
+            134,
+            176,
+            116
+          ]
+        },
+        {
+          "lcp": 1764,
+          "el": "A «Experiencia»",
+          "h1Ms": 1204,
+          "explorerReadyMs": 2810,
+          "cls": 0.0002,
+          "selectToPaintMs": [
+            198,
+            163,
+            113,
+            238,
+            67,
+            89
+          ]
+        },
+        {
+          "lcp": 1704,
+          "el": "A «Experiencia»",
+          "h1Ms": 1192,
+          "explorerReadyMs": 2744,
+          "cls": 0.0002,
+          "selectToPaintMs": [
+            169,
+            145,
+            129,
+            127,
+            129,
+            88
+          ]
+        },
+        {
+          "lcp": 1640,
+          "el": "A «Experiencia»",
+          "h1Ms": 1170,
+          "explorerReadyMs": 2665,
+          "cls": 0.0002,
+          "selectToPaintMs": [
+            195,
+            158,
+            122,
+            210,
+            100,
+            79
+          ]
+        },
+        {
+          "lcp": 1772,
+          "el": "A «Experiencia»",
+          "h1Ms": 1225,
+          "explorerReadyMs": 2725,
+          "cls": 0.0002,
+          "selectToPaintMs": [
+            184,
+            163,
+            119,
+            136,
+            111,
+            75
+          ]
+        }
+      ]
+    },
+    {
+      "page": "/proyectos/ronp-dev-studio",
+      "cpu": 4,
+      "runs": [
+        {
+          "lcp": 8632,
+          "el": "SPAN «En revisión: pendiente d»",
+          "h1Ms": 4229,
+          "explorerReadyMs": 9143,
+          "cls": 0.0002,
+          "selectToPaintMs": [
+            512,
+            374,
+            512,
+            510,
+            370,
+            347
+          ]
+        },
+        {
+          "lcp": 9508,
+          "el": "SPAN «En revisión: pendiente d»",
+          "h1Ms": 4289,
+          "explorerReadyMs": 10087,
+          "cls": 0.0002,
+          "selectToPaintMs": [
+            645,
+            416,
+            569,
+            587,
+            340,
+            406
+          ]
+        },
+        {
+          "lcp": 9520,
+          "el": "SPAN «En revisión: pendiente d»",
+          "h1Ms": 4738,
+          "explorerReadyMs": 10100,
+          "cls": 0.0002,
+          "selectToPaintMs": [
+            559,
+            397,
+            520,
+            521,
+            392,
+            373
+          ]
+        },
+        {
+          "lcp": 8704,
+          "el": "SPAN «En revisión: pendiente d»",
+          "h1Ms": 4242,
+          "explorerReadyMs": 9245,
+          "cls": 0.0002,
+          "selectToPaintMs": [
+            557,
+            432,
+            521,
+            518,
+            399,
+            376
+          ]
+        },
+        {
+          "lcp": 8860,
+          "el": "SPAN «En revisión: pendiente d»",
+          "h1Ms": 4518,
+          "explorerReadyMs": 9410,
+          "cls": 0.0002,
+          "selectToPaintMs": [
+            621,
+            399,
+            500,
+            506,
+            393,
+            367
+          ]
+        }
+      ]
+    }
+  ]
+}

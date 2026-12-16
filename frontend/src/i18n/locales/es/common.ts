@@ -536,11 +536,6 @@ export const es = {
     matrixCaption: 'Estado de cada tecnología en cada proyecto',
     matrixTechnology: 'Tecnología',
     matrixNone: 'No se usa',
-    detailTitle: '{name} | Proyectos | RONP Dev Studio',
-    detailPendingTitle: 'Caso de estudio en preparación',
-    detailPendingText:
-      'Aquí se publicará el caso de estudio completo: contexto, arquitectura, decisiones técnicas y resultados. Mientras tanto, puedes ver la vista previa del proyecto.',
-    backToProjects: 'Volver a proyectos',
     ctaEyebrow: 'Trabajemos juntos',
     ctaTitle: '¿Tienes una idea que convertir en solución?',
     ctaText:

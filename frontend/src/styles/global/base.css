@@ -69,3 +69,22 @@ a {
 ::view-transition-group(theme-sweep-ring) {
   z-index: 3;
 }
+
+/*
+ * Galería → caso de estudio (P008): la imagen de la tarjeta abierta se desplaza hasta el Hero.
+ * La página se cambia sin fundido (regla de root); solo la imagen compartida se anima. Sin la API,
+ * la navegación es normal. Con movimiento reducido no hay desplazamiento.
+ */
+::view-transition-group(.project-share) {
+  z-index: 4;
+  animation-duration: var(--motion-duration-page);
+  animation-timing-function: var(--motion-easing-inout);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.project-share),
+  ::view-transition-old(.project-share),
+  ::view-transition-new(.project-share) {
+    animation: none;
+  }
+}

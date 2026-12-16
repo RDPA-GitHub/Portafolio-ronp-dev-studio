@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-16T17:02:43.607Z",
+  "mode": "servidor de desarrollo (React en modo desarrollo, sin minificar): los tiempos son peores que en producción",
+  "cpu": "sin limitación",
+  "results": [
+    {
+      "n": 10,
+      "nodes": 7,
+      "levelToPaintMs": 126,
+      "selectToPaintMs": [
+        139,
+        120,
+        114,
+        100,
+        117,
+        83
+      ],
+      "zoomToPaintMs": 66,
+      "textViewToPaintMs": 117
+    },
+    {
+      "n": 25,
+      "nodes": 20,
+      "levelToPaintMs": 392,
+      "selectToPaintMs": [
+        270,
+        117,
+        247,
+        137,
+        171,
+        130
+      ],
+      "zoomToPaintMs": 100,
+      "textViewToPaintMs": 200
+    },
+    {
+      "n": 50,
+      "nodes": 43,
+      "levelToPaintMs": 385,
+      "selectToPaintMs": [
+        328,
+        149,
+        280,
+        154,
+        162,
+        159
+      ],
+      "zoomToPaintMs": 145,
+      "textViewToPaintMs": 417
+    },
+    {
+      "n": 100,
+      "nodes": 90,
+      "levelToPaintMs": 680,
+      "selectToPaintMs": [
+        549,
+        183,
+        283,
+        244,
+        173,
+        292
+      ],
+      "zoomToPaintMs": 141,
+      "textViewToPaintMs": 652
+    },
+    {
+      "n": 200,
+      "nodes": 186,
+      "levelToPaintMs": 1309,
+      "selectToPaintMs": [
+        922,
+        350,
+        337,
+        409,
+        270,
+        286
+      ],
+      "zoomToPaintMs": 289,
+      "textViewToPaintMs": 1124
+    }
+  ]
+}

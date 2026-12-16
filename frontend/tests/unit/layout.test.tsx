@@ -55,9 +55,11 @@ describe('layout público: encabezado y navegación', () => {
 
   it('marca «Proyectos» también en la ficha de un proyecto y rechaza slugs inválidos', async () => {
     renderApp('/proyectos/ronp-gym');
-    // Ruta preparada para P008: estado temporal explícito (sin simular el caso de estudio).
+    // P008: un proyecto sin caso de estudio autorizado muestra su ficha validada en estado parcial.
     expect(await screen.findByRole('heading', { level: 1, name: 'RONP Gym' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Caso de estudio en preparación' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Caso de estudio en preparación' }),
+    ).toBeInTheDocument();
     expect(within(mainNav()).getByRole('link', { name: 'Proyectos' })).toHaveAttribute(
       'aria-current',
       'page',

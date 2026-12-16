@@ -161,9 +161,7 @@ export function TechnologyDetailPanel({
                         {technology.projects.map((p) => (
                           <li key={p.projectId}>
                             {/* Vista previa del proyecto en la galería (P007). */}
-                            <Link to={`${localePath(locale, 'proyectos')}?proyecto=${p.projectSlug}`}>
-                              {p.projectName}
-                            </Link>
+                            <Link to={localePath(locale, `proyectos/${p.projectSlug}`)}>{p.projectName}</Link>
                             <span className={styles.projectStatus} data-status={p.status}>
                               {t.skills.projectStatus[p.status]}
                             </span>

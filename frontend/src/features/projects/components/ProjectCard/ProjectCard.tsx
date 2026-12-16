@@ -1,6 +1,7 @@
-import { memo } from 'react';
+import { memo, ViewTransition } from 'react';
 import { ArrowUpRight, BookOpen, Eye, Star } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
+import { projectVisualTransition } from '../../lib/branding';
 import { localePath } from '../../../../i18n/config';
 import { useI18n } from '../../../../i18n/i18n-context';
 import type { ProjectView } from '../../types/project.types';
@@ -25,15 +26,21 @@ interface Props {
  */
 function ProjectCardBase({ project, categoryName, query = '', onPreview }: Props) {
   const { locale, t } = useI18n();
+  const { search } = useLocation();
+  const detail = localePath(locale, `proyectos/${project.slug}`);
   return (
     <article className={styles.card} style={brandStyle(project.branding)} data-project={project.id}>
-      <ProjectVisual
-        className={styles.visual}
-        name={project.name}
-        branding={project.branding}
-        media={project.media[0]}
-        size="card"
-      />
+      {/* La imagen se comparte con el Hero del caso de estudio al navegar (§31); sin la API, nada cambia. */}
+      <ViewTransition name={projectVisualTransition(project.slug)} default="none" share="project-share">
+        <div className={styles.visual}>
+          <ProjectVisual
+            name={project.name}
+            branding={project.branding}
+            media={project.media[0]}
+            size="card"
+          />
+        </div>
+      </ViewTransition>
       <div className={styles.body}>
         <p className={styles.meta}>
           <span>{project.categoryIds.map(categoryName).join(' · ')}</span>
@@ -72,8 +79,9 @@ function ProjectCardBase({ project, categoryName, query = '', onPreview }: Props
           </span>
           <Link
             className={styles.detail}
-            to={localePath(locale, `proyectos/${project.slug}`)}
-            aria-label={`${t.projects.viewProject}: ${project.name}`}
+            to={detail}
+            state={search ? { gallerySearch: search } : undefined}
+            aria-label={`${project.caseStudy === 'available' ? t.projects.caseStudy : t.projects.viewProject}: ${project.name}`}
           >
             {project.caseStudy === 'available' ? (
               <>

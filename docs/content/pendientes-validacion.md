@@ -61,3 +61,7 @@ Nada de esta lista se publica hasta que el propietario lo confirme. Formato del 
 | proyectos.excluidos (P007) | RONP Smart Key, RONP Ecosystem: fuera del paquete (UNBROKEN incluido el 15 dic 2026 con autorización del cliente comunicada por el propietario; familia «Clientes») | Prompt P007 §10 | Requieren autorización; el repo de Gym es el monorepo «RONP Ecosystem» (confirmar cómo presentarlo) |
 | proyectos.capturas-faltantes (P007) | Capturas de RONP Agent Center, RONP Gym, RONP Digital Task App y UNBROKEN QR Commerce | — | Falta: se usa composición de marca rotulada |
 | proyectos.referencias (P007) | REF-022 a REF-026 | — | No recibidas como archivos |
+| casos.ronp-dev-studio (P008) | Caso de estudio completo de RONP Dev Studio: textos, arquitectura (24 nodos, 30 conexiones, 4 flujos), 16 funcionalidades, 7 decisiones, 4 retos, 10 controles, métricas medidas, hitos P000–P017 con fechas de commits | Repositorio, ADR, docs/p000, mediciones P004–P007 | **En revisión**: aprobar o corregir; hasta entonces solo en vista previa |
+| casos.evidencias (P008) | 5 evidencias del caso (pruebas, repositorio, documentación, mediciones) | Repositorio | `publicationAuthorized: false`: autorizar una por una |
+| casos.demás-proyectos (P008) | Casos de estudio de Agent Center, Gym, Digital Task App y UNBROKEN | — | Falta: se muestra estado parcial |
+| casos.referencias (P008) | REF-027 a REF-032 | — | No recibidas como archivos |

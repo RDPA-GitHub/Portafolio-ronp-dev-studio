@@ -71,7 +71,7 @@ const PENDING_PROJECTS: readonly Project[] =
               visible: true,
             },
           ],
-          caseStudy: 'inPreparation',
+          caseStudy: 'available',
           tags: ['portafolio', 'portfolio', 'design system', 'deep ocean', 'full-stack'],
           verification: 'pending',
           visible: true,

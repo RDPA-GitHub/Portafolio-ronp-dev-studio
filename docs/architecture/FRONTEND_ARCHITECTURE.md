@@ -316,6 +316,10 @@ solo se descarga con la vista Universo. LCP en /skills (carga directa, Chromium 
 1,8 s sin limitación y 5,8 s con CPU ×4; CLS 0,0002. En ese entorno el cuadro en reposo ya ronda 50 ms, por lo
 que las cifras de fluidez no son representativas de un equipo con GPU (no se declaran FPS). Medición
 sintética (`?bench=N`, modo desarrollo): ver docs/prompts/P006/P006_REPORT.md §25.
+Build de P008: JS principal 490 kB (sin cambio: los textos del caso de estudio viajan en su fragmento);
+página de caso de estudio en su fragmento (66 kB, 19 kB gzip + CSS 5 kB gzip), explorador de arquitectura en otro (35 kB, 11 kB gzip + CSS 4 kB gzip) y
+el contenido de cada caso en el suyo (64 kB, 19 kB gzip), pedidos en paralelo. Medición en el Folio y grafos sintéticos
+(`?bench=N` en `/proyectos/<slug>`, solo desarrollo): ver docs/prompts/P008/P008_REPORT.md §22.
 Presupuesto y optimización (fragmento de proveedores, precarga de fuentes latinas, SVGO del isotipo) en fase de rendimiento.
 
 ## Comandos

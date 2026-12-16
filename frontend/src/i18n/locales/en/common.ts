@@ -528,11 +528,6 @@ export const en: Messages = {
     matrixCaption: 'Status of each technology in each project',
     matrixTechnology: 'Technology',
     matrixNone: 'Not used',
-    detailTitle: '{name} | Projects | RONP Dev Studio',
-    detailPendingTitle: 'Case study in preparation',
-    detailPendingText:
-      'The full case study will be published here: context, architecture, technical decisions and results. Meanwhile, you can open the project preview.',
-    backToProjects: 'Back to projects',
     ctaEyebrow: "Let's work together",
     ctaTitle: 'Have an idea to turn into a solution?',
     ctaText:

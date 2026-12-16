@@ -15,6 +15,8 @@ beforeAll(async () => {
     import('../src/features/skills/components/TechnologyUniverse/TechnologyUniverse'),
     import('../src/features/projects/ProjectsPage.lazy'),
     import('../src/features/projects/ProjectDetailPage.lazy'),
+    import('../src/features/projects/detail/components/ArchitectureExplorer/ArchitectureExplorer'),
+    import('../src/features/projects/detail/data/ronp-dev-studio.caseStudy'),
     import('../src/features/projects/components/ProjectEcosystem/ProjectEcosystem'),
   ]);
 }, 60_000);

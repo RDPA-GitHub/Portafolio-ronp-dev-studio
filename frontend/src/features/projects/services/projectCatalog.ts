@@ -1,6 +1,7 @@
 import type { ContentPolicy } from '../../../app/config/contentPolicy';
 import type { Locale } from '../../../i18n/config';
 import { isPublishable } from '../../../services/content/publication';
+import { CASE_STUDY_LOADERS } from '../detail/data/caseStudies';
 import type { TechnologyCatalog } from '../../technology/types/technology.types';
 import type {
   ProjectCatalog,
@@ -210,7 +211,11 @@ export function resolveProjectCatalog(
         featured: p.featured,
         displayOrder: p.displayOrder,
         links,
-        caseStudy: p.caseStudy,
+        // «Disponible» solo si el caso de estudio entra en esta build (la pública excluye lo pendiente).
+        caseStudy:
+          p.caseStudy === 'available' && !Object.hasOwn(CASE_STUDY_LOADERS, p.slug)
+            ? 'inPreparation'
+            : p.caseStudy,
         tags: p.tags,
         ...(p.statusNote ? { statusNote: p.statusNote[locale] } : {}),
         ...(p.featuredOrder !== undefined ? { featuredOrder: p.featuredOrder } : {}),

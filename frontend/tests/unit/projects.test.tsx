@@ -252,10 +252,12 @@ describe('Proyectos · búsqueda, filtros y orden', () => {
     ]);
   });
 
-  it('solo ofrece opciones con datos reales (sin demos, casos ni fechas: esas opciones no aparecen)', () => {
+  it('solo ofrece opciones con datos reales (sin demos ni fechas; «caso de estudio» solo con casos en la build)', () => {
     const options = filterOptions(catalog);
     expect(options.demo).toBe(false);
-    expect(options.caseStudy).toBe(false);
+    // P008: el único caso de estudio autorizado (RONP Dev Studio) entra en la vista previa.
+    expect(options.caseStudy).toBe(true);
+    expect(run({ ...EMPTY_PROJECT_FILTER, caseStudy: true })).toEqual(['ronp-dev-studio']);
     expect(options.updated).toBe(false);
     expect(options.featured).toBe(true);
     expect(options.categories).not.toContain('iot-hardware');
@@ -602,19 +604,19 @@ describe('Proyectos · página', () => {
     expect(screen.getByText(/Se necesitan al menos dos proyectos/)).toBeInTheDocument();
   }, 30_000);
 
-  it('ruta preparada para P008: estado temporal, sin indexar, con regreso y vista previa', async () => {
+  it('caso de estudio parcial (sin contenido autorizado): ficha validada, sin indexar, con ruta de regreso', async () => {
     await renderProjects('/proyectos/ronp-agent-center');
     expect(screen.getByRole('heading', { level: 1, name: 'RONP Agent Center' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Caso de estudio en preparación' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Caso de estudio en preparación' }),
+    ).toBeInTheDocument();
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-    expect(screen.getByRole('link', { name: 'Abrir vista previa' })).toHaveAttribute(
-      'href',
-      '/proyectos?proyecto=ronp-agent-center',
-    );
-    expect(screen.getAllByRole('link', { name: 'Volver a proyectos' })[0]).toHaveAttribute(
-      'href',
-      '/proyectos',
-    );
+    const crumbs = screen.getByRole('navigation', { name: 'Ruta de navegación' });
+    expect(within(crumbs).getByRole('link', { name: 'Proyectos' })).toHaveAttribute('href', '/proyectos');
+    expect(within(crumbs).getByText('RONP Agent Center')).toHaveAttribute('aria-current', 'page');
+    // Sin caso de estudio no hay arquitectura ni decisiones inventadas.
+    expect(document.getElementById('arquitectura')).toBeNull();
+    expect(document.getElementById('decisiones')).toBeNull();
   });
 
   it('en inglés: textos, estados y categorías traducidos; nombres comerciales intactos', async () => {
@@ -656,7 +658,7 @@ describe('Proyectos · página', () => {
 /* ── Integración con Skills y proveedor ──────────────────────────────────────────────────── */
 
 describe('Proyectos · integración', () => {
-  it('desde Skills: el detalle de una tecnología lleva a la galería filtrada y a la vista previa', async () => {
+  it('desde Skills: el detalle de una tecnología lleva a la galería filtrada y al caso de estudio', async () => {
     renderApp('/skills?tecnologia=react');
     await screen.findByRole('heading', { name: 'React' });
     await waitFor(() => {
@@ -667,7 +669,7 @@ describe('Proyectos · integración', () => {
     });
     expect(screen.getAllByRole('link', { name: 'RONP Dev Studio' })[0]).toHaveAttribute(
       'href',
-      '/proyectos?proyecto=ronp-dev-studio',
+      '/proyectos/ronp-dev-studio',
     );
   });
 

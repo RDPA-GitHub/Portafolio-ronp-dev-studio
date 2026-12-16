@@ -90,3 +90,17 @@
   evidencias en `docs/design/evidence/animaciones/`.
 - 1 prueba nueva (154 en total); navegador 33/33 comprobaciones.
 
+## P008 · Casos de estudio — RONP Project Intelligence (16 dic 2026, pendiente de aprobación)
+- `/proyectos/:slug` es un motor de casos de estudio guiado por datos: compone solo las secciones con contenido
+  autorizado (Hero con identidad del proyecto, navegación de secciones, resumen, problema y solución, Feature
+  Explorer, arquitectura, flujos, tecnologías, interfaces, decisiones, retos, seguridad, rendimiento, evolución,
+  evidencias, demostraciones, relacionados, anterior/siguiente y contacto). Sin caso autorizado: estado parcial.
+- RONP Architecture Explorer (React + SVG propios): niveles C4 con datos, contenedores expandibles, selección
+  con conexiones resaltadas y panel de detalle (lateral / inferior), zoom, ajuste, centrado, teclado, versión en
+  texto y orientación automática. Data Flow Explorer: recorridos paso a paso explicativos, nunca telemetría.
+- Caso de RONP Dev Studio **en revisión** (todo `pending`, evidencias sin autorizar): solo en la vista previa; la
+  build pública no lo incluye. Smart Key y Ecosystem siguen fuera (404).
+- Transición compartida tarjeta → Hero (`<ViewTransition>`), regreso a la galería con sus filtros, Skills enlaza
+  al caso de estudio. Textos del caso en el fragmento diferido (paquete principal sin cambios: 490 kB).
+- 25 pruebas nuevas (179 en total), grafos sintéticos de 10–200 nodos solo en pruebas y desarrollo; evidencias en
+  `docs/design/evidence/P008/`; informe en `docs/prompts/P008/P008_REPORT.md`.

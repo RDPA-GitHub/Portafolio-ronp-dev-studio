@@ -9,3 +9,6 @@ export const brandStyle = (branding: ProjectBranding): CSSProperties =>
     '--project-accent': branding.accent,
     '--project-surface': branding.surface,
   }) as CSSProperties;
+
+/** Nombre de la transición compartida tarjeta → Hero (único por proyecto, como exige la API). */
+export const projectVisualTransition = (slug: string): string => `project-visual-${slug}`;
