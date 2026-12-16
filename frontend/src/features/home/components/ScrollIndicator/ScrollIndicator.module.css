@@ -12,6 +12,30 @@
   animation: cue 2.6s var(--motion-easing-inout) infinite;
 }
 
+/* Anillo de luz que se expande desde el indicador, al ritmo del pulso. */
+.cue::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: var(--border-thin) solid var(--color-accent-strong);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: cue-ring 2.6s var(--motion-easing-out) infinite;
+}
+
+@keyframes cue-ring {
+  0% {
+    opacity: 0.7;
+    scale: 0.7;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+
 .cue:hover {
   background: var(--color-state-hover);
 }
@@ -37,5 +61,9 @@
 @media (prefers-reduced-motion: reduce) {
   .cue {
     animation: none;
+  }
+
+  .cue::after {
+    display: none;
   }
 }

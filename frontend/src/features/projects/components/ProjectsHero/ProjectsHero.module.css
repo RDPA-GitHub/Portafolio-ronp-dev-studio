@@ -20,8 +20,91 @@
 }
 
 .stats dd {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   margin: 0;
   font: 800 1.75rem / 1 var(--font-display);
   letter-spacing: -0.02em;
   color: var(--color-text-primary);
+}
+
+/* Anillo que se dibuja al cargar (decorativo). */
+.ring {
+  width: 2.25rem;
+  height: 2.25rem;
+  rotate: -90deg;
+}
+
+.ringTrack,
+.ringArc {
+  fill: none;
+  stroke-width: 3.5;
+}
+
+.ringTrack {
+  stroke: var(--color-border-subtle);
+}
+
+.ringArc {
+  stroke: var(--color-accent-strong);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--color-accent-strong) 55%, transparent));
+  animation: ring-draw 1.6s var(--motion-easing-out) 0.4s both;
+}
+
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+/*
+ * Conteo de 0 al valor real con una propiedad registrada (@property). El texto real queda debajo,
+ * transparente solo mientras la capa de conteo lo cubre. Sin soporte de @property, la propiedad
+ * salta al valor final: nunca queda un número incorrecto.
+ */
+@property --n {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.count {
+  position: relative;
+  color: transparent;
+}
+
+.count::after {
+  content: counter(n);
+  counter-reset: n var(--n);
+  position: absolute;
+  inset: 0;
+  color: var(--color-text-primary);
+  animation: count-up 1.4s var(--motion-easing-out) 0.4s both;
+}
+
+@keyframes count-up {
+  from {
+    --n: 0;
+  }
+  to {
+    --n: var(--to);
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .ringArc {
+    animation: none;
+  }
+
+  .count {
+    color: inherit;
+  }
+
+  .count::after {
+    content: none;
+  }
 }

@@ -26,7 +26,10 @@ export function HeroIntroduction({ content, stack, titleId }: Props) {
           {profile.greeting}
         </span>{' '}
         <span className={styles.name}>
-          {profile.givenName} <span className={styles.family}>{profile.familyName}</span>
+          {profile.givenName}{' '}
+          <span className={styles.family} data-text={profile.familyName}>
+            {profile.familyName}
+          </span>
         </span>
       </h1>
       <p className={styles.roles} data-enter="1">

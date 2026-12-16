@@ -35,3 +35,23 @@
     justify-content: center;
   }
 }
+
+/* El botón principal del Hero recibe un destello al aparecer (una vez; el reflejo es el del botón). */
+.cta::before {
+  animation: cta-shine 1.2s var(--motion-easing-out) 1.6s 1 both;
+}
+
+@keyframes cta-shine {
+  from {
+    background-position: 140% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta::before {
+    animation: none;
+  }
+}

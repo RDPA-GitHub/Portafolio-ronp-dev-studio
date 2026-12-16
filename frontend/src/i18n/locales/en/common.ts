@@ -110,6 +110,8 @@ export const en: Messages = {
     stackAll: 'See all technologies',
     pillarsEyebrow: 'How I work',
     pillarsTitle: 'Engineering principles',
+    pillarsPause: 'Pause animation',
+    pillarsResume: 'Resume animation',
     projectsEyebrow: 'Portfolio',
     projectsTitle: 'Featured projects',
     projectsLead: 'A selection of my own projects. Each page is completed once its content is approved.',

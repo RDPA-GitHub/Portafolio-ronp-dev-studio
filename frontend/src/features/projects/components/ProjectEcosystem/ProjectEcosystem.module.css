@@ -105,6 +105,32 @@
   opacity: 0.15;
 }
 
+/* Pulso de energía sobre la línea señalada: un tramo de luz viaja hacia la tecnología. */
+.pulse {
+  fill: none;
+  stroke: var(--project-accent);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 8 92;
+  filter: drop-shadow(0 0 3px var(--project-accent));
+  animation: edge-pulse 1.6s linear infinite;
+}
+
+@keyframes edge-pulse {
+  from {
+    stroke-dashoffset: 8;
+  }
+  to {
+    stroke-dashoffset: -92;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    display: none;
+  }
+}
+
 .project,
 .tech {
   position: absolute;

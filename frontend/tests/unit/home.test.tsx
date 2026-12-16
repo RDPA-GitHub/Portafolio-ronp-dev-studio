@@ -88,6 +88,23 @@ describe('portada · secciones', () => {
     ).toEqual(['Arquitectura', 'Seguridad', 'Calidad', 'Escalabilidad']);
   });
 
+  it('el recorrido de luz de los principios se puede pausar y reanudar (WCAG 2.2.2)', async () => {
+    const user = userEvent.setup();
+    await renderHome();
+    const section = screen.getByRole('region', { name: 'Principios de ingeniería' });
+    const toggle = within(section).getByRole('button', { name: 'Pausar animación' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await user.click(toggle);
+    const resume = within(section).getByRole('button', { name: 'Reanudar animación' });
+    expect(resume).toHaveAttribute('aria-pressed', 'true');
+    expect(resume.closest('[data-stopped]')).not.toBeNull();
+    await user.click(resume);
+    expect(within(section).getByRole('button', { name: 'Pausar animación' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
   it('los proyectos destacados declaran su estado en texto y llevan a su ficha', async () => {
     const { router } = await renderHome();
     const section = screen.getByRole('region', { name: 'Proyectos destacados' });

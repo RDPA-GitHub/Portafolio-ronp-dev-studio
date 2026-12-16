@@ -77,3 +77,16 @@
   QR Commerce** (proyecto de cliente, con autorización comunicada por el propietario; familia nueva
   «Clientes»), sin enlaces ni capturas, en `pending`. El ecosistema agrupa por familia y dibuja solo las
   tecnologías compartidas que caben sin montarse (el resto, en la versión en texto).
+
+## Animaciones e interactividad (16 dic 2026, pendiente de aprobación)
+- Rama `feature/animaciones-interactivas`: estilo de movimiento adaptado de un video de referencia, sin
+  copiar su nombre, textos ni cifras. Solo CSS y SVG.
+- Barrido de luz en «Peña» (capa superpuesta: no afecta el LCP), reflejo en los botones primarios,
+  acercamiento lento y destello en la escena del Hero, pulso en la arquitectura, anillo y conteo de las cifras
+  reales de Proyectos, recorrido luminoso de los principios con onda sincronizada y botón de pausa (WCAG
+  2.2.2), pulso en las líneas señaladas del ecosistema, anillo en el indicador de desplazamiento y reflejo en
+  «Vista previa».
+- Movimiento reducido: ninguna animación. Detalle y mediciones en `docs/design/animaciones-interactivas.md`;
+  evidencias en `docs/design/evidence/animaciones/`.
+- 1 prueba nueva (154 en total); navegador 33/33 comprobaciones.
+

@@ -107,6 +107,9 @@ features/home/
   órbitas, halo y flotación lentos; `useSceneActivity` los pausa fuera de pantalla o con la pestaña
   oculta; `usePointerDepth` (solo mouse, nunca táctil ni con movimiento reducido) mueve capas vía
   `--depth-x/y`, a lo más una vez por cuadro. Con `prefers-reduced-motion` no corre ninguna animación.
+- **Luz y recorridos** (16 dic 2026): barridos, destellos, pulsos y conteos solo con CSS/SVG
+  (`docs/design/animaciones-interactivas.md`). El barrido del h1 va en una capa `::after` para no repintar el
+  texto LCP; los bucles largos se pausan fuera de pantalla y tienen control de pausa.
 - **CV**: `PROFILE_CV` en `app/config/profile.ts`; en `null` el botón queda deshabilitado con
   «Disponible próximamente» (nunca un PDF vacío ni un enlace roto). Gestión definitiva: P009.
 - **SEO inicial**: título y descripción por idioma (`<title>` de React 19 + `useDocumentMeta`, que

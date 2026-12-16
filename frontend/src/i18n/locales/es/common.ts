@@ -113,6 +113,8 @@ export const es = {
     stackAll: 'Ver todas las tecnologías',
     pillarsEyebrow: 'Cómo trabajo',
     pillarsTitle: 'Principios de ingeniería',
+    pillarsPause: 'Pausar animación',
+    pillarsResume: 'Reanudar animación',
     projectsEyebrow: 'Portafolio',
     projectsTitle: 'Proyectos destacados',
     projectsLead:

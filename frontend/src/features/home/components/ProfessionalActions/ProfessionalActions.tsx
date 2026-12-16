@@ -25,6 +25,7 @@ export function ProfessionalActions({ content, cv = PROFILE_CV }: Props) {
         to={localePath(locale, 'proyectos')}
         variant="primary"
         size="lg"
+        className={styles.cta}
         iconStart={<FolderGit2 aria-hidden="true" />}
       >
         {primaryAction.label}

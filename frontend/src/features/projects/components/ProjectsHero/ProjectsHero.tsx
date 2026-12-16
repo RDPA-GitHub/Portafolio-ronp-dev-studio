@@ -1,5 +1,5 @@
 import { LayoutGrid, Network } from 'lucide-react';
-import { useId, useRef } from 'react';
+import { useId, useRef, type CSSProperties } from 'react';
 import { AmbientBackground } from '../../../../components/decor/AmbientBackground/AmbientBackground';
 import { PageContainer } from '../../../../components/layout/PageContainer/PageContainer';
 import { Button, ButtonLink } from '../../../../components/ui/Button/Button';
@@ -18,6 +18,24 @@ interface Props {
   /** Indicadores CALCULADOS del catálogo publicado (nunca cifras escritas a mano). */
   readonly stats: ProjectStats | null;
   readonly onEcosystem: (() => void) | null;
+}
+
+/**
+ * Cifra con anillo que se dibuja y conteo animado (solo CSS). El número real es el texto del
+ * elemento (lectores de pantalla, copia y pruebas); el conteo es una capa visual aria-hidden.
+ */
+function StatValue({ value }: { readonly value: number }) {
+  return (
+    <>
+      <svg className={own.ring} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+        <circle className={own.ringTrack} cx="20" cy="20" r="16" />
+        <circle className={own.ringArc} cx="20" cy="20" r="16" pathLength={100} />
+      </svg>
+      <span className={own.count} style={{ '--to': value } as CSSProperties}>
+        {value}
+      </span>
+    </>
+  );
 }
 
 /**
@@ -50,15 +68,21 @@ export function ProjectsHero({ stats, onEcosystem }: Props) {
               <dl className={own.stats} data-enter="2">
                 <div>
                   <dt>{t.projects.statProjects}</dt>
-                  <dd>{stats.projects}</dd>
+                  <dd>
+                    <StatValue value={stats.projects} />
+                  </dd>
                 </div>
                 <div>
                   <dt>{t.projects.statCategories}</dt>
-                  <dd>{stats.categories}</dd>
+                  <dd>
+                    <StatValue value={stats.categories} />
+                  </dd>
                 </div>
                 <div>
                   <dt>{t.projects.statTechnologies}</dt>
-                  <dd>{stats.technologies}</dd>
+                  <dd>
+                    <StatValue value={stats.technologies} />
+                  </dd>
                 </div>
               </dl>
             )}

@@ -142,6 +142,54 @@
   color: var(--color-text-link);
 }
 
+/* Al pasar el cursor por la tarjeta, un reflejo de luz recorre «Vista previa». */
+.card:hover .preview,
+.card:focus-within .preview {
+  background:
+    linear-gradient(
+        105deg,
+        transparent 35%,
+        color-mix(in srgb, var(--color-accent-strong) 30%, white) 50%,
+        transparent 65%
+      )
+      no-repeat,
+    linear-gradient(var(--color-text-link), var(--color-text-link));
+  background-size:
+    260% 100%,
+    100% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: preview-sheen 1s var(--motion-easing-out) 1 both;
+}
+
+.card:hover .preview svg,
+.card:focus-within .preview svg {
+  color: var(--color-text-link);
+}
+
+@keyframes preview-sheen {
+  from {
+    background-position:
+      150% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -50% 0,
+      0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .card:hover .preview,
+  .card:focus-within .preview {
+    background: none;
+    color: var(--color-text-link);
+    animation: none;
+  }
+}
+
 /* El enlace a la ficha queda por encima del área extendida. */
 .detail {
   position: relative;

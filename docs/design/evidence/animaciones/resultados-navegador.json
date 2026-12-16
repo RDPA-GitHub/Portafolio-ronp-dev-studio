@@ -1,0 +1,184 @@
+{
+  "checks": [
+    {
+      "name": "h1 dark: nombre accesible sin duplicar el apellido",
+      "ok": true,
+      "info": "\"Hola, soy Ronald Peña\""
+    },
+    {
+      "name": "hero dark: animaciones activas",
+      "ok": true,
+      "info": "_page-in_gl3z1_36,_drift_6ji5e_40,_sheen_r441n_249,_enter_r441n_249,_cta-shine_lywdx_57,_push-in_ptkdv_409,_breathe_ptkdv_409,_spin_ptkdv_129,_float_ptkdv_409,_glint_ptkdv_25,_arch-flow_ptkdv_409,_cue_18j3g_1"
+    },
+    {
+      "name": "h1 light: nombre accesible sin duplicar el apellido",
+      "ok": true,
+      "info": "\"Hola, soy Ronald Peña\""
+    },
+    {
+      "name": "hero light: animaciones activas",
+      "ok": true,
+      "info": "_page-in_gl3z1_36,_drift_6ji5e_40,_sheen_r441n_249,_enter_r441n_249,_cta-shine_lywdx_57,_push-in_ptkdv_409,_breathe_ptkdv_409,_spin_ptkdv_129,_float_ptkdv_409,_glint_ptkdv_25,_arch-flow_ptkdv_409,_cue_18j3g_1"
+    },
+    {
+      "name": "movimiento reducido /: 0 animaciones",
+      "ok": true,
+      "info": "running=0"
+    },
+    {
+      "name": "movimiento reducido: sin botón de pausa",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "movimiento reducido /proyectos: 0 animaciones",
+      "ok": true,
+      "info": "running=0"
+    },
+    {
+      "name": "pilares fuera de pantalla: en pausa",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "pilares visibles: recorrido en marcha",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "pilares: botón de pausa detiene el recorrido",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "pilares: reanudar",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "pilares: el pilar bajo el cursor queda encendido",
+      "ok": true,
+      "info": "1"
+    },
+    {
+      "name": "cifras dark: texto real en el DOM",
+      "ok": true,
+      "info": "5,7,37"
+    },
+    {
+      "name": "cifras light: texto real en el DOM",
+      "ok": true,
+      "info": "5,7,37"
+    },
+    {
+      "name": "ecosistema: sin pulso en reposo",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "ecosistema: pulso al señalar un proyecto",
+      "ok": true,
+      "info": "pulsos=15"
+    },
+    {
+      "name": "axe / dark",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "axe / light",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "axe /proyectos dark",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "axe /proyectos light",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "sin desborde / 360",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "sin desborde /proyectos 360",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "sin desborde / 390",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "sin desborde /proyectos 390",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "sin desborde / 768",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "sin desborde /proyectos 768",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "sin desborde / 1024",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "sin desborde /proyectos 1024",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "sin desborde / 1440",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "sin desborde /proyectos 1440",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "sin desborde / 1920",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "sin desborde /proyectos 1920",
+      "ok": true,
+      "info": "0"
+    },
+    {
+      "name": "consola sin errores",
+      "ok": true,
+      "info": ""
+    }
+  ],
+  "perf": [
+    {
+      "cpu": 1,
+      "lcp": 1664,
+      "cls": 0.0002,
+      "longTasksMs": 1011
+    },
+    {
+      "cpu": 4,
+      "lcp": 4252,
+      "cls": 0.0002,
+      "longTasksMs": 4483
+    }
+  ],
+  "console": []
+}

@@ -201,17 +201,30 @@ export default function ProjectEcosystem({ catalog, categoryName, onPreview }: P
                 const y1 = PROJECT_ROW + 7;
                 const y2 = n.y - 3;
                 const mid = (y1 + y2) / 2;
+                const d = `M ${String(p.x)} ${String(y1)} C ${String(p.x)} ${String(mid)}, ${String(n.x)} ${String(mid)}, ${String(n.x)} ${String(y2)}`;
+                const pulse = focus !== null && lit(e.projectId, e.techId);
                 return (
-                  <path
-                    key={e.id}
-                    className={styles.edge}
-                    data-confirmed={e.confirmed || undefined}
-                    data-lit={focus !== null && lit(e.projectId, e.techId) ? '' : undefined}
-                    data-dim={!lit(e.projectId, e.techId) || undefined}
-                    style={brandStyle(p.project.branding)}
-                    d={`M ${String(p.x)} ${String(y1)} C ${String(p.x)} ${String(mid)}, ${String(n.x)} ${String(mid)}, ${String(n.x)} ${String(y2)}`}
-                    vectorEffect="non-scaling-stroke"
-                  />
+                  <g key={e.id}>
+                    <path
+                      className={styles.edge}
+                      data-confirmed={e.confirmed || undefined}
+                      data-lit={focus !== null && lit(e.projectId, e.techId) ? '' : undefined}
+                      data-dim={!lit(e.projectId, e.techId) || undefined}
+                      style={brandStyle(p.project.branding)}
+                      d={d}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    {/* Pulso de energía que recorre la línea señalada (del proyecto a la tecnología). */}
+                    {pulse && (
+                      <path
+                        className={styles.pulse}
+                        style={brandStyle(p.project.branding)}
+                        d={d}
+                        pathLength={100}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    )}
+                  </g>
                 );
               })}
             </svg>

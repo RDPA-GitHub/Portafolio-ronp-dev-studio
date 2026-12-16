@@ -6,7 +6,9 @@ import styles from './HeroBrandVisual.module.css';
 /**
  * Experiencia visual de marca: el isotipo original (geometría de REF-001, sin cambios) con halo,
  * órbitas, reflejo y dos piezas técnicas ilustrativas (un fragmento de código genérico y la
- * arquitectura real de este sitio). Todo decorativo: aria-hidden. Capas con profundidad (--depth-*).
+ * arquitectura real de este sitio). Todo decorativo: aria-hidden. Capas con profundidad (--depth-*),
+ * un acercamiento lento de la escena, un destello de luz que cruza el isotipo y un pulso que recorre
+ * la arquitectura (web → api → data).
  */
 export function HeroBrandVisual() {
   const { t } = useI18n();
@@ -35,6 +37,7 @@ export function HeroBrandVisual() {
       <div className={styles.logo}>
         <Isotipo height="100%" />
       </div>
+      <div className={styles.glint} />
       <div className={styles.reflection} />
 
       <div className={styles.code}>

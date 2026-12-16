@@ -38,6 +38,7 @@
 
 /* Apellido con el degradado de marca (texto grande: contraste ≥ 3:1 en ambos temas). */
 .family {
+  position: relative;
   /* margen para el trazo descendente de la ñ y la tilde */
   padding-block: 0.06em 0.12em;
   background: var(--gradient-text);
@@ -46,10 +47,59 @@
   color: transparent;
 }
 
+/*
+ * Barrido de luz: una copia del apellido (texto generado, oculto a lectores de pantalla con el texto
+ * alternativo vacío) lleva solo el haz recortado a las letras. El texto real no se repinta, así que el
+ * barrido no altera la medición de LCP. Un barrido al cargar y otro al pasar el cursor; nunca en bucle.
+ */
+.family::after {
+  content: attr(data-text) / '';
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  background: linear-gradient(105deg, transparent 0 42%, var(--sheen-color) 50%, transparent 58% 100%)
+    no-repeat;
+  background-size: 260% 100%;
+  background-position: 160% 0;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  pointer-events: none;
+  /* Luz clara teñida del acento: brilla sobre el degradado en ambos temas. */
+  --sheen-color: color-mix(in srgb, var(--color-accent-strong) 20%, white);
+  animation: sheen 2.2s var(--motion-easing-inout) 0.9s 1 both;
+}
+
+.title:hover .family::after {
+  animation: sheen-again 1.6s var(--motion-easing-inout) 1 both;
+}
+
+@keyframes sheen {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+@keyframes sheen-again {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
 @media (forced-colors: active) {
   .family {
     background: none;
     color: CanvasText;
+  }
+
+  .family::after {
+    display: none;
   }
 }
 
@@ -191,5 +241,9 @@
 @media (prefers-reduced-motion: reduce) {
   [data-enter] {
     animation: none;
+  }
+
+  .family::after {
+    display: none;
   }
 }
