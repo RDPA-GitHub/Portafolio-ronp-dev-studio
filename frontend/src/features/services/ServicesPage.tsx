@@ -7,6 +7,8 @@ import { useI18n } from '../../i18n/i18n-context';
 import { SERVICE_LEVELS, SERVICES } from './data/servicesCatalog';
 import { ProjectJourney } from './journey/ProjectJourney';
 import { JOURNEY_TEXTS } from './journey/texts';
+import { ClientPortal } from './portal/ClientPortal';
+import { PORTAL_TEXTS } from './portal/texts';
 import { SERVICES_TEXTS } from './texts';
 import styles from './ServicesPage.module.css';
 
@@ -18,6 +20,7 @@ export function ServicesPage() {
   const { locale } = useI18n();
   const t = SERVICES_TEXTS[locale];
   const journey = JOURNEY_TEXTS[locale];
+  const portal = PORTAL_TEXTS[locale];
   useDocumentMeta(t.title, t.description);
   const contact = localePath(locale, '/contacto');
 
@@ -65,6 +68,16 @@ export function ServicesPage() {
         description={journey.lead}
       >
         <ProjectJourney />
+      </SectionContainer>
+
+      <SectionContainer
+        id="seguimiento"
+        divider
+        eyebrow={portal.eyebrow}
+        title={portal.title}
+        description={portal.lead}
+      >
+        <ClientPortal />
       </SectionContainer>
 
       {SERVICES.map(({ id, anchor, Icon }) => {

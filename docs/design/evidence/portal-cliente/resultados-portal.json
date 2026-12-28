@@ -1,0 +1,169 @@
+[
+  {
+    "check": "inicio: paso 7 y el diseño espera respuesta",
+    "ok": true
+  },
+  {
+    "check": "el cambio agrega pasos (7 de 20)",
+    "ok": true
+  },
+  {
+    "check": "tras el ajuste vuelve a pedir revisión",
+    "ok": true
+  },
+  {
+    "check": "se detiene en la revisión final (paso 18 de 20)",
+    "ok": true
+  },
+  {
+    "check": "fuera de pantalla se marca en pausa",
+    "ok": true
+  },
+  {
+    "check": "la vista previa funciona (carro 1)",
+    "ok": true
+  },
+  {
+    "check": "termina publicado",
+    "ok": true
+  },
+  {
+    "check": "App móvil: versión funcional en el paso 14",
+    "ok": true
+  },
+  {
+    "check": "Sistema a medida: versión funcional en el paso 14",
+    "ok": true
+  },
+  {
+    "check": "consola limpia (dark)",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "consola limpia (light)",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "movimiento reducido: sin animaciones en el portal",
+    "ok": true,
+    "running": 0
+  },
+  {
+    "check": "movimiento reducido: avanza a mano",
+    "ok": true
+  },
+  {
+    "check": "sin desborde /servicios 360px",
+    "ok": true,
+    "doc": 360,
+    "view": 360,
+    "worst": 360
+  },
+  {
+    "check": "sin desborde /servicios 390px",
+    "ok": true,
+    "doc": 390,
+    "view": 390,
+    "worst": 390
+  },
+  {
+    "check": "sin desborde /servicios 600px",
+    "ok": true,
+    "doc": 600,
+    "view": 600,
+    "worst": 600
+  },
+  {
+    "check": "sin desborde /servicios 768px",
+    "ok": true,
+    "doc": 768,
+    "view": 768,
+    "worst": 768
+  },
+  {
+    "check": "sin desborde /servicios 1024px",
+    "ok": true,
+    "doc": 1024,
+    "view": 1024,
+    "worst": 1024
+  },
+  {
+    "check": "sin desborde /servicios 1280px",
+    "ok": true,
+    "doc": 1280,
+    "view": 1280,
+    "worst": 1280
+  },
+  {
+    "check": "sin desborde /servicios 1440px",
+    "ok": true,
+    "doc": 1440,
+    "view": 1440,
+    "worst": 1428
+  },
+  {
+    "check": "sin desborde /servicios 1920px",
+    "ok": true,
+    "doc": 1920,
+    "view": 1920,
+    "worst": 1668
+  },
+  {
+    "check": "sin desborde /en/servicios 360px",
+    "ok": true,
+    "doc": 360,
+    "view": 360,
+    "worst": 360
+  },
+  {
+    "check": "sin desborde /en/servicios 390px",
+    "ok": true,
+    "doc": 390,
+    "view": 390,
+    "worst": 390
+  },
+  {
+    "check": "sin desborde /en/servicios 600px",
+    "ok": true,
+    "doc": 600,
+    "view": 600,
+    "worst": 600
+  },
+  {
+    "check": "sin desborde /en/servicios 768px",
+    "ok": true,
+    "doc": 768,
+    "view": 768,
+    "worst": 768
+  },
+  {
+    "check": "sin desborde /en/servicios 1024px",
+    "ok": true,
+    "doc": 1024,
+    "view": 1024,
+    "worst": 1024
+  },
+  {
+    "check": "sin desborde /en/servicios 1280px",
+    "ok": true,
+    "doc": 1280,
+    "view": 1280,
+    "worst": 1280
+  },
+  {
+    "check": "sin desborde /en/servicios 1440px",
+    "ok": true,
+    "doc": 1440,
+    "view": 1440,
+    "worst": 1428
+  },
+  {
+    "check": "sin desborde /en/servicios 1920px",
+    "ok": true,
+    "doc": 1920,
+    "view": 1920,
+    "worst": 1668
+  }
+]

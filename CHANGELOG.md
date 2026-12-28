@@ -132,3 +132,14 @@
 - Reproducción automática con pausa (botón, cursor, fuera de pantalla); movimiento reducido sin
   animaciones. Solo CSS y SVG.
 - Pruebas (`tests/unit/journey.test.tsx`) y verificación en navegador (27/27, `docs/design/evidence/servicios/`).
+
+## Portal del cliente · 28 dic 2026 (pendiente de aprobación)
+
+- En Servicios, nueva sección «Mira tu proyecto avanzar» (`#seguimiento`): un portal del cliente
+  simulado con las reglas del monitoreo de proyectos (% solo de desarrollo; integraciones y
+  publicación aparte; contadores; pestañas Tu parte, Lo que falta, Fases, Hecho y Actividad).
+- 100 % interactivo: tipo de proyecto (app, sistema, web), línea de tiempo, simular avance, aprobar o
+  pedir cambios (que agregan ajustes y corren el calendario) y una vista previa del producto que pasa
+  de bocetos a versión funcional (se puede tocar) y en línea.
+- Pruebas (`tests/unit/portal.test.tsx`, 14) y verificación en navegador (29/29,
+  `docs/design/evidence/portal-cliente/`).
