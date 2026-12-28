@@ -59,6 +59,14 @@ async function renderSkills(path = '/skills') {
 const main = () => screen.getByRole('main');
 const map = () => screen.getByRole('group', { name: 'Mapa interactivo del ecosistema tecnológico' });
 const node = (name: string | RegExp) => within(map()).getByRole('button', { name });
+/**
+ * Espera el mapa con sus nodos: el grupo aparece antes que los nodos (se ubican tras medir el
+ * escenario), y en un equipo lento (CI) consultar un nodo enseguida fallaba de forma intermitente.
+ */
+async function mapReady() {
+  const group = await screen.findByRole('group', { name: 'Mapa interactivo del ecosistema tecnológico' });
+  await within(group).findByRole('button', { name: /^Backend:/ }, { timeout: 5000 });
+}
 const panel = () => screen.getByRole('complementary');
 
 /* ── Modelo de datos ────────────────────────────────────────────────────────────────────── */
@@ -335,7 +343,7 @@ describe('Skills · página', () => {
 
   it('el universo muestra el núcleo y las nueve especialidades con su conteo', async () => {
     await renderSkills();
-    await screen.findByRole('group', { name: 'Mapa interactivo del ecosistema tecnológico' });
+    await mapReady();
     expect(within(map()).getAllByRole('button')).toHaveLength(9);
     expect(node('Backend: Desarrollo backend, 11 tecnologías')).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByText('74 de 74 tecnologías')).toBeInTheDocument();
@@ -344,7 +352,7 @@ describe('Skills · página', () => {
   it('expandir una especialidad revela sus tecnologías; seleccionar abre el detalle; Escape lo cierra', async () => {
     const user = userEvent.setup();
     await renderSkills();
-    await screen.findByRole('group', { name: 'Mapa interactivo del ecosistema tecnológico' });
+    await mapReady();
     await user.click(node(/^Backend:/));
     expect(node(/^Backend:/)).toHaveAttribute('aria-expanded', 'true');
     await user.click(node('Spring Boot, Backend'));
@@ -366,7 +374,7 @@ describe('Skills · página', () => {
   it('controles del mapa: acercar con botón y con teclado; la rueda sin Ctrl no se captura', async () => {
     const user = userEvent.setup();
     await renderSkills();
-    await screen.findByRole('group', { name: 'Mapa interactivo del ecosistema tecnológico' });
+    await mapReady();
     const zoom = () => screen.getByText(/^Zoom \d+ %$/).textContent;
     const before = zoom();
     await user.click(screen.getByRole('button', { name: 'Acercar' }));
@@ -520,7 +528,7 @@ describe('Skills · página', () => {
     async () => {
       const user = userEvent.setup();
       await renderSkills();
-      await screen.findByRole('group', { name: 'Mapa interactivo del ecosistema tecnológico' });
+      await mapReady();
       await user.click(node(/^Backend:/));
       await user.click(node('Spring Boot, Backend'));
       let result = await axe.run(document.body, {
