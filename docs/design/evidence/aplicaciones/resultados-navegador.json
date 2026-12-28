@@ -1,0 +1,172 @@
+[
+  {
+    "check": "sin desborde",
+    "w": 1024,
+    "path": "/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1024,
+    "path": "/en/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1180,
+    "path": "/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1180,
+    "path": "/en/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1299,
+    "path": "/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1299,
+    "path": "/en/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1300,
+    "path": "/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1300,
+    "path": "/en/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1380,
+    "path": "/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1380,
+    "path": "/en/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1439,
+    "path": "/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1439,
+    "path": "/en/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1440,
+    "path": "/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1440,
+    "path": "/en/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1499,
+    "path": "/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1499,
+    "path": "/en/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1500,
+    "path": "/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1500,
+    "path": "/en/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1600,
+    "path": "/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1600,
+    "path": "/en/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1920,
+    "path": "/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "w": 1920,
+    "path": "/en/aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "sin errores de consola",
+    "name": "zona-oscuro",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "sin errores de consola",
+    "name": "zona-claro",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "sin errores de consola",
+    "name": "markdown-pdf-oscuro",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "sin errores de consola",
+    "name": "markdown-pdf-claro",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "título = nombre del PDF",
+    "ok": true
+  },
+  {
+    "check": "la impresión oculta el sitio",
+    "ok": true
+  },
+  {
+    "check": "sin errores de consola",
+    "name": "markdown-pdf-movil",
+    "ok": true,
+    "errors": []
+  }
+]

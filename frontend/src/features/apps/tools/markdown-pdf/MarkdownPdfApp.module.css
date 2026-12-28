@@ -1,0 +1,476 @@
+/* ── Herramienta ─────────────────────────────────────────────────────────────────────────── */
+
+.app {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--card-radius);
+  background: var(--color-surface);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.format {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.formatLegend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.option {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.option select {
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--input-radius);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.export {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+}
+
+.hint {
+  margin: 0;
+  max-width: 26ch;
+  font-size: 0.75rem;
+  text-align: end;
+  color: var(--color-text-secondary);
+}
+
+.notice {
+  margin: 0;
+  min-height: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.notice[data-kind='error'] {
+  color: var(--color-danger, #c62828);
+}
+
+/* Selector Editor | Vista previa: solo en pantallas angostas (en escritorio se ven ambos). */
+.viewSwitch {
+  display: none;
+  justify-self: start;
+  padding: 3px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+.viewOption {
+  min-height: 2.25rem;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.viewOption[aria-pressed='true'] {
+  background: var(--color-accent-emphasis);
+  color: var(--color-text-on-accent);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  height: clamp(28rem, 72vh, 56rem);
+}
+
+.editorPane,
+.previewPane {
+  display: grid;
+  min-height: 0;
+}
+
+.editorPane {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.paneLabel,
+.stats {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.stats {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.editor {
+  width: 100%;
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--input-radius);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: 0.875rem / 1.6 var(--font-mono);
+  tab-size: 2;
+  resize: none;
+}
+
+.editor:focus-visible {
+  outline: 2px solid var(--color-accent-emphasis);
+  outline-offset: 2px;
+}
+
+.editor[data-dragging] {
+  border-style: dashed;
+  border-color: var(--color-accent-emphasis);
+}
+
+/* La vista previa simula la hoja: siempre clara, como el PDF. */
+.previewPane {
+  overflow: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--card-radius);
+  background: color-mix(in srgb, var(--color-surface) 60%, #8a96a8 40%);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 52rem;
+  margin-inline: auto;
+  padding: 2.5rem 2.75rem;
+  border-radius: 4px;
+  background: #fff;
+  color: #1b2330;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  color-scheme: light;
+}
+
+.sheet[data-margins='narrow'] {
+  padding: 1.5rem 1.75rem;
+}
+
+.empty {
+  margin: 0;
+  color: #5b6677;
+}
+
+.privacy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.privacy svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--color-accent-emphasis);
+}
+
+.guide {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--card-radius);
+  background: var(--color-surface);
+}
+
+.guide summary {
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.guideList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.guideList div {
+  display: grid;
+  gap: 2px;
+}
+
+.guideList dt code {
+  font: 0.8125rem var(--font-mono);
+  color: var(--color-accent-emphasis);
+}
+
+.guideList dd {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 959.98px) {
+  .viewSwitch {
+    display: inline-flex;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace[data-view='edit'] .previewPane,
+  .workspace[data-view='preview'] .editorPane {
+    display: none;
+  }
+
+  .export {
+    justify-items: start;
+  }
+
+  .hint {
+    text-align: start;
+  }
+}
+
+/* ── Documento (vista previa e impresión) ────────────────────────────────────────────────── */
+
+.doc {
+  font: 1rem / 1.65 var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+[data-font='serif'] .doc {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.doc :global(h1),
+.doc :global(h2),
+.doc :global(h3),
+.doc :global(h4) {
+  margin: 1.4em 0 0.5em;
+  line-height: 1.25;
+  color: #0b1a33;
+  break-after: avoid;
+}
+
+.doc :global(h1) {
+  margin-top: 0;
+  padding-bottom: 0.3em;
+  border-bottom: 2px solid #1d6fd8;
+  font-size: 1.9em;
+}
+
+.doc :global(h2) {
+  font-size: 1.4em;
+}
+
+.doc :global(h3) {
+  font-size: 1.15em;
+}
+
+.doc :global(p),
+.doc :global(ul),
+.doc :global(ol),
+.doc :global(table),
+.doc :global(pre),
+.doc :global(blockquote) {
+  margin: 0 0 1em;
+}
+
+.doc :global(ul),
+.doc :global(ol) {
+  padding-left: 1.5em;
+}
+
+.doc :global([data-task]) {
+  display: inline-block;
+  width: 1.2em;
+  margin-left: -1.3em;
+  color: #1d6fd8;
+}
+
+.doc :global(li:has(> [data-task])),
+.doc :global(li:has(> p > [data-task])) {
+  list-style: none;
+}
+
+.doc :global(a) {
+  color: #0b5cc4;
+}
+
+.doc :global(code) {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: #eef2f7;
+  font: 0.88em var(--font-mono);
+}
+
+.doc :global(pre) {
+  padding: 0.9em 1em;
+  overflow-x: auto;
+  border: 1px solid #dde3ea;
+  border-radius: 6px;
+  background: #f5f7fa;
+  break-inside: avoid;
+}
+
+.doc :global(pre code) {
+  padding: 0;
+  background: none;
+  white-space: pre-wrap;
+}
+
+.doc :global(blockquote) {
+  padding: 0.4em 1em;
+  border-left: 4px solid #1d6fd8;
+  background: #f1f6fd;
+  color: #33415a;
+  break-inside: avoid;
+}
+
+.doc :global(blockquote > :last-child) {
+  margin-bottom: 0;
+}
+
+.doc :global(table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+  break-inside: avoid;
+}
+
+.doc :global(th),
+.doc :global(td) {
+  padding: 0.45em 0.7em;
+  border: 1px solid #d3dae3;
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc :global(th) {
+  background: #eef3f9;
+}
+
+.doc :global(img) {
+  max-width: 100%;
+  height: auto;
+}
+
+.doc :global(hr) {
+  margin: 1.5em 0;
+  border: 0;
+  border-top: 1px solid #d3dae3;
+}
+
+/* «\newpage»: línea punteada en la vista previa, salto real en el PDF. */
+.doc :global([data-page-break]) {
+  margin: 1.5em 0;
+  border-top: 2px dashed #b6c2d2;
+}
+
+/* ── Impresión ───────────────────────────────────────────────────────────────────────────── */
+
+.printRoot {
+  display: none;
+}
+
+@page a4-normal {
+  size: A4;
+  margin: 20mm 18mm;
+}
+
+@page a4-narrow {
+  size: A4;
+  margin: 10mm 10mm;
+}
+
+@page letter-normal {
+  size: letter;
+  margin: 20mm 18mm;
+}
+
+@page letter-narrow {
+  size: letter;
+  margin: 10mm 10mm;
+}
+
+@media print {
+  :global(html:has(body > [data-print-root])),
+  :global(body:has(> [data-print-root])) {
+    background: #fff !important;
+    color: #1b2330 !important;
+  }
+
+  :global(body:has(> [data-print-root]) > :not([data-print-root])) {
+    display: none !important;
+  }
+
+  .printRoot {
+    display: block;
+    color: #1b2330;
+    font-size: 11pt;
+  }
+
+  .printRoot[data-page='a4-normal'] {
+    page: a4-normal;
+  }
+
+  .printRoot[data-page='a4-narrow'] {
+    page: a4-narrow;
+  }
+
+  .printRoot[data-page='letter-normal'] {
+    page: letter-normal;
+  }
+
+  .printRoot[data-page='letter-narrow'] {
+    page: letter-narrow;
+  }
+
+  .printRoot .doc :global([data-page-break]) {
+    margin: 0;
+    border: 0;
+    break-after: page;
+  }
+
+  .printRoot .doc :global(a) {
+    color: inherit;
+  }
+}

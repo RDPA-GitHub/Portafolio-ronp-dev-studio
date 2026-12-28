@@ -108,3 +108,10 @@
 - Ajuste (16 dic 2026): la portada y «Productos en primer plano» muestran los 5 proyectos destacados (antes
   se cortaban en 3; RONP Digital Task App y UNBROKEN QR Commerce pasan a destacados). Las fichas de la portada
   muestran la pantalla principal de cada proyecto (captura real o prototipo, rotulado) en vez del monograma.
+
+## Aplicaciones útiles · 28 dic 2026 (pendiente de aprobación)
+- Nueva sección «Aplicaciones útiles» (`/aplicaciones`): catálogo extensible (`features/apps/data/appsRegistry.ts`); cada aplicación en su propio fragmento.
+- Primera aplicación: **Markdown a PDF** (`/aplicaciones/markdown-a-pdf`): editor con vista previa en vivo, abrir/guardar .md, arrastrar archivos, borrador local, tamaño A4/Carta, márgenes, letra y `\newpage`; exporta con el diálogo de impresión (texto real). Todo en el navegador. Dependencias: marked (MIT) y DOMPurify (Apache-2.0).
+- Encabezado: navegación completa desde 1300 px (8 secciones), firma desde 1440 px y perfiles desde 1500 px.
+- 19 pruebas nuevas (198 en total); verificación en Chromium: sin desbordes en 22 combinaciones de ancho e idioma, PDF real del ejemplo.
+

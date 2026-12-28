@@ -11,6 +11,7 @@ export const NAV_ITEMS = [
   { id: 'about', path: 'sobre-mi' },
   { id: 'skills', path: 'skills' },
   { id: 'projects', path: 'proyectos' },
+  { id: 'apps', path: 'aplicaciones' },
   { id: 'experience', path: 'experiencia' },
   { id: 'techLab', path: 'tech-lab' },
   { id: 'contact', path: 'contacto' },

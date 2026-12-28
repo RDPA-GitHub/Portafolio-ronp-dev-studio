@@ -58,7 +58,7 @@ AppShell → AppProviders → RouterProvider
 ```
 
 - **Rutas iguales en ambos idiomas** (`/proyectos` y `/en/proyectos`); traducir las rutas se evalúa con el SEO (P017).
-- **Encabezado responsive solo con CSS** (sin medir en JS): ≥ 1180 px navegación completa; 768–1179 px menú +
+- **Encabezado responsive solo con CSS** (sin medir en JS): ≥ 1300 px navegación completa (8 secciones desde «Aplicaciones útiles»); 768–1299 px menú +
   idioma + tema; < 768 px marca compacta + alternar tema + menú; < 360 px marca + menú. Firma «by Ronald Peña»
   donde hay espacio. Fijo arriba, transparente sobre el inicio y con superficie translúcida al desplazarse
   (respaldo opaco sin `backdrop-filter`). El cambio se detecta con `IntersectionObserver` (sin escuchar `scroll`).

@@ -25,6 +25,7 @@ export const es = {
     about: 'Sobre mí',
     skills: 'Skills',
     projects: 'Proyectos',
+    apps: 'Aplicaciones',
     experience: 'Experiencia',
     techLab: 'Tech Lab',
     contact: 'Contacto',
@@ -542,6 +543,33 @@ export const es = {
       'Conversemos sobre tu proyecto: arquitectura, desarrollo web y móvil, automatización e IA aplicada.',
     ctaContact: 'Hablemos de tu proyecto',
   },
+  apps: {
+    title: 'Aplicaciones útiles | RONP Dev Studio',
+    description:
+      'Herramientas gratuitas que funcionan en el navegador, sin cuentas y sin enviar tus archivos a ningún servidor.',
+    eyebrow: 'Herramientas',
+    heading: 'Aplicaciones útiles',
+    lead: 'Pequeñas herramientas para tareas del día a día. Funcionan en tu navegador: tus archivos no se envían a ningún servidor.',
+    listLabel: 'Aplicaciones disponibles',
+    featuresLabel: 'Características',
+    openAction: 'Abrir aplicación',
+    more: 'Se irán sumando más aplicaciones.',
+    back: 'Todas las aplicaciones',
+    loading: 'Cargando aplicación…',
+    pageTitle: '{name} · Aplicaciones · RONP Dev Studio',
+    features: {
+      local: 'Sin subir archivos',
+      noAccount: 'Sin cuenta',
+      free: 'Gratis',
+    },
+    items: {
+      markdownPdf: {
+        name: 'Markdown a PDF',
+        summary:
+          'Escribe o abre un archivo Markdown, revisa la vista previa y expórtalo a PDF con un formato limpio.',
+      },
+    },
+  },
   sections: {
     statusTitle: 'Sección en construcción',
     statusText:
@@ -576,6 +604,11 @@ export const es = {
       title: 'Proyecto',
       summary: 'Ficha individual de un proyecto: «{slug}».',
       planned: ['Contexto y objetivos', 'Arquitectura y decisiones técnicas', 'Capturas autorizadas'],
+    },
+    apps: {
+      title: 'Aplicaciones',
+      summary: 'Herramientas útiles que funcionan en el navegador.',
+      planned: ['Markdown a PDF', 'Más herramientas'],
     },
     experience: {
       title: 'Experiencia',

@@ -23,6 +23,7 @@ export const en: Messages = {
     about: 'About',
     skills: 'Skills',
     projects: 'Projects',
+    apps: 'Apps',
     experience: 'Experience',
     techLab: 'Tech Lab',
     contact: 'Contact',
@@ -534,6 +535,32 @@ export const en: Messages = {
       "Let's talk about your project: architecture, web and mobile development, automation and applied AI.",
     ctaContact: "Let's talk about your project",
   },
+  apps: {
+    title: 'Useful apps | RONP Dev Studio',
+    description:
+      'Free tools that run in the browser, with no account and without sending your files to any server.',
+    eyebrow: 'Tools',
+    heading: 'Useful apps',
+    lead: 'Small tools for everyday tasks. They run in your browser: your files are never sent to a server.',
+    listLabel: 'Available apps',
+    featuresLabel: 'Features',
+    openAction: 'Open app',
+    more: 'More apps will be added over time.',
+    back: 'All apps',
+    loading: 'Loading app…',
+    pageTitle: '{name} · Apps · RONP Dev Studio',
+    features: {
+      local: 'No uploads',
+      noAccount: 'No account',
+      free: 'Free',
+    },
+    items: {
+      markdownPdf: {
+        name: 'Markdown to PDF',
+        summary: 'Write or open a Markdown file, check the preview and export it to a clean PDF.',
+      },
+    },
+  },
   sections: {
     statusTitle: 'Section under construction',
     statusText:
@@ -568,6 +595,11 @@ export const en: Messages = {
       title: 'Project',
       summary: 'Individual project page: “{slug}”.',
       planned: ['Context and goals', 'Architecture and technical decisions', 'Authorized screenshots'],
+    },
+    apps: {
+      title: 'Apps',
+      summary: 'Useful tools that run in the browser.',
+      planned: ['Markdown to PDF', 'More tools'],
     },
     experience: {
       title: 'Experience',

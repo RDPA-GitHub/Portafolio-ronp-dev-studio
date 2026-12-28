@@ -15,7 +15,7 @@ const menuDialog = () => document.querySelector('dialog')!;
 const brandName = (name: string) => name.replace(/\s+/g, '') === 'RONPDevStudiobyRonaldPeña—Inicio';
 
 describe('layout público: encabezado y navegación', () => {
-  it('muestra la marca como enlace al inicio y las 7 secciones con la activa marcada', async () => {
+  it('muestra la marca como enlace al inicio y las 8 secciones con la activa marcada', async () => {
     renderApp('/');
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
     const brand = within(header()).getByRole('link', { name: brandName });
@@ -27,6 +27,7 @@ describe('layout público: encabezado y navegación', () => {
       'Sobre mí',
       'Skills',
       'Proyectos',
+      'Aplicaciones',
       'Experiencia',
       'Tech Lab',
       'Contacto',
@@ -188,7 +189,7 @@ describe('menú móvil', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     const dialog = within(menuDialog());
     expect(dialog.getAllByRole('link').map((l) => l.textContent)).toEqual(
-      expect.arrayContaining(['01Inicio', '04Proyectos', '07Contacto']),
+      expect.arrayContaining(['01Inicio', '04Proyectos', '08Contacto']),
     );
     expect(dialog.getByRole('group', { name: 'Tema' })).toBeInTheDocument();
     expect(dialog.getByRole('group', { name: 'Idioma' })).toBeInTheDocument();
@@ -235,7 +236,7 @@ describe('pie y volver arriba', () => {
     ).toBeInTheDocument();
     expect(foot.getByText('Diseñado y desarrollado por Ronald Peña.')).toBeInTheDocument();
     const nav = foot.getByRole('navigation', { name: 'Navegación del pie de página' });
-    expect(within(nav).getAllByRole('link')).toHaveLength(7);
+    expect(within(nav).getAllByRole('link')).toHaveLength(8);
   });
 
   it('el botón flotante aparece tras desplazarse y vuelve arriba dejando el foco en la marca', async () => {
