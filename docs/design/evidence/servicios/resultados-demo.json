@@ -1,0 +1,137 @@
+[
+  {
+    "check": "empieza en la etapa 1",
+    "ok": true
+  },
+  {
+    "check": "avanza sola a la etapa 2",
+    "ok": true,
+    "got": 1
+  },
+  {
+    "check": "con el cursor encima se detiene",
+    "ok": true
+  },
+  {
+    "check": "pausada no avanza",
+    "ok": true
+  },
+  {
+    "check": "fuera de pantalla se pausa",
+    "ok": true
+  },
+  {
+    "check": "vuelve a animarse al volver",
+    "ok": true
+  },
+  {
+    "check": "etapa 1 seleccionada y animándose",
+    "ok": true,
+    "pausedAttr": false
+  },
+  {
+    "check": "etapa 2 seleccionada y animándose",
+    "ok": true,
+    "pausedAttr": false
+  },
+  {
+    "check": "etapa 3 seleccionada y animándose",
+    "ok": true,
+    "pausedAttr": false
+  },
+  {
+    "check": "etapa 4 seleccionada y animándose",
+    "ok": true,
+    "pausedAttr": false
+  },
+  {
+    "check": "etapa 5 seleccionada y animándose",
+    "ok": true,
+    "pausedAttr": false
+  },
+  {
+    "check": "etapa 6 seleccionada y animándose",
+    "ok": true,
+    "pausedAttr": false
+  },
+  {
+    "check": "etapa 7 seleccionada y animándose",
+    "ok": true,
+    "pausedAttr": false
+  },
+  {
+    "check": "sin errores de consola (dark)",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "etapa 3 seleccionada y animándose",
+    "ok": true,
+    "pausedAttr": false
+  },
+  {
+    "check": "etapa 6 seleccionada y animándose",
+    "ok": true,
+    "pausedAttr": false
+  },
+  {
+    "check": "sin errores de consola (light)",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "movimiento reducido: 0 animaciones en la demo",
+    "ok": true,
+    "running": 0
+  },
+  {
+    "check": "movimiento reducido: sin botón de reproducir",
+    "ok": true
+  },
+  {
+    "check": "movimiento reducido: no avanza sola",
+    "ok": true
+  },
+  {
+    "check": "sin desborde",
+    "ok": true,
+    "w": 360,
+    "sw": 360
+  },
+  {
+    "check": "sin desborde",
+    "ok": true,
+    "w": 390,
+    "sw": 390
+  },
+  {
+    "check": "sin desborde",
+    "ok": true,
+    "w": 768,
+    "sw": 768
+  },
+  {
+    "check": "sin desborde",
+    "ok": true,
+    "w": 1024,
+    "sw": 1024
+  },
+  {
+    "check": "sin desborde",
+    "ok": true,
+    "w": 1280,
+    "sw": 1280
+  },
+  {
+    "check": "sin desborde",
+    "ok": true,
+    "w": 1440,
+    "sw": 1440
+  },
+  {
+    "check": "sin desborde",
+    "ok": true,
+    "w": 1920,
+    "sw": 1920
+  }
+]

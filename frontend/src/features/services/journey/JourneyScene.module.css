@@ -1,0 +1,967 @@
+/*
+ * Escenas del teléfono. Estilo base = estado FINAL; las animaciones parten del estado inicial
+ * (fill-mode both), así que sin animaciones todo queda visible. Colores fijos: el teléfono es
+ * oscuro en ambos temas, como una historia.
+ */
+
+.chat,
+.proposal,
+.design,
+.build,
+.tests,
+.launch,
+.growth {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* ── Conversamos ── */
+
+.chat {
+  align-content: end;
+  padding-bottom: var(--space-4);
+}
+
+.bubble {
+  max-width: 82%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 18px;
+  animation: pop 0.45s var(--motion-easing-out) both;
+}
+
+.bubble[data-from='client'] {
+  justify-self: end;
+  border-bottom-right-radius: 4px;
+  background: linear-gradient(135deg, #3d5afe, #a855f7);
+}
+
+.bubble[data-from='studio'] {
+  justify-self: start;
+  border-bottom-left-radius: 4px;
+  background: rgb(255 255 255 / 14%);
+}
+
+.bubble:nth-child(1) {
+  animation-delay: 0.9s;
+}
+
+.bubble:nth-child(2) {
+  animation-delay: 2.2s;
+}
+
+.bubble:nth-child(3) {
+  animation-delay: 3.6s;
+}
+
+.typing {
+  display: inline-flex;
+  gap: 4px;
+  justify-self: start;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 14%);
+  animation: pop 0.4s 4.6s both;
+}
+
+.typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  animation: blink 1s infinite;
+}
+
+.typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* ── Propuesta ── */
+
+.proposal {
+  padding-top: var(--space-2);
+}
+
+.levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.levelChip {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: var(--space-3) var(--space-1, 4px) var(--space-2);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 8%);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  animation: pop 0.4s 0.8s both;
+}
+
+.levelChip[data-chosen] {
+  border-color: #00c2ff;
+  background: rgb(0 194 255 / 18%);
+  box-shadow: 0 0 22px -4px rgb(0 194 255 / 70%);
+  transform: translateY(-4px) scale(1.06);
+  animation:
+    pop 0.4s 0.8s both,
+    choose 0.5s 1.8s var(--motion-easing-out) both;
+}
+
+.levelBars {
+  display: inline-flex;
+  gap: 2px;
+  align-items: end;
+  height: 12px;
+}
+
+.levelBars i {
+  width: 4px;
+  border-radius: 1px;
+  background: rgb(255 255 255 / 25%);
+}
+
+.levelBars i:nth-child(1) {
+  height: 40%;
+}
+
+.levelBars i:nth-child(2) {
+  height: 70%;
+}
+
+.levelBars i:nth-child(3) {
+  height: 100%;
+}
+
+.levelBars i[data-on] {
+  background: #00c2ff;
+}
+
+.ribbon {
+  position: absolute;
+  top: -10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ffd166;
+  color: #1a1200;
+  font-size: 0.5625rem;
+  font-weight: 900;
+  white-space: nowrap;
+  animation: pop 0.4s 2.2s var(--motion-easing-out) both;
+}
+
+.checklist,
+.testList {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 8%);
+  list-style: none;
+}
+
+.checklist li,
+.testList li {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  animation: pop 0.35s var(--d, 0s) both;
+}
+
+.checklist li:nth-child(1) {
+  --d: 2.6s;
+}
+
+.checklist li:nth-child(2) {
+  --d: 3.1s;
+}
+
+.checklist li:nth-child(3) {
+  --d: 3.6s;
+}
+
+.tick {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: #22c55e;
+  color: #fff;
+}
+
+.tick svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  stroke-width: 3;
+}
+
+.stamp {
+  justify-self: center;
+  margin-top: var(--space-3);
+  padding: var(--space-1, 4px) var(--space-3);
+  border: 2px solid #22c55e;
+  border-radius: 8px;
+  color: #4ade80;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+  animation: stamp 0.45s 4.3s var(--motion-easing-out) both;
+}
+
+/* ── Diseño ── */
+
+.design {
+  grid-template-rows: auto 1fr;
+}
+
+.designLabel {
+  grid-area: 1 / 1;
+  justify-self: start;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 14%);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.mock {
+  grid-area: 2 / 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 7rem auto;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+[data-layer='wire'] {
+  opacity: 0;
+  animation: wireOut 3.4s both;
+}
+
+[data-layer='ui'] {
+  animation: uiIn 3.4s var(--motion-easing-out) both;
+}
+
+.mHeader,
+.mHero,
+.mCard {
+  border: 1.5px dashed rgb(255 255 255 / 45%);
+  border-radius: 10px;
+}
+
+.mHeader,
+.uiHeader {
+  grid-column: 1 / -1;
+  height: 2rem;
+}
+
+.mHero,
+.uiHero {
+  grid-column: 1 / -1;
+}
+
+.mCard,
+.uiCard {
+  height: 8.5rem;
+}
+
+.uiHeader {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 0 var(--space-3);
+  border-radius: 10px;
+  background: #fff;
+  color: #0b1120;
+  font-weight: 900;
+}
+
+.uiHeader svg,
+.uiHero svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.uiHero {
+  display: flex;
+  gap: var(--space-2);
+  align-items: end;
+  padding: var(--space-3);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ff7a59, #ff3d77 45%, #7c5cff);
+  font-weight: 800;
+}
+
+.uiCard {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.uiCard i {
+  border-radius: 8px;
+  background: linear-gradient(160deg, #ffe0b2, #ffab91);
+}
+
+.uiCard:nth-child(4) i {
+  background: linear-gradient(160deg, #b2ebf2, #80deea);
+}
+
+.uiCard b {
+  padding: 4px;
+  border-radius: 8px;
+  background: #3d5afe;
+  color: #fff;
+  font-size: 0.6875rem;
+  text-align: center;
+}
+
+.uiCard:nth-child(3) b {
+  animation: click 0.5s 4.7s both;
+}
+
+.cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50% 50% 50% 0;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 50%);
+  transform: translate(70px, 300px) rotate(-90deg);
+  opacity: 0;
+  animation: cursor 2.6s 3s var(--motion-easing-inout) both;
+}
+
+/* ── Desarrollo ── */
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.column {
+  padding: 4px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 8%);
+  font-size: 0.625rem;
+  font-weight: 800;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.board {
+  position: relative;
+  height: 9.5rem;
+}
+
+/* Tareas: cada tarjeta mide una columna; translateX(100 %) la mueve una columna. */
+.task {
+  position: absolute;
+  left: 0;
+  box-sizing: border-box;
+  width: calc(100% / 3);
+  padding: 0 2px;
+  background-clip: content-box;
+  background-color: #dcfce7;
+  border-radius: 8px;
+  color: #0b1120;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 2rem;
+  text-align: center;
+  transform: translateX(200%);
+  animation: toDone 3.2s var(--motion-easing-inout) both;
+}
+
+.task:nth-child(1) {
+  top: 0;
+  animation-delay: 0.6s;
+}
+
+.task:nth-child(2) {
+  top: 2.4rem;
+  animation-delay: 1.1s;
+}
+
+.task:nth-child(3) {
+  top: 4.8rem;
+  animation-delay: 1.6s;
+}
+
+.task:nth-child(4) {
+  top: 7.2rem;
+  background-color: #fef3c7;
+  transform: translateX(100%);
+  animation: toDoing 2s 2.6s var(--motion-easing-inout) both;
+}
+
+.buildBar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 14%);
+}
+
+.buildBar i {
+  display: block;
+  width: 80%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #00c2ff, #a855f7);
+  transform-origin: left;
+  animation: grow 4s 0.6s var(--motion-easing-out) both;
+}
+
+.code {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 35%);
+  color: #7dd3fc;
+  font: 600 0.6875rem / 1.5 var(--font-mono, monospace);
+}
+
+.code span {
+  animation: pop 0.3s both;
+}
+
+.code span:nth-child(1) {
+  animation-delay: 1.2s;
+}
+
+.code span:nth-child(2) {
+  animation-delay: 2.2s;
+}
+
+.code span:nth-child(3) {
+  animation-delay: 3.4s;
+  color: #4ade80;
+}
+
+/* ── Pruebas ── */
+
+.testList li:nth-child(1) {
+  --d: 1s;
+}
+
+.testList li:nth-child(2) {
+  --d: 1.7s;
+}
+
+.testList li:nth-child(3) {
+  --d: 2.4s;
+}
+
+.testList li:nth-child(4) {
+  --d: 3.1s;
+}
+
+.testList li {
+  animation: none;
+}
+
+.spinner {
+  position: absolute;
+  left: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid rgb(255 255 255 / 25%);
+  border-top-color: #00c2ff;
+  border-radius: 50%;
+  opacity: 0;
+  animation:
+    spin 0.7s linear infinite,
+    hold var(--d) step-end both;
+}
+
+.testList .tick {
+  animation: pop 0.3s var(--d) both;
+}
+
+.ring {
+  position: relative;
+  justify-self: center;
+  width: 7.5rem;
+  height: 7.5rem;
+  margin-top: var(--space-2);
+}
+
+.ring > svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke: rgb(255 255 255 / 14%);
+  stroke-width: 6;
+}
+
+.ring circle + circle {
+  stroke: #22c55e;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: draw 1.2s 3.6s var(--motion-easing-out) both;
+}
+
+.ringLabel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  font-weight: 800;
+  animation: pop 0.4s 4.6s both;
+}
+
+.ringLabel svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: #4ade80;
+  stroke-width: 3;
+}
+
+/* ── Lanzamiento ── */
+
+.launch {
+  justify-items: center;
+  text-align: center;
+}
+
+.browser {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-self: stretch;
+  padding: 6px var(--space-3);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+  font-size: 0.75rem;
+}
+
+.browser svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  color: #4ade80;
+}
+
+.rocket {
+  display: inline-grid;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+  margin-top: var(--space-4);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 122 89 / 45%), transparent 70%);
+  animation:
+    liftoff 1.2s 0.6s var(--motion-easing-out) both,
+    float 2.4s 1.8s ease-in-out infinite;
+}
+
+.rocket svg {
+  width: 3rem;
+  height: 3rem;
+  color: #fff;
+}
+
+.online {
+  margin: 0;
+  font: 900 1.25rem / 1.2 var(--font-display);
+  background: linear-gradient(90deg, #00c2ff, #a855f7, #ff3d77);
+  background-clip: text;
+  color: transparent;
+  animation: pop 0.5s 1.6s var(--motion-easing-out) both;
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.confetti i {
+  position: absolute;
+  top: 30%;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confetti 2.4s 1.6s ease-in both;
+}
+
+.confetti i:nth-child(3n) {
+  background: #00c2ff;
+}
+
+.confetti i:nth-child(3n + 1) {
+  background: #ffd166;
+}
+
+.confetti i:nth-child(3n + 2) {
+  background: #ff3d77;
+}
+
+.confetti i:nth-child(1) {
+  left: 6%;
+  animation-delay: 1.6s;
+}
+.confetti i:nth-child(2) {
+  left: 14%;
+  animation-delay: 1.75s;
+}
+.confetti i:nth-child(3) {
+  left: 22%;
+  animation-delay: 1.65s;
+}
+.confetti i:nth-child(4) {
+  left: 30%;
+  animation-delay: 1.9s;
+}
+.confetti i:nth-child(5) {
+  left: 38%;
+  animation-delay: 1.7s;
+}
+.confetti i:nth-child(6) {
+  left: 46%;
+  animation-delay: 1.85s;
+}
+.confetti i:nth-child(7) {
+  left: 54%;
+  animation-delay: 1.6s;
+}
+.confetti i:nth-child(8) {
+  left: 62%;
+  animation-delay: 1.95s;
+}
+.confetti i:nth-child(9) {
+  left: 70%;
+  animation-delay: 1.7s;
+}
+.confetti i:nth-child(10) {
+  left: 78%;
+  animation-delay: 1.8s;
+}
+.confetti i:nth-child(11) {
+  left: 86%;
+  animation-delay: 1.65s;
+}
+.confetti i:nth-child(12) {
+  left: 92%;
+  animation-delay: 1.9s;
+}
+.confetti i:nth-child(13) {
+  left: 10%;
+  animation-delay: 2.1s;
+}
+.confetti i:nth-child(14) {
+  left: 66%;
+  animation-delay: 2.05s;
+}
+
+.order {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 14px;
+  background: #fff;
+  color: #0b1120;
+  font-weight: 800;
+  box-shadow: 0 10px 24px -10px rgb(0 0 0 / 60%);
+  animation: rise 0.5s 3.4s var(--motion-easing-out) both;
+}
+
+.order svg {
+  width: 1rem;
+  height: 1rem;
+  color: #22c55e;
+}
+
+/* ── Acompañamiento ── */
+
+.chartHead {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-weight: 800;
+}
+
+.chartHead svg {
+  width: 1rem;
+  height: 1rem;
+  color: #4ade80;
+}
+
+.chartHead small {
+  margin-left: auto;
+  font-size: 0.625rem;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.chart {
+  display: flex;
+  gap: 6px;
+  align-items: end;
+  height: 11rem;
+  padding: var(--space-3);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 8%);
+}
+
+.chart i {
+  flex: 1;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #00c2ff, #3d5afe);
+  transform-origin: bottom;
+  animation: barUp 0.7s var(--motion-easing-out) both;
+}
+
+.chart i:nth-child(1) {
+  height: 28%;
+  animation-delay: 0.7s;
+}
+.chart i:nth-child(2) {
+  height: 36%;
+  animation-delay: 0.85s;
+}
+.chart i:nth-child(3) {
+  height: 33%;
+  animation-delay: 1s;
+}
+.chart i:nth-child(4) {
+  height: 50%;
+  animation-delay: 1.15s;
+}
+.chart i:nth-child(5) {
+  height: 58%;
+  animation-delay: 1.3s;
+}
+.chart i:nth-child(6) {
+  height: 71%;
+  animation-delay: 1.45s;
+}
+
+.chart i:nth-child(7) {
+  height: 90%;
+  background: linear-gradient(180deg, #4ade80, #22c55e);
+  animation-delay: 1.6s;
+}
+
+.idea {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3);
+  border-radius: 14px;
+  background: rgb(255 209 102 / 16%);
+  border: 1px solid rgb(255 209 102 / 50%);
+  font-weight: 700;
+  animation: rise 0.5s 3s var(--motion-easing-out) both;
+}
+
+.idea svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: #ffd166;
+}
+
+/* ── Animaciones ── */
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes choose {
+  from {
+    border-color: rgb(255 255 255 / 16%);
+    background: rgb(255 255 255 / 8%);
+    box-shadow: none;
+    transform: none;
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-20deg) scale(2.2);
+  }
+}
+
+@keyframes wireOut {
+  0%,
+  45% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes uiIn {
+  0%,
+  50% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes click {
+  50% {
+    transform: scale(0.88);
+    box-shadow: 0 0 0 6px rgb(61 90 254 / 40%);
+  }
+}
+
+@keyframes cursor {
+  0% {
+    opacity: 0;
+    transform: translate(220px, 330px) rotate(-90deg);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  65%,
+  80% {
+    opacity: 1;
+    transform: translate(70px, 300px) rotate(-90deg) scale(1);
+  }
+
+  88% {
+    transform: translate(70px, 300px) rotate(-90deg) scale(0.8);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(70px, 300px) rotate(-90deg);
+  }
+}
+
+@keyframes toDone {
+  0%,
+  10% {
+    transform: translateX(0);
+  }
+
+  45%,
+  55% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes toDoing {
+  from {
+    transform: translateX(0);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* Visible mientras dura (la duración es el retraso de su tarea); luego queda oculto. */
+@keyframes hold {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes liftoff {
+  from {
+    opacity: 0;
+    transform: translateY(120px) scale(0.7);
+  }
+}
+
+@keyframes float {
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+@keyframes confetti {
+  0% {
+    opacity: 1;
+    transform: translateY(-60px) rotate(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(260px) rotate(540deg);
+  }
+}
+
+@keyframes barUp {
+  from {
+    transform: scaleY(0);
+  }
+}

@@ -69,3 +69,4 @@ Nada de esta lista se publica hasta que el propietario lo confirme. Formato del 
 | servicios.precios (28 dic) | Valores o rangos por nivel y plazos de entrega | — | Falta: se muestra «Valor según alcance» y se cotiza por Contacto |
 | servicios.moviles (28 dic) | Ofrecer aplicaciones móviles mientras tech.estados marca React Native «en aprendizaje» | P005/P006 | Confirmar que se ofrece y en qué niveles |
 | servicios.contacto (28 dic) | «Solicitar cotización» y «Cotizar este nivel» llevan a Contacto, que aún es provisional | — | Falta el canal de contacto aprobado |
+| servicios.proceso-demo (28 dic) | Demostración «Tu proyecto, en vivo y paso a paso»: 7 etapas, notificaciones, escenas y proyecto ficticio «Tienda Aurora» (es/en) | Conversación 28 dic 2026 | Propuesta, por aprobar (va con la sección Servicios) |

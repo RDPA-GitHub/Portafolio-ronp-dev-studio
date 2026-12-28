@@ -82,7 +82,9 @@ describe('Servicios · página', () => {
       ).toHaveAttribute('href', '/contacto');
     }
 
-    expect(within(main()).getByRole('heading', { level: 2, name: 'Cómo trabajamos' })).toBeVisible();
+    expect(
+      within(main()).getByRole('heading', { level: 2, name: 'Tu proyecto, en vivo y paso a paso' }),
+    ).toBeVisible();
     const nav = screen.getAllByRole('navigation', { name: 'Navegación principal' })[0]!;
     expect(within(nav).getByRole('link', { name: 'Servicios' })).toHaveAttribute('aria-current', 'page');
   });

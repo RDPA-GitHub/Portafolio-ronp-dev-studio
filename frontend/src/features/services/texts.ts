@@ -34,9 +34,6 @@ export interface ServicesTexts {
   readonly askQuote: string;
   readonly allLevelsTitle: string;
   readonly allLevels: readonly string[];
-  readonly processTitle: string;
-  readonly processLead: string;
-  readonly process: readonly { readonly title: string; readonly text: string }[];
   readonly ctaTitle: string;
   readonly ctaText: string;
   readonly services: Readonly<Record<ServiceId, ServiceTexts>>;
@@ -72,26 +69,6 @@ export const SERVICES_TEXTS: Readonly<Record<Locale, ServicesTexts>> = {
       'Pruebas antes de cada entrega',
       'Código fuente documentado',
       'Acompañamiento en la puesta en marcha',
-    ],
-    processTitle: 'Cómo trabajamos',
-    processLead: 'Un proceso claro, con avances visibles en cada etapa.',
-    process: [
-      {
-        title: 'Conversamos',
-        text: 'Entendemos tu necesidad, tus usuarios y lo que quieres lograr.',
-      },
-      {
-        title: 'Propuesta',
-        text: 'Definimos el nivel, el alcance y la cotización, por escrito.',
-      },
-      {
-        title: 'Desarrollo',
-        text: 'Construimos por etapas y revisas avances funcionando.',
-      },
-      {
-        title: 'Entrega',
-        text: 'Publicamos, capacitamos y acompañamos los primeros pasos.',
-      },
     ],
     ctaTitle: '¿Tienes una idea o un proceso por digitalizar?',
     ctaText: 'Cuéntanos qué necesitas y te recomendamos el nivel adecuado, sin compromiso.',
@@ -241,14 +218,6 @@ export const SERVICES_TEXTS: Readonly<Record<Locale, ServicesTexts>> = {
       'Testing before every delivery',
       'Documented source code',
       'Support during launch',
-    ],
-    processTitle: 'How we work',
-    processLead: 'A clear process, with visible progress at every stage.',
-    process: [
-      { title: 'We talk', text: 'We learn about your needs, your users and your goals.' },
-      { title: 'Proposal', text: 'We agree on the level, scope and quote, in writing.' },
-      { title: 'Development', text: 'We build in stages and you review working progress.' },
-      { title: 'Delivery', text: 'We launch, train your team and support the first steps.' },
     ],
     ctaTitle: 'Have an idea or a process to digitise?',
     ctaText: 'Tell us what you need and we will recommend the right level, with no commitment.',

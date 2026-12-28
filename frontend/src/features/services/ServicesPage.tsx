@@ -5,6 +5,8 @@ import { useDocumentMeta } from '../../hooks/useDocumentMeta';
 import { format, localePath } from '../../i18n/config';
 import { useI18n } from '../../i18n/i18n-context';
 import { SERVICE_LEVELS, SERVICES } from './data/servicesCatalog';
+import { ProjectJourney } from './journey/ProjectJourney';
+import { JOURNEY_TEXTS } from './journey/texts';
 import { SERVICES_TEXTS } from './texts';
 import styles from './ServicesPage.module.css';
 
@@ -15,6 +17,7 @@ import styles from './ServicesPage.module.css';
 export function ServicesPage() {
   const { locale } = useI18n();
   const t = SERVICES_TEXTS[locale];
+  const journey = JOURNEY_TEXTS[locale];
   useDocumentMeta(t.title, t.description);
   const contact = localePath(locale, '/contacto');
 
@@ -51,6 +54,17 @@ export function ServicesPage() {
             </li>
           ))}
         </ul>
+      </SectionContainer>
+
+      <SectionContainer
+        id="como-trabajamos"
+        variant="subtle"
+        divider
+        eyebrow={journey.eyebrow}
+        title={journey.title}
+        description={journey.lead}
+      >
+        <ProjectJourney />
       </SectionContainer>
 
       {SERVICES.map(({ id, anchor, Icon }) => {
@@ -124,20 +138,6 @@ export function ServicesPage() {
             </li>
           ))}
         </ul>
-      </SectionContainer>
-
-      <SectionContainer title={t.processTitle} description={t.processLead}>
-        <ol className={styles.process}>
-          {t.process.map((step, index) => (
-            <li key={step.title}>
-              <span className={styles.step} aria-hidden="true">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <h3 className={styles.stepTitle}>{step.title}</h3>
-              <p>{step.text}</p>
-            </li>
-          ))}
-        </ol>
       </SectionContainer>
 
       <SectionContainer

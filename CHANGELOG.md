@@ -123,3 +123,12 @@
 - Propuesta oculta en publicación pública (`VITE_PUBLIC_RELEASE`) hasta su aprobación.
 - Encabezado con 9 secciones: navegación completa desde 1380 px; firma y perfiles desde 1500 px.
 - Pruebas (`tests/unit/services.test.tsx`) y verificación en navegador (`docs/design/evidence/servicios/`).
+
+## Demostración del proceso · 28 dic 2026 (pendiente de aprobación)
+
+- En Servicios, «Cómo trabajamos» pasa a ser una demostración animada e interactiva: seguimiento por
+  etapas (como un envío) y un teléfono con «historias» por etapa (notificación, escena animada, lo que
+  recibe el cliente), con un proyecto de ejemplo rotulado.
+- Reproducción automática con pausa (botón, cursor, fuera de pantalla); movimiento reducido sin
+  animaciones. Solo CSS y SVG.
+- Pruebas (`tests/unit/journey.test.tsx`) y verificación en navegador (27/27, `docs/design/evidence/servicios/`).

@@ -1,0 +1,497 @@
+/*
+ * Demostración del proceso. Regla de las animaciones: el estilo base es el estado FINAL y cada
+ * animación parte desde su estado inicial (fill-mode both). Así, sin animaciones (movimiento
+ * reducido, colores forzados) todo queda visible y quieto.
+ */
+
+.journey {
+  --journey-step: 6.5s;
+  display: grid;
+  gap: var(--space-8);
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .journey {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-12, 3rem);
+  }
+}
+
+/* ── Seguimiento (estilo «seguimiento de envío») ─────────────────────────────────────────── */
+
+.tracking {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--card-radius);
+  background: var(--color-surface);
+  box-shadow: var(--card-shadow);
+}
+
+.trackingHead {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+
+.sample {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 2px var(--space-3);
+  border-radius: var(--chip-radius);
+  background: var(--color-warning-subtle);
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.project {
+  margin: 0;
+  font: 800 1.375rem / 1.2 var(--font-display);
+  color: var(--color-text-primary);
+}
+
+.percent {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-accent-emphasis);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--color-border-subtle);
+}
+
+.progress::-webkit-progress-bar {
+  background: var(--color-border-subtle);
+}
+
+.progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-accent-emphasis), var(--color-vivid-cyan, #00c2ff));
+  transition: inline-size var(--motion-duration-panel) var(--motion-easing-out);
+}
+
+.progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-accent-emphasis), var(--color-vivid-cyan, #00c2ff));
+}
+
+.tracker {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tracker li {
+  position: relative;
+}
+
+/* Línea que une las etapas: llena hasta la etapa en curso. */
+.tracker li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 2.25rem;
+  bottom: -0.25rem;
+  left: calc(var(--space-3) + 0.875rem - 1px);
+  width: 2px;
+  background: var(--color-border-subtle);
+}
+
+.tracker li[data-state='done']::before {
+  background: var(--color-accent-emphasis);
+}
+
+.trackerStep {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-duration-micro) var(--motion-easing-standard);
+}
+
+.trackerStep:hover {
+  background: color-mix(in srgb, var(--color-accent-emphasis) 8%, transparent);
+}
+
+.trackerStep:focus-visible {
+  outline: 2px solid var(--color-accent-emphasis);
+  outline-offset: 2px;
+}
+
+.dot {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.dot svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+[data-state='done'] .dot {
+  border-color: var(--color-accent-emphasis);
+  background: var(--color-accent-emphasis);
+  color: var(--color-text-on-accent);
+}
+
+[data-state='now'] .dot {
+  border-color: var(--color-accent-emphasis);
+  color: var(--color-accent-emphasis);
+}
+
+[data-state='now'] .dot::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 2px solid var(--color-accent-emphasis);
+  border-radius: 50%;
+  animation: ping 1.8s var(--motion-easing-out) infinite;
+}
+
+.stepName {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+[data-state='next'] .stepName {
+  color: var(--color-text-secondary);
+}
+
+.stepStatus {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-text-tertiary, var(--color-text-secondary));
+}
+
+[data-state='done'] .stepStatus {
+  color: var(--color-success);
+}
+
+[data-state='now'] .stepStatus {
+  padding: 1px var(--space-2);
+  border-radius: var(--chip-radius);
+  background: color-mix(in srgb, var(--color-accent-emphasis) 14%, transparent);
+  color: var(--color-accent-emphasis);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badges li {
+  padding: var(--space-1, 4px) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--chip-radius);
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+/* ── Teléfono con «historias» ────────────────────────────────────────────────────────────── */
+
+.stage {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+}
+
+@media (max-width: 1023.98px) {
+  .stage {
+    order: -1;
+  }
+}
+
+.figure {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  margin: 0;
+}
+
+.phone {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  gap: var(--space-3);
+  width: min(320px, 86vw);
+  height: 560px;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  overflow: hidden;
+  border: 8px solid #0b1120;
+  border-radius: 40px;
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgb(0 194 255 / 28%), transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, rgb(124 92 255 / 30%), transparent 60%),
+    linear-gradient(165deg, #0d2a4a, #060c1c);
+  box-shadow:
+    0 30px 60px -20px rgb(4 12 30 / 55%),
+    0 0 0 1px rgb(255 255 255 / 6%) inset;
+  color: #f4f8ff;
+  isolation: isolate;
+}
+
+.bars {
+  display: flex;
+  gap: 4px;
+}
+
+.bars > span {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 28%);
+}
+
+.bars > span[data-state='done'] {
+  background: #fff;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform-origin: left;
+  animation: grow var(--journey-step) linear both;
+}
+
+.journey:not([data-playing]) .fill,
+.phone:hover .fill {
+  animation-play-state: paused;
+}
+
+.phone[data-paused] *,
+.phone[data-paused] *::before,
+.phone[data-paused] *::after {
+  animation-play-state: paused !important;
+}
+
+.storyHead {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-2);
+  align-items: center;
+}
+
+.avatar,
+.noticeIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #00c2ff, #3d5afe 55%, #a855f7);
+  color: #fff;
+  font-weight: 900;
+}
+
+.avatar {
+  grid-row: span 2;
+  box-shadow:
+    0 0 0 2px #060c1c,
+    0 0 0 4px #00c2ff;
+}
+
+.storyBrand {
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.storyMeta {
+  font-size: 0.6875rem;
+  opacity: 0.75;
+}
+
+.notice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 92%);
+  color: #0b1120;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  box-shadow: 0 10px 24px -10px rgb(0 0 0 / 60%);
+  animation: noticeIn 0.6s 0.3s var(--motion-easing-out) both;
+}
+
+.noticeIcon {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 8px;
+  font-size: 0.75rem;
+}
+
+.noticeBody {
+  display: grid;
+}
+
+.noticeTop {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.6875rem;
+  opacity: 0.7;
+}
+
+.screen {
+  position: relative;
+  min-height: 0;
+}
+
+.tapPrev,
+.tapNext {
+  position: absolute;
+  top: 3rem;
+  bottom: 0;
+  z-index: 2;
+  width: 35%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tapPrev {
+  left: 0;
+}
+
+.tapNext {
+  right: 0;
+}
+
+.caption {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 340px;
+  text-align: center;
+  justify-items: center;
+}
+
+.count {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent-emphasis);
+}
+
+.captionTitle {
+  margin: 0;
+  font: 800 1.25rem / 1.25 var(--font-display);
+  color: var(--color-text-primary);
+}
+
+.captionText {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.deliverable {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  padding: var(--space-1, 4px) var(--space-3);
+  border-radius: var(--chip-radius);
+  background: var(--color-success-subtle);
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+}
+
+.deliverable svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-success);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+/* Anterior / siguiente: solo ícono en pantallas angostas (el nombre accesible no cambia). */
+@media (max-width: 479.98px) {
+  .controlText {
+    display: none;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes ping {
+  from {
+    opacity: 0.8;
+    transform: scale(0.85);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes noticeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-120%) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey *,
+  .journey *::before,
+  .journey *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .phone {
+    border-color: CanvasText;
+  }
+}
