@@ -12,7 +12,7 @@ Resoluciones de referencia validadas con capturas reales del concepto de inicio 
 |---|---|---|---|---|
 | < 768 | 4 | 16 px | `clamp(16px, 4vw, 48px)` | 64 px, botón de menú → hoja inferior |
 | 768–1023 | 8 | 20 px | ídem | 64 px, herramientas + menú |
-| ≥ 1024 | 12 | 24 px | ídem | 72 px (píldoras completas desde 1300 px) |
+| ≥ 1024 | 12 | 24 px | ídem | 72 px (píldoras completas desde 1380 px) |
 
 Ancho máximo de contenido: **1320 px** (centrado): en 1920 px el contenido no se dispersa. Prosa ≤ 68 ch. Espacio entre secciones: `clamp(64px, …, 128px)`.
 

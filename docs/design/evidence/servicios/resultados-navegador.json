@@ -1,0 +1,268 @@
+[
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1024,
+    "path": "/servicios",
+    "page": 1024,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 0,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1024,
+    "path": "/en/servicios",
+    "page": 1024,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 0,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1180,
+    "path": "/servicios",
+    "page": 1180,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 0,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1180,
+    "path": "/en/servicios",
+    "page": 1180,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 0,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1300,
+    "path": "/servicios",
+    "page": 1300,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 0,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1300,
+    "path": "/en/servicios",
+    "page": 1300,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 0,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1379,
+    "path": "/servicios",
+    "page": 1379,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 0,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1379,
+    "path": "/en/servicios",
+    "page": 1379,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 0,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1380,
+    "path": "/servicios",
+    "page": 1380,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 9,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1380,
+    "path": "/en/servicios",
+    "page": 1380,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 9,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1440,
+    "path": "/servicios",
+    "page": 1440,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 9,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1440,
+    "path": "/en/servicios",
+    "page": 1440,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 9,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1499,
+    "path": "/servicios",
+    "page": 1499,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 9,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1499,
+    "path": "/en/servicios",
+    "page": 1499,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 9,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1500,
+    "path": "/servicios",
+    "page": 1500,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 9,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1500,
+    "path": "/en/servicios",
+    "page": 1500,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 9,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1600,
+    "path": "/servicios",
+    "page": 1600,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 9,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1600,
+    "path": "/en/servicios",
+    "page": 1600,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 9,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1920,
+    "path": "/servicios",
+    "page": 1920,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 9,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin desborde (página y encabezado)",
+    "w": 1920,
+    "path": "/en/servicios",
+    "page": 1920,
+    "inner": 0,
+    "overlap": 0,
+    "navVisible": 9,
+    "oneLine": true,
+    "ok": true
+  },
+  {
+    "check": "sin errores de consola",
+    "name": "servicios-oscuro",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "sin errores de consola",
+    "name": "servicios-claro",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "el ancla lleva al servicio",
+    "name": "servicios-niveles-oscuro",
+    "ok": true
+  },
+  {
+    "check": "sin errores de consola",
+    "name": "servicios-niveles-oscuro",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "sin errores de consola",
+    "name": "servicios-completa-claro",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "el ancla lleva al servicio",
+    "name": "servicios-movil",
+    "ok": true
+  },
+  {
+    "check": "sin errores de consola",
+    "name": "servicios-movil",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "check": "sin errores de consola",
+    "name": "servicios-en",
+    "ok": true,
+    "errors": []
+  }
+]

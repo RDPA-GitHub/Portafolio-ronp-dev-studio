@@ -55,6 +55,10 @@ function localeRoutes(locale: Locale): RouteObject {
                 path: 'aplicaciones/:slug',
                 lazy: lazyPage(() => import('../../features/apps/AppDetailPage.lazy')),
               },
+              {
+                path: 'servicios',
+                lazy: lazyPage(() => import('../../features/services/ServicesPage.lazy')),
+              },
               { path: 'experiencia', lazy: section((m) => m.ExperienceRoute) },
               { path: 'tech-lab', lazy: section((m) => m.TechLabRoute) },
               { path: 'contacto', lazy: section((m) => m.ContactRoute) },

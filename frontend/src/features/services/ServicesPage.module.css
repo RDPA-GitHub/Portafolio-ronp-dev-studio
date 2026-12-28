@@ -1,0 +1,255 @@
+/* ── Resumen: tres tipos de servicio ─────────────────────────────────────────────────────── */
+
+.overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overviewCard {
+  display: grid;
+  gap: var(--space-3);
+  height: 100%;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--card-radius);
+  background: var(--color-surface);
+  box-shadow: var(--card-shadow);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    box-shadow var(--duration-fast, 160ms) ease,
+    border-color var(--duration-fast, 160ms) ease;
+}
+
+.overviewCard:hover,
+.overviewCard:focus-visible {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--card-hover-shadow);
+}
+
+.icon {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-accent-emphasis) 14%, transparent);
+  color: var(--color-accent-emphasis);
+}
+
+.icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.overviewName {
+  font: 800 1.25rem / 1.25 var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.overviewSummary {
+  color: var(--color-text-secondary);
+}
+
+.overviewMore {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  color: var(--color-accent-emphasis);
+}
+
+.overviewMore svg {
+  width: 1rem;
+  height: 1rem;
+  transition: transform var(--duration-fast, 160ms) ease;
+}
+
+.overviewCard:hover .overviewMore svg {
+  transform: translateX(3px);
+}
+
+/* ── Un servicio: sus niveles ────────────────────────────────────────────────────────────── */
+
+.eyebrowIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.eyebrowIcon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ideal {
+  margin: 0 0 var(--space-6);
+  color: var(--color-text-secondary);
+}
+
+.ideal strong {
+  color: var(--color-text-primary);
+}
+
+.levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Subgrid: las filas (indicador, nombre, frase, lista, valor, acción) se alinean entre tarjetas. */
+.level {
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--card-radius);
+  background: var(--color-surface);
+  box-shadow: var(--card-shadow);
+}
+
+.level[data-level='advanced'] {
+  border-color: color-mix(in srgb, var(--color-accent-emphasis) 55%, var(--color-border-subtle));
+}
+
+/* Indicador de nivel: tres barras de altura creciente. */
+.meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 1.25rem;
+}
+
+.meter span {
+  width: 8px;
+  border-radius: 2px;
+  background: var(--color-border-strong);
+}
+
+.meter span:nth-child(1) {
+  height: 40%;
+}
+
+.meter span:nth-child(2) {
+  height: 70%;
+}
+
+.meter span:nth-child(3) {
+  height: 100%;
+}
+
+.meter span[data-on] {
+  background: var(--color-accent-emphasis);
+}
+
+.levelName {
+  margin: 0;
+  font: 800 1.25rem / 1.25 var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.tagline {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.includes,
+.allLevels {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.includes {
+  align-content: start;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.includes li,
+.allLevels li {
+  display: grid;
+  grid-template-columns: 1.125rem 1fr;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.includes svg,
+.allLevels svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.15em;
+  color: var(--color-accent-emphasis);
+}
+
+.price {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.levelAction {
+  justify-self: start;
+}
+
+/* ── Todos los niveles · proceso ─────────────────────────────────────────────────────────── */
+
+.allLevels {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4) var(--space-6);
+}
+
+.process {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.process li {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--color-accent-emphasis);
+}
+
+.process p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.step {
+  font: 800 0.875rem / 1 var(--font-mono, monospace);
+  color: var(--color-accent-emphasis);
+}
+
+.stepTitle {
+  margin: 0;
+  font: 800 1.125rem / 1.3 var(--font-display);
+  color: var(--color-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overviewCard,
+  .overviewMore svg {
+    transition: none;
+  }
+}

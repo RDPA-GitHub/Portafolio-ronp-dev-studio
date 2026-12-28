@@ -45,6 +45,7 @@ saneado con DOMPurify.
 
 ## Navegación
 
-Con 8 secciones la barra completa necesita ~1262 px: se muestra desde 1300 px (antes 1180),
+Con 8 secciones la barra completa necesitaba ~1262 px: se mostró desde 1300 px (antes 1180); con
+«Servicios» (9 secciones, ver `servicios.md`) pasa a 1380 px. Antes de Servicios:
 la firma desde 1440 px y los perfiles desde 1500 px. Verificado sin desbordes de 1024 a 1920 px
 en ambos idiomas (`docs/design/evidence/aplicaciones/`).

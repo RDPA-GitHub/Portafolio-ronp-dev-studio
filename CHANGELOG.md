@@ -115,3 +115,11 @@
 - Encabezado: navegación completa desde 1300 px (8 secciones), firma desde 1440 px y perfiles desde 1500 px.
 - 19 pruebas nuevas (198 en total); verificación en Chromium: sin desbordes en 22 combinaciones de ancho e idioma, PDF real del ejemplo.
 
+## Servicios · 28 dic 2026 (pendiente de aprobación)
+
+- Nueva sección **Servicios** (`/servicios`): aplicaciones móviles, sistemas a medida y páginas web,
+  cada uno con tres niveles (Esencial, Profesional, Avanzado), qué incluye cada nivel, proceso de
+  trabajo e invitación a cotizar. Sin precios publicados: todo lleva a Contacto.
+- Propuesta oculta en publicación pública (`VITE_PUBLIC_RELEASE`) hasta su aprobación.
+- Encabezado con 9 secciones: navegación completa desde 1380 px; firma y perfiles desde 1500 px.
+- Pruebas (`tests/unit/services.test.tsx`) y verificación en navegador (`docs/design/evidence/servicios/`).

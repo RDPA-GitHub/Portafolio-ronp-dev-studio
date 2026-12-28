@@ -24,6 +24,7 @@ export const en: Messages = {
     skills: 'Skills',
     projects: 'Projects',
     apps: 'Apps',
+    services: 'Services',
     experience: 'Experience',
     techLab: 'Tech Lab',
     contact: 'Contact',
@@ -600,6 +601,11 @@ export const en: Messages = {
       title: 'Apps',
       summary: 'Useful tools that run in the browser.',
       planned: ['Markdown to PDF', 'More tools'],
+    },
+    services: {
+      title: 'Services',
+      summary: 'Mobile apps, custom systems and websites.',
+      planned: ['Mobile apps', 'Custom systems', 'Websites', 'Levels for each service'],
     },
     experience: {
       title: 'Experience',

@@ -1,7 +1,7 @@
 /*
  * Encabezado responsive. Cortes (px, alineados con --breakpoint-*):
- *   ≥ 1300  navegación completa (8 secciones) + idioma + tema (+ firma ≥ 1440, + perfiles ≥ 1500)
- *   768–1299 marca con firma + idioma + tema + menú
+ *   ≥ 1380  navegación completa (9 secciones) + idioma + tema (+ firma y perfiles ≥ 1500)
+ *   768–1379 marca con firma + idioma + tema + menú
  *   360–767  marca compacta + alternar tema + menú
  *   < 360    marca compacta + menú
  * Las media queries no admiten variables CSS: los valores se repiten en MobileNavigation.tsx.
@@ -59,7 +59,7 @@
 }
 
 /* Firma: oculta en el tramo justo de escritorio, donde la navegación necesita el espacio. */
-@media (min-width: 1300px) and (max-width: 1439.98px) {
+@media (min-width: 1380px) and (max-width: 1499.98px) {
   .brand [data-part='signature'] {
     display: none;
   }
@@ -71,7 +71,7 @@
   }
 }
 
-@media (max-width: 1299.98px) {
+@media (max-width: 1379.98px) {
   .inner {
     grid-template-columns: 1fr auto;
   }

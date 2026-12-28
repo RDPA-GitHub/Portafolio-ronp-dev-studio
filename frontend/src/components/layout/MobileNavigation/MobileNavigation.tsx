@@ -13,7 +13,7 @@ import styles from './MobileNavigation.module.css';
 import { cx } from '../../../utils/cx';
 
 /** Ancho desde el que se muestra la navegación de escritorio (igual que en Header.module.css). */
-const DESKTOP_QUERY = '(min-width: 1300px)';
+const DESKTOP_QUERY = '(min-width: 1380px)';
 /** Respaldo si no llega animationend (pestaña en segundo plano, navegador sin animaciones). */
 const CLOSE_FALLBACK_MS = 450;
 

@@ -65,3 +65,7 @@ Nada de esta lista se publica hasta que el propietario lo confirme. Formato del 
 | casos.evidencias (P008) | 5 evidencias del caso (pruebas, repositorio, documentación, mediciones) | Repositorio | `publicationAuthorized: false`: autorizar una por una |
 | casos.demás-proyectos (P008) | Casos de estudio de Agent Center, Gym, Digital Task App y UNBROKEN | — | Falta: se muestra estado parcial |
 | casos.referencias (P008) | REF-027 a REF-032 | — | No recibidas como archivos |
+| servicios.textos (28 dic) | Sección Servicios: 3 servicios × 3 niveles (Esencial, Profesional, Avanzado) con su alcance, «Todos los niveles incluyen» (6 puntos), proceso en 4 pasos e invitación (es/en), redactados a pedido del propietario | Conversación 28 dic 2026 | Propuesta: visible en vista previa, oculta en publicación pública hasta aprobarse |
+| servicios.precios (28 dic) | Valores o rangos por nivel y plazos de entrega | — | Falta: se muestra «Valor según alcance» y se cotiza por Contacto |
+| servicios.moviles (28 dic) | Ofrecer aplicaciones móviles mientras tech.estados marca React Native «en aprendizaje» | P005/P006 | Confirmar que se ofrece y en qué niveles |
+| servicios.contacto (28 dic) | «Solicitar cotización» y «Cotizar este nivel» llevan a Contacto, que aún es provisional | — | Falta el canal de contacto aprobado |

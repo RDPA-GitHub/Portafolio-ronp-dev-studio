@@ -26,6 +26,7 @@ export const es = {
     skills: 'Skills',
     projects: 'Proyectos',
     apps: 'Aplicaciones',
+    services: 'Servicios',
     experience: 'Experiencia',
     techLab: 'Tech Lab',
     contact: 'Contacto',
@@ -609,6 +610,11 @@ export const es = {
       title: 'Aplicaciones',
       summary: 'Herramientas útiles que funcionan en el navegador.',
       planned: ['Markdown a PDF', 'Más herramientas'],
+    },
+    services: {
+      title: 'Servicios',
+      summary: 'Desarrollo de aplicaciones móviles, sistemas a medida y páginas web.',
+      planned: ['Aplicaciones móviles', 'Sistemas a medida', 'Páginas web', 'Niveles de cada servicio'],
     },
     experience: {
       title: 'Experiencia',
