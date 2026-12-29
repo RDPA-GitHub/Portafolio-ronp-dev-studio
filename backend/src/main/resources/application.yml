@@ -11,6 +11,23 @@ spring:
   threads:
     virtual:
       enabled: true          # Java 25: hilos virtuales para Tomcat
+  # PostgreSQL (ADR-0004). Credenciales por variables de entorno (~/.config/ronp-dev-studio/db.env), nunca aquí.
+  datasource:
+    url: ${DEVSTUDIO_DB_URL:jdbc:postgresql://127.0.0.1:5432/ronp_dev_studio?currentSchema=devstudio}
+    username: ${DEVSTUDIO_DB_USER:ronp_dev_studio_app}
+    password: ${DEVSTUDIO_DB_PASSWORD:}
+    hikari:
+      pool-name: devstudio
+      maximum-pool-size: 6
+      minimum-idle: 1
+  flyway:
+    # Las migraciones corren con el rol dueño del esquema; la aplicación usa un rol con solo DML.
+    user: ${DEVSTUDIO_DB_MIGRATION_USER:ronp_dev_studio_owner}
+    password: ${DEVSTUDIO_DB_MIGRATION_PASSWORD:}
+    schemas: devstudio
+    default-schema: devstudio
+    create-schemas: false
+    locations: classpath:db/migration
 
 server:
   address: ${DEVSTUDIO_SERVER_ADDRESS:127.0.0.1}   # nunca expuesto directamente: Nginx delante
@@ -26,6 +43,7 @@ server:
       enabled: false
   servlet:
     session:
+      timeout: 2h            # inactividad máxima de la sesión de las aplicaciones
       cookie:
         http-only: true
         secure: true
@@ -67,6 +85,27 @@ devstudio:
     summary-days: 14
     max-per-origin: 120
     origin-window: 10m
+  # Cuentas de usuario (módulo identity).
+  identity:
+    public-url: ${DEVSTUDIO_PUBLIC_URL:http://127.0.0.1:8323}
+    owner-emails: ${DEVSTUDIO_OWNER_EMAILS:}      # correo(s) del dueño: uso libre; solo por variable de entorno
+    verify-ttl: 24h
+    reset-ttl: 1h
+    max-failed-logins: 5
+    lock-duration: 15m
+    mail:
+      from: ${DEVSTUDIO_MAIL_FROM:RONP Dev Studio <no-reply@localhost>}
+      outbox: ${DEVSTUDIO_MAIL_OUTBOX:${user.home}/.local/share/ronp-dev-studio/outbox}
+    throttle:
+      login-per-window: 20
+      mail-per-window: 6
+      window: 15m
+  # Tasas de cambio del conversor (módulo rates).
+  rates:
+    enabled: true
+    ttl: 1h
+    retry-after: 5m
+    timeout: 8s
 
 logging:
   level:

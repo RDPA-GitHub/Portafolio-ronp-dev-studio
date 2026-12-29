@@ -35,6 +35,21 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    # PostgreSQL desechable solo para las pruebas (credenciales de CI, sin valor fuera de este contenedor).
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ronp_dev_studio_test
+          POSTGRES_PASSWORD: ci-solo-pruebas
+          POSTGRES_DB: ronp_dev_studio_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ronp_dev_studio_test" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DEVSTUDIO_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/ronp_dev_studio_test?currentSchema=devstudio
+      DEVSTUDIO_TEST_DB_USER: ronp_dev_studio_test
+      DEVSTUDIO_TEST_DB_PASSWORD: ci-solo-pruebas
     defaults:
       run:
         working-directory: backend

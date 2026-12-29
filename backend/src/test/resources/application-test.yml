@@ -6,7 +6,25 @@ server:
       cookie:
         secure: false
 
+spring:
+  datasource:
+    url: ${DEVSTUDIO_TEST_DB_URL:jdbc:postgresql://127.0.0.1:5432/ronp_dev_studio_test?currentSchema=devstudio}
+    username: ${DEVSTUDIO_TEST_DB_USER:ronp_dev_studio_test}
+    password: ${DEVSTUDIO_TEST_DB_PASSWORD:}
+  flyway:
+    user: ${DEVSTUDIO_TEST_DB_USER:ronp_dev_studio_test}
+    password: ${DEVSTUDIO_TEST_DB_PASSWORD:}
+    create-schemas: true
+
 devstudio:
+  rates:
+    enabled: false           # sin llamadas a internet en las pruebas
+  identity:
+    mail:
+      outbox: ${java.io.tmpdir}/rds-outbox-test
+    throttle:                # todas las pruebas salen de 127.0.0.1: límites altos (el límite se prueba aparte)
+      login-per-window: 1000
+      mail-per-window: 1000
   visits:
     # Un archivo distinto por contexto de pruebas, fuera del repositorio.
     file: ${java.io.tmpdir}/rds-visits-test-${random.uuid}.properties
