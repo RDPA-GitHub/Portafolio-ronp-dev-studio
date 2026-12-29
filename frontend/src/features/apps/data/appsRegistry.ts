@@ -31,14 +31,14 @@ export const USEFUL_APPS: readonly UsefulApp[] = [
     id: 'markdownPdf',
     slug: 'markdown-a-pdf',
     Icon: FileText,
-    features: ['local', 'noAccount', 'free'],
+    features: ['history', 'private', 'free'],
     Component: lazy(() => import('../tools/markdown-pdf/MarkdownPdfApp.lazy')),
   },
   {
     id: 'flowDiagram',
     slug: 'diagramas-de-flujo',
     Icon: Workflow,
-    features: ['local', 'noAccount', 'free'],
+    features: ['history', 'private', 'free'],
     Component: lazy(() => import('../tools/flow-diagram/FlowDiagramApp.lazy')),
   },
 ];

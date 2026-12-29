@@ -59,6 +59,27 @@ function localeRoutes(locale: Locale): RouteObject {
                 path: 'servicios',
                 lazy: lazyPage(() => import('../../features/services/ServicesPage.lazy')),
               },
+              { path: 'cuenta', lazy: lazyPage(() => import('../../features/account/AccountPage.lazy')) },
+              {
+                path: 'cuenta/ingresar',
+                lazy: lazyPage(() => import('../../features/account/LoginPage.lazy')),
+              },
+              {
+                path: 'cuenta/registro',
+                lazy: lazyPage(() => import('../../features/account/RegisterPage.lazy')),
+              },
+              {
+                path: 'cuenta/verificar',
+                lazy: lazyPage(() => import('../../features/account/VerifyPage.lazy')),
+              },
+              {
+                path: 'cuenta/recuperar',
+                lazy: lazyPage(() => import('../../features/account/ForgotPage.lazy')),
+              },
+              {
+                path: 'cuenta/restablecer',
+                lazy: lazyPage(() => import('../../features/account/ResetPage.lazy')),
+              },
               { path: 'experiencia', lazy: section((m) => m.ExperienceRoute) },
               { path: 'tech-lab', lazy: section((m) => m.TechLabRoute) },
               { path: 'contacto', lazy: section((m) => m.ContactRoute) },

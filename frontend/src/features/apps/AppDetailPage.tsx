@@ -7,6 +7,7 @@ import { ButtonLink } from '../../components/ui/Button/Button';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta';
 import { format, localePath } from '../../i18n/config';
 import { useI18n } from '../../i18n/i18n-context';
+import { RequireAccount } from '../account/RequireAccount';
 import { NotFoundPage } from '../system/NotFoundPage';
 import { APPS_PATH, findApp, type UsefulApp } from './data/appsRegistry';
 
@@ -44,9 +45,11 @@ function AppView({ app }: { readonly app: UsefulApp }) {
           </ButtonLink>
         }
       >
-        <Suspense fallback={<LoadingState label={t.apps.loading} />}>
-          <Component />
-        </Suspense>
+        <RequireAccount appName={texts.name}>
+          <Suspense fallback={<LoadingState label={t.apps.loading} />}>
+            <Component />
+          </Suspense>
+        </RequireAccount>
       </SectionContainer>
     </>
   );

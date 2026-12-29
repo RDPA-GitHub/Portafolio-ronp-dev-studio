@@ -166,3 +166,11 @@
 - 12 pruebas de backend, 8 de frontend (258 en total) y 22/22 comprobaciones en Chromium;
   evidencia en `docs/design/evidence/contador-visitas/`.
 
+## Cuentas y aplicaciones por usuario · 29 dic 2026 (pendiente de aprobación)
+- Cuentas con correo verificado, recuperación de contraseña y «Mi cuenta» (perfil, plan, seguridad, eliminar
+  cuenta). El dueño tiene uso libre; el resto, plan gratuito preparado para cobros futuros.
+- Aplicaciones bloqueadas hasta ingresar (catálogo, cada aplicación y la API).
+- Historial por usuario en PostgreSQL: solo lo que se guarda con «Guardar» (Ctrl/⌘+S), con «Mis diagramas» y
+  «Mis documentos»; sin autoguardado ni datos en el navegador. Control de versiones entre pestañas.
+- Tasas de cambio desde fuentes abiertas (open.er-api.com, mindicador.cl) servidas por el backend con caché.
+- Detalle en `docs/architecture/cuentas-y-proyectos.md`; evidencia en `docs/design/evidence/cuentas-y-apps/`.

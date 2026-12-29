@@ -1,5 +1,3 @@
-import { safeStorage } from '../../../../../utils/storage';
-
 export type PageSize = 'a4' | 'letter';
 export type Margins = 'normal' | 'narrow';
 export type FontFamily = 'sans' | 'serif';
@@ -10,46 +8,36 @@ export interface PdfOptions {
   readonly font: FontFamily;
 }
 
+/** Documento tal como se guarda en el historial personal: { source, options }. */
 export interface Draft {
   readonly source: string;
   readonly options: PdfOptions;
 }
 
-export const DRAFT_KEY = 'rds-app-markdown-pdf';
 export const DEFAULT_OPTIONS: PdfOptions = { size: 'a4', margins: 'normal', font: 'sans' };
-/** Tope del borrador guardado y de los archivos que se abren (texto, no binarios). */
-export const MAX_FILE_MB = 2;
-export const MAX_SOURCE_LENGTH = MAX_FILE_MB * 1024 * 1024;
+/** Tope del documento guardado y de los archivos que se abren (texto, no binarios). */
+/** Tope en KB (el historial acepta hasta 1 MB por proyecto, con margen para el formato). */
+export const MAX_FILE_KB = 900;
+export const MAX_SOURCE_LENGTH = MAX_FILE_KB * 1000;
 
 const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
   allowed.includes(value as T) ? (value as T) : fallback;
 
-/** Lee el borrador validando cada campo: un valor manipulado se descarta sin romper la página. */
-export function readDraft(storage: Pick<Storage, 'getItem'> | null = null): Partial<Draft> {
-  let raw: string | null;
-  try {
-    raw = storage ? storage.getItem(DRAFT_KEY) : safeStorage.get(DRAFT_KEY);
-  } catch {
-    return {};
-  }
-  if (!raw) return {};
-  try {
-    const data = JSON.parse(raw) as { source?: unknown; options?: Record<string, unknown> } | null;
-    const source =
-      typeof data?.source === 'string' && data.source.length <= MAX_SOURCE_LENGTH ? data.source : undefined;
-    const o = data?.options ?? {};
-    const options: PdfOptions = {
+/**
+ * Valida un documento guardado: un valor manipulado se descarta campo por campo sin romper la página.
+ * Devuelve null si no hay texto válido.
+ */
+export function parseDraft(data: unknown): Draft | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const { source, options } = data as { source?: unknown; options?: unknown };
+  if (typeof source !== 'string' || source.length > MAX_SOURCE_LENGTH) return null;
+  const o = (typeof options === 'object' && options !== null ? options : {}) as Record<string, unknown>;
+  return {
+    source,
+    options: {
       size: pick(o.size, ['a4', 'letter'], DEFAULT_OPTIONS.size),
       margins: pick(o.margins, ['normal', 'narrow'], DEFAULT_OPTIONS.margins),
       font: pick(o.font, ['sans', 'serif'], DEFAULT_OPTIONS.font),
-    };
-    return source === undefined ? { options } : { source, options };
-  } catch {
-    return {};
-  }
-}
-
-export function writeDraft(draft: Draft): void {
-  if (draft.source.length > MAX_SOURCE_LENGTH) return;
-  safeStorage.set(DRAFT_KEY, JSON.stringify(draft));
+    },
+  };
 }

@@ -46,6 +46,12 @@ Ninguna se incorpora al producto. `npm audit`: **0 vulnerabilidades** (producci�
 | springdoc-openapi-starter-webmvc-api | 3.3.0 | Apache-2.0 | Contrato OpenAPI (solo dev; sin Swagger UI) |
 | spring-boot-starter-*-test (JUnit 5, Mockito, AssertJ, Hamcrest) | 4.2.0 | EPL-2.0 · MIT · Apache-2.0 · BSD-3 | Pruebas |
 | archunit-junit5 | 1.5.1 | Apache-2.0 | Reglas de arquitectura |
+| spring-boot-starter-jdbc (HikariCP, JdbcClient) | 4.2.0 | Apache-2.0 | Acceso a PostgreSQL (29 dic, cuentas y proyectos) |
+| spring-boot-starter-flyway · flyway-database-postgresql | 4.2.0 · BOM (12.x) | Apache-2.0 | Migraciones versionadas (`db/migration`) |
+| org.postgresql:postgresql | 42.7.14 (BOM) | BSD-2-Clause | Driver JDBC (solo en ejecución) |
+| spring-boot-starter-mail (Angus Mail) | 4.2.0 · 2.0.5 | Apache-2.0 · EPL-2.0 / GPL-2.0+CE / EDL-1.0 (BSD-3) | Correos de confirmación y recuperación (SMTP); sin SMTP se usa una bandeja local |
+| org.bouncycastle:bcprov-jdk18on | 1.87 | Bouncy Castle (MIT) | Argon2id para contraseñas (`Argon2PasswordEncoder`) |
+| Servicio de pruebas en CI: imagen `postgres:18` | 18 | PostgreSQL License | Base desechable solo para `mvnw verify` en GitHub Actions |
 
 Árbol de ejecución: 71 JAR, principalmente Apache-2.0. Logback tiene licencia dual EPL-1.0/LGPL-2.1 (se usa sin modificar);
 `jakarta.xml.bind` es EDL (BSD-3), arrastrada por springdoc. Maven Wrapper y Maven: Apache-2.0.

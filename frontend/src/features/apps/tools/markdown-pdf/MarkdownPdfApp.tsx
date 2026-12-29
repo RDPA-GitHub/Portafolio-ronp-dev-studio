@@ -13,14 +13,9 @@ import { createPortal, flushSync } from 'react-dom';
 import { Button } from '../../../../components/ui/Button/Button';
 import { format } from '../../../../i18n/config';
 import { useI18n } from '../../../../i18n/i18n-context';
-import {
-  DEFAULT_OPTIONS,
-  MAX_FILE_MB,
-  MAX_SOURCE_LENGTH,
-  readDraft,
-  writeDraft,
-  type PdfOptions,
-} from './lib/draft';
+import { ProjectBar } from '../../../workspace/ProjectBar';
+import { useSaveShortcut, useSavedProject } from '../../../workspace/useSavedProject';
+import { DEFAULT_OPTIONS, MAX_FILE_KB, MAX_SOURCE_LENGTH, parseDraft, type PdfOptions } from './lib/draft';
 import { countText, documentTitle, fileName, renderMarkdown } from './lib/markdown';
 import { MARKDOWN_PDF_TEXTS, type MarkdownPdfTexts } from './texts';
 import styles from './MarkdownPdfApp.module.css';
@@ -39,9 +34,9 @@ const VALID_NAME = /\.(md|markdown|txt)$/i;
 export function MarkdownPdfApp() {
   const { locale } = useI18n();
   const tx = MARKDOWN_PDF_TEXTS[locale];
-  const [initial] = useState(() => readDraft());
-  const [source, setSource] = useState(initial.source ?? tx.sample);
-  const [options, setOptions] = useState<PdfOptions>(initial.options ?? DEFAULT_OPTIONS);
+  // Cada visita empieza con un documento NUEVO (el ejemplo): no se guarda hasta pulsar «Guardar».
+  const [source, setSource] = useState(tx.sample);
+  const [options, setOptions] = useState<PdfOptions>(DEFAULT_OPTIONS);
   const [view, setView] = useState<View>('edit');
   const [notice, setNotice] = useState<Notice>(null);
   const [dragging, setDragging] = useState(false);
@@ -54,16 +49,11 @@ export function MarkdownPdfApp() {
   const html = useMemo(() => renderMarkdown(deferred), [deferred]);
   const stats = countText(source);
   const title = documentTitle(source, tx.defaultTitle);
-
-  // Guarda el borrador en este navegador (con una pequeña espera para no escribir en cada tecla).
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      writeDraft({ source, options });
-    }, 400);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [source, options]);
+  const content = useMemo(() => ({ source, options }), [source, options]);
+  const project = useSavedProject('markdownPdf', content, tx.defaultTitle);
+  useSaveShortcut(() => {
+    void project.save(title);
+  });
 
   // El documento de impresión existe solo mientras se imprime (botón o Ctrl/Cmd+P): así no se
   // duplica el contenido para los lectores de pantalla. beforeprint se atiende de forma síncrona.
@@ -106,7 +96,7 @@ export function MarkdownPdfApp() {
       return;
     }
     if (file.size > MAX_SOURCE_LENGTH) {
-      setNotice({ kind: 'error', text: format(tx.fileTooLarge, { max: MAX_FILE_MB }) });
+      setNotice({ kind: 'error', text: format(tx.fileTooLarge, { max: MAX_FILE_KB }) });
       return;
     }
     try {
@@ -153,6 +143,29 @@ export function MarkdownPdfApp() {
 
   return (
     <div className={styles.app}>
+      <ProjectBar
+        project={project}
+        name={title}
+        noun={tx.noun}
+        onNew={() => {
+          const next = { source: '', options: DEFAULT_OPTIONS };
+          project.startNew(next);
+          setSource(next.source);
+          setOptions(next.options);
+          setNotice(null);
+          editor.current?.focus();
+        }}
+        onOpen={(saved) => {
+          const draft = parseDraft(saved);
+          if (!draft) {
+            setNotice({ kind: 'error', text: tx.openFailed });
+            return;
+          }
+          setSource(draft.source);
+          setOptions(draft.options);
+          setNotice(null);
+        }}
+      />
       <div className={styles.toolbar} role="toolbar" aria-label={tx.toolbarLabel}>
         <div className={styles.actions}>
           <Button

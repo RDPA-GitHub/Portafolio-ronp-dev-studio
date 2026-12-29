@@ -19,15 +19,6 @@ import {
 } from '../../src/features/apps/tools/flow-diagram/lib/geometry';
 import { reach, readingOrder, route } from '../../src/features/apps/tools/flow-diagram/lib/graph';
 import {
-  HISTORY_KEY,
-  MAX_DIAGRAMS,
-  readHistory,
-  removeFromHistory,
-  upsert,
-  writeHistory,
-  type HistoryStore,
-} from '../../src/features/apps/tools/flow-diagram/lib/history';
-import {
   MAX_LABEL,
   addEdge,
   addNode,
@@ -168,32 +159,6 @@ describe('Diagramas · geometría y recorridos', () => {
 
 /* ── Historial ───────────────────────────────────────────────────────────────────────────── */
 
-describe('Diagramas · historial', () => {
-  it('guarda, lee y descarta valores manipulados', () => {
-    const d = purchase();
-    expect(writeHistory(upsert({ currentId: null, items: [] }, d))).toBe(true);
-    const read = readHistory();
-    expect(read.currentId).toBe(d.id);
-    expect(read.items[0]?.nodes).toHaveLength(11);
-    localStorage.setItem(HISTORY_KEY, '{"items": "no", "currentId": 3}');
-    expect(readHistory().items).toEqual([]);
-    localStorage.setItem(HISTORY_KEY, 'no es json');
-    expect(readHistory().items).toEqual([]);
-  });
-
-  it('limita el número de diagramas y cambia el abierto al eliminarlo', () => {
-    let store: HistoryStore = { currentId: null, items: [] };
-    for (let i = 0; i < MAX_DIAGRAMS + 5; i++) store = upsert(store, emptyDiagram(`D${i}`, NOW + i));
-    expect(store.items).toHaveLength(MAX_DIAGRAMS);
-    expect(store.items[0]!.name).toBe(`D${MAX_DIAGRAMS + 4}`);
-    const removed = removeFromHistory(store, store.currentId!);
-    expect(removed.items).toHaveLength(MAX_DIAGRAMS - 1);
-    expect(removed.currentId).toBe(removed.items[0]!.id);
-  });
-});
-
-/* ── Exportaciones ───────────────────────────────────────────────────────────────────────── */
-
 describe('Diagramas · exportaciones', () => {
   const texts = exportTexts(tx, 'es');
 
@@ -296,31 +261,56 @@ describe('Diagramas · exportaciones', () => {
 
 const PATH = '/aplicaciones/diagramas-de-flujo';
 const canvas = () => screen.getByRole('group', { name: tx.canvasLabel });
+// Avisos del diagramador: el párrafo de estado justo después de la barra de herramientas.
 const notice = () =>
-  within(
-    screen.getByRole('toolbar', { name: /Acciones del diagrama|Diagram actions/ }).parentElement!,
-  ).getByRole('status');
+  screen.getByRole('toolbar', { name: /Acciones del diagrama|Diagram actions/ })
+    .nextElementSibling as HTMLElement;
 const shapes = () => within(canvas()).getAllByRole('button');
 const shapeNamed = (label: RegExp) => within(canvas()).getByRole('button', { name: label });
 
 async function openApp(path = PATH) {
-  const view = renderApp(path);
+  const view = renderApp(path, undefined, { user: true });
   await screen.findByRole('group', { name: /Lienzo del diagrama|Diagram canvas/ }, { timeout: 10_000 });
   return view;
 }
 
 // Pruebas de interfaz completas: más margen en equipos cargados (el Folio comparte CPU).
 describe('Diagramas · interfaz', { timeout: 40_000 }, () => {
-  it('abre con un ejemplo y lo guarda en el historial del navegador', async () => {
-    await openApp();
+  it('abre un ejemplo NUEVO que no se guarda hasta pulsar «Guardar»', async () => {
+    const user = userEvent.setup();
+    const { projectsApi } = await openApp();
     expect(screen.getByRole('heading', { level: 1, name: 'Diagramas de flujo' })).toBeVisible();
     expect(shapes()).toHaveLength(11);
     expect(shapeNamed(/^Decisión: ¿Tiene cuenta\?\. 1 entradas, 2 salidas\.$/)).toBeVisible();
-    await waitFor(() => {
-      expect(readHistory().items).toHaveLength(1);
-    });
-    expect(screen.getByText(tx.saved)).toBeVisible();
+    expect(screen.getByText('Nuevo · sin guardar')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Descargar paquete' })).toBeEnabled();
+    // Editar no guarda nada por sí solo.
+    await user.click(screen.getByRole('button', { name: 'Agregar Proceso' }));
+    expect(await projectsApi.list('flowDiagram')).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: 'Guardar en mi historial' }));
+    await screen.findByText(/^Guardado /);
+    expect(await projectsApi.list('flowDiagram')).toMatchObject([{ name: 'Compra en línea', version: 1 }]);
+
+    // Un cambio deja el proyecto «sin guardar»; Ctrl+S lo actualiza (versión 2), sin duplicarlo.
+    await user.click(screen.getByRole('button', { name: 'Agregar Decisión' }));
+    expect(screen.getByText('Cambios sin guardar')).toBeVisible();
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+    await screen.findByText(/^Guardado /);
+    expect(await projectsApi.list('flowDiagram')).toMatchObject([{ name: 'Compra en línea', version: 2 }]);
+  });
+
+  it('sin sesión, la aplicación está bloqueada', async () => {
+    renderApp(PATH);
+    const heading = await screen.findByRole('heading', { name: 'Ingresa para usar esta aplicación' });
+    expect(heading).toBeVisible();
+    expect(screen.queryByRole('group', { name: tx.canvasLabel })).not.toBeInTheDocument();
+    const locked = heading.closest('section')!;
+    expect(within(locked).getByRole('link', { name: 'Crear cuenta' })).toBeVisible();
+    expect(within(locked).getByRole('link', { name: 'Ingresar' })).toHaveAttribute(
+      'href',
+      `/cuenta/ingresar?volver=${encodeURIComponent(PATH)}`,
+    );
   });
 
   it('agrega, edita, conecta, elimina y deshace', async () => {
@@ -418,25 +408,39 @@ describe('Diagramas · interfaz', { timeout: 40_000 }, () => {
     expect(within(panel).getByText(tx.routeNone)).toBeVisible();
   });
 
-  it('historial: nuevo, abrir, duplicar, eliminar e importar', async () => {
+  it('historial: solo lo guardado; nuevo, abrir, duplicar, eliminar e importar', async () => {
     const user = userEvent.setup();
-    await openApp();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { projectsApi } = await openApp();
     await user.click(screen.getByRole('tab', { name: /Historial/ }));
+    expect(screen.getByText(tx.historyEmpty)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Guardar en mi historial' }));
+    const list = () => screen.getByRole('list', { name: tx.historyTitle });
+    await waitFor(() => {
+      expect(within(list()).getAllByRole('listitem')).toHaveLength(1);
+    });
+
+    // «En blanco» crea un proyecto nuevo que NO aparece en el historial hasta guardarlo.
     await user.click(screen.getByRole('button', { name: 'En blanco' }));
     expect(screen.getByText(tx.emptyCanvas)).toBeVisible();
     expect(screen.getByRole('textbox', { name: tx.nameLabel })).toHaveValue(tx.untitled);
-    const list = () => screen.getByRole('list', { name: tx.historyTitle });
-    expect(within(list()).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(1);
 
     await user.click(screen.getByRole('button', { name: 'Abrir «Compra en línea»' }));
-    expect(shapes()).toHaveLength(11);
+    await waitFor(() => {
+      expect(shapes()).toHaveLength(11);
+    });
     await user.click(screen.getByRole('button', { name: 'Duplicar «Compra en línea»' }));
-    expect(screen.getByRole('textbox', { name: tx.nameLabel })).toHaveValue('Compra en línea (copia)');
-    expect(within(list()).getAllByRole('listitem')).toHaveLength(3);
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: tx.nameLabel })).toHaveValue('Compra en línea (copia)');
+    });
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(1);
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-    await user.click(screen.getByRole('button', { name: `Eliminar «${tx.untitled}»` }));
-    expect(within(list()).getAllByRole('listitem')).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Eliminar «Compra en línea»' }));
+    await waitFor(() => {
+      expect(screen.getByText(tx.historyEmpty)).toBeVisible();
+    });
+    expect(await projectsApi.list('flowDiagram')).toHaveLength(0);
 
     const file = new File([toFlowJson(buildTemplate('approval', 'es', 'Aprobación', NOW))], 'a.flujo.json', {
       type: 'application/json',

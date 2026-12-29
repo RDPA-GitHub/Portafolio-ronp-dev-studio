@@ -13,17 +13,12 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import {
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ChangeEvent,
-  type ReactNode,
-} from 'react';
+import { useId, useRef, useState, type CSSProperties, type ChangeEvent, type ReactNode } from 'react';
 import { Button } from '../../../../components/ui/Button/Button';
 import { format } from '../../../../i18n/config';
+import { useI18n } from '../../../../i18n/i18n-context';
+import type { ProjectSummary } from '../../../workspace/projectsApi';
+import type { ListState } from '../../../workspace/useSavedProject';
 import { diagramBounds, shapeOf, toSvgPath } from './lib/geometry';
 import { readingOrder, type Route } from './lib/graph';
 import {
@@ -150,45 +145,36 @@ export function Thumbnail({ diagram }: { readonly diagram: Diagram }) {
 
 export function HistoryPanel({
   tx,
-  locale,
   items,
+  listState,
   currentId,
-  now,
+  when,
   onOpen,
   onDuplicate,
   onDownload,
   onDelete,
+  onRetry,
   onNew,
   onImport,
 }: {
   readonly tx: FlowTexts;
-  readonly locale: string;
-  readonly items: readonly Diagram[];
-  readonly currentId: string;
-  readonly now: number;
+  readonly items: readonly ProjectSummary[];
+  readonly listState: ListState;
+  readonly currentId: string | null;
+  readonly when: (iso: string) => string;
   readonly onOpen: (id: string) => void;
   readonly onDuplicate: (id: string) => void;
   readonly onDownload: (id: string) => void;
   readonly onDelete: (id: string) => void;
+  readonly onRetry: () => void;
   readonly onNew: (template: TemplateId | null) => void;
   readonly onImport: (file: File) => void;
 }) {
+  const { locale } = useI18n();
   const [query, setQuery] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
   const searchId = useId();
-  const relative = useMemo(() => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }), [locale]);
-  const when = (time: number) => {
-    const seconds = Math.round((time - now) / 1000);
-    if (Math.abs(seconds) < 45) return tx.relative.now;
-    const units: readonly [Intl.RelativeTimeFormatUnit, number][] = [
-      ['day', 86400],
-      ['hour', 3600],
-      ['minute', 60],
-    ];
-    for (const [unit, size] of units)
-      if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit);
-    return relative.format(seconds, 'second');
-  };
+  const size = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const normalized = query.trim().toLocaleLowerCase(locale);
   const visible = normalized
     ? items.filter((d) => d.name.toLocaleLowerCase(locale).includes(normalized))
@@ -263,7 +249,16 @@ export function HistoryPanel({
           />
         </div>
       )}
-      {items.length === 0 ? (
+      {listState === 'loading' && items.length === 0 ? (
+        <p className={styles.panelHint}>{tx.historyLoading}</p>
+      ) : listState === 'error' ? (
+        <p className={styles.panelHint}>
+          {tx.historyError}{' '}
+          <button type="button" className={styles.chip} onClick={onRetry}>
+            {tx.historyRetry}
+          </button>
+        </p>
+      ) : items.length === 0 ? (
         <p className={styles.panelHint}>{tx.historyEmpty}</p>
       ) : visible.length === 0 ? (
         <p className={styles.panelHint}>{tx.historyNoMatch}</p>
@@ -283,11 +278,10 @@ export function HistoryPanel({
                     onOpen(d.id);
                   }}
                 >
-                  <Thumbnail diagram={d} />
                   <span className={styles.historyText}>
                     <span className={styles.historyName}>{name}</span>
                     <span className={styles.historyMeta}>
-                      {format(tx.historyMeta, { nodes: d.nodes.length, edges: d.edges.length })}
+                      {format(tx.historyMeta, { size: size.format(Math.max(0.1, d.size / 1024)) })}
                     </span>
                     <span className={styles.historyMeta}>
                       {format(tx.edited, { when: when(d.updatedAt) })}

@@ -22,6 +22,9 @@ import { Button } from '../../../../components/ui/Button/Button';
 import { format } from '../../../../i18n/config';
 import { useI18n } from '../../../../i18n/i18n-context';
 import { prefersReducedMotion } from '../../../../utils/motion';
+import { ProjectBar } from '../../../workspace/ProjectBar';
+import { useRelativeTime } from '../../../workspace/useRelativeTime';
+import { useSaveShortcut, useSavedProject } from '../../../workspace/useSavedProject';
 import {
   FlowCanvas,
   type CanvasHandle,
@@ -43,7 +46,6 @@ import {
 } from './FlowPanels';
 import { parseFlowJson } from './lib/exporters';
 import { reach, route } from './lib/graph';
-import { readHistory, removeFromHistory, upsert, writeHistory, type HistoryStore } from './lib/history';
 import {
   MAX_NODES,
   addEdge,
@@ -125,23 +127,15 @@ export function FlowDiagramApp() {
   const { locale } = useI18n();
   const tx = FLOW_TEXTS[locale];
 
-  const [boot] = useState(() => {
-    const stored = readHistory();
-    const diagram =
-      stored.items.find((d) => d.id === stored.currentId) ??
-      stored.items[0] ??
-      buildTemplate('purchase', locale, tx.templateNames.purchase);
-    return { store: stored, diagram };
-  });
-  const storeRef = useRef<HistoryStore>(boot.store);
-  const [store, setStore] = useState<HistoryStore>(boot.store);
-  const [saveFailed, setSaveFailed] = useState(false);
-  const [editor, dispatch] = useReducer(editorReducer, {
-    diagram: boot.diagram,
-    past: [],
-    future: [],
-  });
+  // Cada visita empieza con un diagrama NUEVO (de ejemplo) que no se guarda hasta pulsar «Guardar».
+  const [boot] = useState(() => buildTemplate('purchase', locale, tx.templateNames.purchase));
+  const [editor, dispatch] = useReducer(editorReducer, { diagram: boot, past: [], future: [] });
   const diagram = editor.diagram;
+  const project = useSavedProject('flowDiagram', diagram, tx.untitled);
+  const when = useRelativeTime();
+  useSaveShortcut(() => {
+    void project.save(diagram.name);
+  });
 
   const [mode, setMode] = useState<Mode>('edit');
   const [selection, setSelection] = useState<Selection>(null);
@@ -155,39 +149,9 @@ export function FlowDiagramApp() {
   const [pick, setPick] = useState<RoutePick>(null);
   const [playStep, setPlayStep] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
   const canvas = useRef<CanvasHandle>(null);
   const editBase = useRef<Diagram | null>(null);
   const ids = { name: useId(), side: useId(), hint: useId() };
-
-  /* ── Guardado ─────────────────────────────────────────────────────────────────────────── */
-
-  const commitStore = useCallback((next: HistoryStore) => {
-    storeRef.current = next;
-    setStore(next);
-    setSaveFailed(!writeHistory(next));
-  }, []);
-
-  // Guarda el diagrama abierto con una pequeña espera (no en cada movimiento del arrastre).
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      commitStore(upsert(storeRef.current, diagram));
-      setNow(Date.now());
-    }, 400);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [diagram, commitStore]);
-
-  // Refresca los «hace 5 minutos» del historial.
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-    }, 30_000);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, []);
 
   /* ── Edición ──────────────────────────────────────────────────────────────────────────── */
 
@@ -290,31 +254,54 @@ export function FlowDiagramApp() {
     setLens(null);
   };
 
-  const open = (next: Diagram) => {
-    commitStore(upsert(upsert(storeRef.current, diagram, false), next));
+  const confirmDiscard = () => !project.dirty || window.confirm(tx.confirmDiscard);
+
+  /** Muestra un diagrama nuevo (plantilla, importado o copia): queda SIN guardar hasta «Guardar». */
+  const showNew = (next: Diagram) => {
+    project.startNew(next);
     dispatch({ type: 'load', diagram: next });
     resetView();
   };
 
-  const findItem = (id: string) => (id === diagram.id ? diagram : store.items.find((d) => d.id === id));
-
   const onNew = (template: TemplateId | null) => {
-    open(template ? buildTemplate(template, locale, tx.templateNames[template]) : emptyDiagram(tx.untitled));
+    if (!confirmDiscard()) return;
+    showNew(
+      template ? buildTemplate(template, locale, tx.templateNames[template]) : emptyDiagram(tx.untitled),
+    );
     setMode('edit');
   };
 
-  const onDeleteItem = (id: string) => {
-    const item = findItem(id);
-    if (!item || !window.confirm(format(tx.confirmDelete, { name: item.name || tx.untitled }))) return;
-    const next = removeFromHistory(upsert(storeRef.current, diagram, false), id);
-    if (id !== diagram.id) {
-      commitStore(next);
-      return;
-    }
-    const replacement = next.items[0] ?? emptyDiagram(tx.untitled);
-    commitStore(upsert(next, replacement));
-    dispatch({ type: 'load', diagram: replacement });
+  /** Contenido guardado → diagrama validado (un contenido manipulado se rechaza). */
+  const loadSaved = (content: Record<string, unknown> | null) => {
+    const parsed = content ? sanitizeDiagram(content) : null;
+    if (!parsed) say(tx.openFailed, 'error');
+    return parsed;
+  };
+
+  const openSaved = async (id: string) => {
+    if (id === project.current?.id) return;
+    if (!confirmDiscard()) return;
+    const parsed = loadSaved(await project.open(id));
+    if (!parsed) return;
+    dispatch({ type: 'load', diagram: parsed });
     resetView();
+  };
+
+  const duplicateSaved = async (id: string) => {
+    const parsed = loadSaved(await project.peek(id));
+    if (!parsed || !confirmDiscard()) return;
+    showNew(cloneDiagram(parsed, format(tx.copyOf, { name: parsed.name || tx.untitled })));
+  };
+
+  const downloadSaved = async (id: string) => {
+    const parsed = loadSaved(await project.peek(id));
+    if (parsed) download('package', parsed);
+  };
+
+  const onDeleteItem = (id: string) => {
+    const item = project.items.find((p) => p.id === id);
+    if (!item || !window.confirm(format(tx.confirmDelete, { name: item.name || tx.untitled }))) return;
+    void project.remove(id);
   };
 
   const onImport = async (file: File) => {
@@ -325,8 +312,9 @@ export function FlowDiagramApp() {
     try {
       const parsed = sanitizeDiagram(parseFlowJson(await file.text()));
       if (!parsed || parsed.nodes.length === 0) throw new Error('invalid');
+      if (!confirmDiscard()) return;
       const copy = cloneDiagram(parsed, parsed.name);
-      open(copy);
+      showNew(copy);
       say(format(tx.imported, { name: copy.name }));
     } catch {
       say(tx.importInvalid, 'error');
@@ -427,9 +415,6 @@ export function FlowDiagramApp() {
     return null;
   }, [mode, routeResult, playStep, focusId, reaches, reachMode, lens, diagram]);
 
-  const historyItems = store.items.map((d) => (d.id === diagram.id ? diagram : d));
-  if (!historyItems.some((d) => d.id === diagram.id)) historyItems.unshift(diagram);
-
   const switchMode = (next: Mode) => {
     setMode(next);
     setSelection(null);
@@ -439,6 +424,21 @@ export function FlowDiagramApp() {
 
   return (
     <div className={styles.app} onKeyDown={onKeyDown}>
+      <ProjectBar
+        project={project}
+        name={diagram.name || tx.untitled}
+        noun={tx.noun}
+        onNew={() => {
+          showNew(emptyDiagram(tx.untitled));
+          setMode('edit');
+        }}
+        onOpen={(content) => {
+          const parsed = loadSaved(content);
+          if (!parsed) return;
+          dispatch({ type: 'load', diagram: parsed });
+          resetView();
+        }}
+      />
       <div className={styles.topbar} role="toolbar" aria-label={tx.toolbarLabel}>
         <div className={styles.nameBlock}>
           <label htmlFor={ids.name} className={styles.srOnly}>
@@ -460,10 +460,6 @@ export function FlowDiagramApp() {
               phased('end', diagram);
             }}
           />
-          <span className={styles.saveState} data-failed={saveFailed || undefined}>
-            <ShieldCheck aria-hidden="true" />
-            {saveFailed ? tx.notSaved : tx.saved}
-          </span>
         </div>
         <div className={styles.segmented} role="group" aria-label={tx.modeLabel}>
           <button
@@ -576,7 +572,9 @@ export function FlowDiagramApp() {
                 }}
               >
                 {tx.tabs[tab]}
-                {tab === 'history' && <span className={styles.count}>{historyItems.length}</span>}
+                {tab === 'history' && project.listState === 'ready' && (
+                  <span className={styles.count}>{project.items.length}</span>
+                )}
               </button>
             ))}
           </div>
@@ -597,21 +595,21 @@ export function FlowDiagramApp() {
             ) : (
               <HistoryPanel
                 tx={tx}
-                locale={locale}
-                items={historyItems}
-                currentId={diagram.id}
-                now={now}
+                items={project.items}
+                listState={project.listState}
+                currentId={project.current?.id ?? null}
+                when={when}
                 onOpen={(id) => {
-                  const item = findItem(id);
-                  if (item && id !== diagram.id) open(item);
+                  void openSaved(id);
                 }}
                 onDuplicate={(id) => {
-                  const item = findItem(id);
-                  if (item) open(cloneDiagram(item, format(tx.copyOf, { name: item.name || tx.untitled })));
+                  void duplicateSaved(id);
                 }}
                 onDownload={(id) => {
-                  const item = findItem(id);
-                  if (item) download('package', item);
+                  void downloadSaved(id);
+                }}
+                onRetry={() => {
+                  void project.refresh();
                 }}
                 onDelete={onDeleteItem}
                 onNew={onNew}

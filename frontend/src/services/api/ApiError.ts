@@ -5,6 +5,9 @@ export interface ProblemDetail {
   readonly status?: number;
   readonly detail?: string;
   readonly requestId?: string;
+  /** Código estable de negocio (por ejemplo «invalid-credentials»); el frontend lo traduce. */
+  readonly code?: string;
+  readonly retryAfterSeconds?: number;
 }
 
 /**

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NAV_ITEMS } from '../../src/app/navigation';
 import { matchesSearch, normalizeSearch } from '../../src/features/apps/data/appSearch';
 import { APPS_PATH, USEFUL_APPS } from '../../src/features/apps/data/appsRegistry';
-import { DRAFT_KEY, readDraft } from '../../src/features/apps/tools/markdown-pdf/lib/draft';
+import { parseDraft } from '../../src/features/apps/tools/markdown-pdf/lib/draft';
 import {
   countText,
   documentTitle,
@@ -20,7 +20,7 @@ import { renderApp } from '../renderApp';
 const main = () => screen.getByRole('main');
 
 async function openTool(path = '/aplicaciones/markdown-a-pdf') {
-  const view = renderApp(path);
+  const view = renderApp(path, undefined, { user: true });
   await screen.findByRole('textbox', { name: /Texto en Markdown|Markdown text/ });
   return view;
 }
@@ -57,7 +57,7 @@ describe('Aplicaciones · catálogo', () => {
   });
 
   it('la página lista las aplicaciones con su enlace, en español e inglés', async () => {
-    renderApp('/aplicaciones');
+    renderApp('/aplicaciones', undefined, { user: true });
     expect(await screen.findByRole('heading', { level: 1, name: 'Aplicaciones útiles' })).toBeVisible();
     expect(document.title).toBe('Aplicaciones útiles | RONP Dev Studio');
     const list = within(main()).getByRole('list', { name: 'Aplicaciones disponibles' });
@@ -72,8 +72,23 @@ describe('Aplicaciones · catálogo', () => {
     expect(within(nav).getByRole('link', { name: 'Aplicaciones' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('sin sesión, las aplicaciones aparecen bloqueadas y llevan a ingresar', async () => {
+    renderApp('/aplicaciones');
+    expect(await screen.findByText(messages.es.apps.locked.banner)).toBeVisible();
+    const list = within(main()).getByRole('list', { name: 'Aplicaciones disponibles' });
+    expect(within(list).getAllByText('Requiere cuenta')).toHaveLength(USEFUL_APPS.length);
+    expect(
+      within(list)
+        .getAllByRole('link', { name: 'Ingresar para abrir' })
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([
+      `/cuenta/ingresar?volver=${encodeURIComponent('/aplicaciones/markdown-a-pdf')}`,
+      `/cuenta/ingresar?volver=${encodeURIComponent('/aplicaciones/diagramas-de-flujo')}`,
+    ]);
+  });
+
   it('en inglés', async () => {
-    renderApp('/en/aplicaciones');
+    renderApp('/en/aplicaciones', undefined, { user: true });
     expect(await screen.findByRole('heading', { level: 1, name: 'Useful apps' })).toBeVisible();
     expect(
       within(main())
@@ -200,13 +215,11 @@ describe('Markdown a PDF · conversión', () => {
     expect(countText('   ').words).toBe(0);
   });
 
-  it('el borrador guardado se valida: valores manipulados se descartan', () => {
-    expect(readDraft({ getItem: () => '{no json' })).toEqual({});
-    const draft = readDraft({
-      getItem: () => JSON.stringify({ source: 42, options: { size: 'a0', margins: 'narrow', font: '<x>' } }),
-    });
-    expect(draft.source).toBeUndefined();
-    expect(draft.options).toEqual({ size: 'a4', margins: 'narrow', font: 'sans' });
+  it('el documento guardado se valida: valores manipulados se descartan', () => {
+    expect(parseDraft('no')).toBeNull();
+    expect(parseDraft({ source: 42 })).toBeNull();
+    const draft = parseDraft({ source: '# Hola', options: { size: 'a0', margins: 'narrow', font: '<x>' } });
+    expect(draft).toEqual({ source: '# Hola', options: { size: 'a4', margins: 'narrow', font: 'sans' } });
   });
 
   it('textos de la aplicación completos en ambos idiomas', () => {
@@ -236,9 +249,9 @@ describe('Markdown a PDF · página', () => {
     );
   });
 
-  it('escribir actualiza la vista previa y se guarda como borrador en este navegador', async () => {
+  it('escribir actualiza la vista previa; solo «Guardar» lo deja en el historial personal', async () => {
     const user = userEvent.setup();
-    await openTool();
+    const { projectsApi } = await openTool();
     const editor = screen.getByRole('textbox', { name: 'Texto en Markdown' });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     await user.click(screen.getByRole('button', { name: 'Limpiar' }));
@@ -248,10 +261,26 @@ describe('Markdown a PDF · página', () => {
     expect(await within(preview()).findByRole('heading', { name: 'Mi nota' })).toBeVisible();
     expect(within(preview()).getByText('mundo').tagName).toBe('STRONG');
     expect(screen.getByText('4 palabras · 25 caracteres')).toBeInTheDocument();
+    expect(await projectsApi.list('markdownPdf')).toHaveLength(0);
+    expect(localStorage.length).toBe(0);
+    await user.click(screen.getByRole('button', { name: 'Guardar en mi historial' }));
+    await screen.findByText(/^Guardado /);
+    const [saved] = await projectsApi.list('markdownPdf');
+    expect(saved).toMatchObject({ name: 'Mi nota', version: 1 });
+    expect((await projectsApi.get('markdownPdf', saved!.id)).content).toMatchObject({
+      source: '# Mi nota\n\nHola **mundo**',
+      options: { size: 'a4' },
+    });
+
+    // «Mis documentos» lista solo lo guardado; un documento nuevo empieza vacío y sin guardar.
+    await user.click(screen.getByRole('button', { name: 'Nuevo' }));
+    expect(editor).toHaveValue('');
+    expect(screen.getByText('Nuevo · sin guardar')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /Mis documentos/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mis documentos' });
+    await user.click(within(dialog).getByRole('button', { name: 'Abrir «Mi nota»' }));
     await waitFor(() => {
-      expect(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '{}')).toMatchObject({
-        source: '# Mi nota\n\nHola **mundo**',
-      });
+      expect(editor).toHaveValue('# Mi nota\n\nHola **mundo**');
     });
   });
 
@@ -276,7 +305,7 @@ describe('Markdown a PDF · página', () => {
     const big = new File(['x'], 'grande.md');
     Object.defineProperty(big, 'size', { value: 3 * 1024 * 1024 });
     await user.upload(input, big);
-    expect(await screen.findByText('El archivo supera el máximo de 2 MB.')).toBeInTheDocument();
+    expect(await screen.findByText('El archivo supera el máximo de 900 KB.')).toBeInTheDocument();
   });
 
   it('exportar abre el diálogo de impresión con el documento y el título como nombre', async () => {

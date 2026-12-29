@@ -1,4 +1,4 @@
-import { ArrowRight, Search, X } from 'lucide-react';
+import { ArrowRight, Lock, LogIn, Search, X } from 'lucide-react';
 import { useId, useMemo, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { SectionContainer } from '../../components/layout/SectionContainer/SectionContainer';
@@ -6,6 +6,8 @@ import { ButtonLink } from '../../components/ui/Button/Button';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta';
 import { format, localePath } from '../../i18n/config';
 import { useI18n } from '../../i18n/i18n-context';
+import { ACCOUNT_PATHS } from '../account/accountPaths';
+import { useAuth } from '../account/auth-context';
 import { matchesSearch } from './data/appSearch';
 import { appPath, USEFUL_APPS } from './data/appsRegistry';
 import styles from './AppsPage.module.css';
@@ -19,6 +21,9 @@ export function AppsPage() {
   const [params, setParams] = useSearchParams();
   const query = (params.get('q') ?? '').slice(0, MAX_QUERY);
   const ids = { search: useId(), count: useId() };
+  const auth = useAuth();
+  // Bloqueadas hasta ingresar (mientras se consulta la sesión no se muestra el candado).
+  const locked = auth.status === 'anonymous';
 
   const results = useMemo(
     () =>
@@ -61,6 +66,12 @@ export function AppsPage() {
         title={t.apps.heading}
         description={t.apps.lead}
       >
+        {locked && (
+          <p className={styles.lockedBanner} role="note">
+            <Lock aria-hidden="true" />
+            {t.apps.locked.banner}
+          </p>
+        )}
         <div role="search" className={styles.searchBar}>
           <label htmlFor={ids.search} className={styles.searchLabel}>
             {t.apps.search.label}
@@ -108,7 +119,13 @@ export function AppsPage() {
               const { Icon } = app;
               const headingId = `app-${app.slug}`;
               return (
-                <li key={app.id} className={styles.card}>
+                <li key={app.id} className={styles.card} data-locked={locked || undefined}>
+                  {locked && (
+                    <span className={styles.lockBadge}>
+                      <Lock aria-hidden="true" />
+                      {t.apps.locked.badge}
+                    </span>
+                  )}
                   <span className={styles.icon}>
                     <Icon aria-hidden="true" focusable="false" />
                   </span>
@@ -125,11 +142,16 @@ export function AppsPage() {
                     className={styles.open}
                     variant="primary"
                     size="sm"
-                    to={localePath(locale, appPath(app))}
+                    to={
+                      locked
+                        ? `${localePath(locale, ACCOUNT_PATHS.login)}?volver=${encodeURIComponent(localePath(locale, appPath(app)))}`
+                        : localePath(locale, appPath(app))
+                    }
                     aria-describedby={headingId}
-                    iconEnd={<ArrowRight aria-hidden="true" />}
+                    iconStart={locked ? <LogIn aria-hidden="true" /> : undefined}
+                    iconEnd={locked ? undefined : <ArrowRight aria-hidden="true" />}
                   >
-                    {t.apps.openAction}
+                    {locked ? t.apps.locked.openLocked : t.apps.openAction}
                   </ButtonLink>
                 </li>
               );

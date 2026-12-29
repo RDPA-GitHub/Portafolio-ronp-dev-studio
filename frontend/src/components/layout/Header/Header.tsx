@@ -1,3 +1,4 @@
+import { AccountButton } from '../../../features/account/AccountButton';
 import { useScrolledPast } from '../../../hooks/useScrolledPast';
 import { HEADER_HOME_LINK_ID } from '../../../utils/motion';
 import { BrandLogo } from '../../brand/BrandLogo/BrandLogo';
@@ -28,6 +29,7 @@ export function Header() {
           <LanguageSwitcher placement="header" className={styles.language} />
           <ThemeSwitcher className={styles.theme} />
           <ThemeToggle className={styles.themeToggle} />
+          <AccountButton className={styles.account} />
           <MobileNavigation className={styles.menu} />
         </div>
       </PageContainer>
