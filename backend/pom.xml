@@ -20,7 +20,7 @@
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Versiones fuera del BOM de Spring Boot: fijadas y justificadas en docs/architecture/DEPENDENCIES.md -->
-        <springdoc.version>3.3.0</springdoc.version>
+        <springdoc.version>3.3.1</springdoc.version>
         <archunit.version>1.5.1</archunit.version>
         <bouncycastle.version>1.87</bouncycastle.version>
     </properties>
