@@ -18,6 +18,7 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
  *
  * <ul>
  *   <li>Lectura pública: solo los endpoints enumerados aquí (cada módulo nuevo se añade a mano).</li>
+ *   <li>Escritura anónima: solo {@link PublicEndpoints#ANONYMOUS_WRITE} (contador de visitas), sin CSRF.</li>
  *   <li>{@code /api/v1/admin/**}: requiere autenticación. No hay usuarios todavía, así que hoy
  *       siempre responde 401. La autenticación por sesión + CSRF llega con el módulo identity.</li>
  *   <li>Cualquier otra ruta: denegada (evita exponer por accidente endpoints futuros).</li>
@@ -32,6 +33,7 @@ public class SecurityConfiguration {
             throws Exception {
         http.authorizeHttpRequests(auth -> {
                     auth.requestMatchers(HttpMethod.GET, PublicEndpoints.READ_ONLY).permitAll();
+                    auth.requestMatchers(HttpMethod.POST, PublicEndpoints.ANONYMOUS_WRITE).permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness",
                                     "/actuator/health/readiness")
                             .permitAll();
@@ -43,7 +45,7 @@ public class SecurityConfiguration {
                     auth.anyRequest().denyAll();
                 })
                 // Patrón SPA del mismo origen: token en cookie XSRF-TOKEN, devuelto en la cabecera X-XSRF-TOKEN.
-                .csrf(csrf -> csrf.spa())
+                .csrf(csrf -> csrf.spa().ignoringRequestMatchers(PublicEndpoints.ANONYMOUS_WRITE))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)

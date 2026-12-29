@@ -5,3 +5,8 @@ server:
     session:
       cookie:
         secure: false
+
+devstudio:
+  visits:
+    # Un archivo distinto por contexto de pruebas, fuera del repositorio.
+    file: ${java.io.tmpdir}/rds-visits-test-${random.uuid}.properties

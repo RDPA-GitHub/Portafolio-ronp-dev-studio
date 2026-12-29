@@ -75,7 +75,7 @@ Los secretos solo vienen del `EnvironmentFile` de systemd. Sin perfil, la aplica
 
 ## 5. Seguridad inicial (`shared/security`)
 
-- `GET /api/v1/settings/public` y `GET /actuator/health{,/liveness,/readiness}` públicos; OpenAPI solo si está habilitado (dev).
+- `GET /api/v1/settings/public`, `GET /api/v1/visits/summary` y `GET /actuator/health{,/liveness,/readiness}` públicos; `POST /api/v1/visits` anónimo y sin CSRF (`PublicEndpoints.ANONYMOUS_WRITE`, sin sesión; ver `contador-visitas.md`); OpenAPI solo si está habilitado (dev).
 - `/api/v1/admin/**` → autenticación obligatoria (hoy siempre 401). Cualquier otra ruta → **denegada**.
 - CSRF activo (patrón SPA); sin login por formulario, sin HTTP Basic, sin usuario generado.
 - 401/403 en `application/problem+json` con `requestId`.

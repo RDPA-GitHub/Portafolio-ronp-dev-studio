@@ -155,3 +155,14 @@
 - 24 pruebas nuevas (250 en total) y 25/25 comprobaciones en Chromium; evidencia en
   `docs/design/evidence/diagramas-flujo/`.
 
+## Contador de visitas · 29 dic 2026 (pendiente de aprobación)
+- Contador público en el pie («N visitas») con modal de detalle: cifras totales y de hoy, visitas por sección
+  (barras) y últimos 14 días (columnas), con ayuda emergente, teclado y vista en tabla.
+- Backend: módulo hexagonal `visits` con almacén en archivo (escritura atómica, tolera archivos dañados),
+  `POST /api/v1/visits` anónimo sin CSRF (sin sesión) y `GET /api/v1/visits/summary`; filtro de bots y límite
+  por origen solo en memoria.
+- Privacidad: solo cifras agregadas; sin IP, cookies ni identificadores; visitante único decidido por una
+  marca diaria del propio navegador; se respeta DNT y Global Privacy Control.
+- 12 pruebas de backend, 8 de frontend (258 en total) y 22/22 comprobaciones en Chromium;
+  evidencia en `docs/design/evidence/contador-visitas/`.
+

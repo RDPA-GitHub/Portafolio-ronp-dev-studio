@@ -5,6 +5,7 @@ import { NAV_ITEMS } from '../../../app/navigation';
 import { format, localePath } from '../../../i18n/config';
 import { useI18n } from '../../../i18n/i18n-context';
 import { scrollToTop } from '../../../utils/motion';
+import { VisitsCounter } from '../../../features/visits/VisitsCounter';
 import { BrandLogo } from '../../brand/BrandLogo/BrandLogo';
 import { LanguageSwitcher } from '../../ui/LanguageSwitcher/LanguageSwitcher';
 import { SocialLinks } from '../../ui/SocialLink/SocialLinks';
@@ -15,7 +16,7 @@ import { cx } from '../../../utils/cx';
 
 /**
  * Pie del sitio: identidad · navegación · perfil profesional (solo con datos aprobados) ·
- * preferencias, y barra inferior con año dinámico, autoría y «volver arriba».
+ * preferencias, y barra inferior con año dinámico, autoría, contador de visitas y «volver arriba».
  * Sin enlaces legales hasta que exista contenido aprobado.
  */
 export function Footer() {
@@ -68,6 +69,7 @@ export function Footer() {
           <p className={styles.legal}>
             <span>{format(t.footer.copyright, { year })}</span> <span>{t.footer.credits}</span>
           </p>
+          <VisitsCounter />
           <button type="button" className={styles.top} onClick={scrollToTop}>
             {t.footer.backToTop}
             <ArrowUp aria-hidden="true" />

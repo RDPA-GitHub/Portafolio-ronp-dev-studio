@@ -5,11 +5,12 @@ Base: **`/api/v1/`**, mismo origen que el frontend. JSON UTF-8. El contrato Open
 
 ## Catálogo
 
-Pública (solo lectura salvo el contacto). **Implementado en P002: solo `settings/public`**; el resto es planificación.
+Pública (solo lectura salvo el contacto y el registro anónimo de visitas, único `POST` sin CSRF: no usa sesión ni cookies). **Implementado en P002: solo `settings/public`**; el resto es planificación.
 
 | Método y ruta | Fase |
 |---|---|
 | `GET /api/v1/settings/public` | **P002 ✔** |
+| `POST /api/v1/visits` · `GET /api/v1/visits/summary` | **Contador de visitas ✔** (29 dic; ver `docs/architecture/contador-visitas.md`) |
 | `GET /api/v1/profile` | fase del perfil |
 | `GET /api/v1/projects` · `GET /api/v1/projects/{slug}` | fase de proyectos |
 | `GET /api/v1/skills` | fase de skills |

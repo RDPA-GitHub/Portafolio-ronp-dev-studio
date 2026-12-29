@@ -58,6 +58,15 @@ devstudio:
     slogan: Engineering ideas. Building solutions.
     default-locale: es
     supported-locales: [es, en]
+  # Contador público de visitas (módulo visits): solo cifras agregadas, sin datos personales.
+  visits:
+    file: ${DEVSTUDIO_VISITS_FILE:${user.home}/.local/share/ronp-dev-studio/visits.properties}
+    zone: ${DEVSTUDIO_VISITS_ZONE:America/Santiago}
+    flush-interval: 30s
+    retain-days: 120
+    summary-days: 14
+    max-per-origin: 120
+    origin-window: 10m
 
 logging:
   level:

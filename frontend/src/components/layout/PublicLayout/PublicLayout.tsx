@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from 'react-router';
+import { useVisitTracking } from '../../../features/visits/useVisitTracking';
 import { useI18n } from '../../../i18n/i18n-context';
 import { BackToTop } from '../BackToTop/BackToTop';
 import { Footer } from '../Footer/Footer';
@@ -7,11 +8,12 @@ import styles from './PublicLayout.module.css';
 
 /**
  * Estructura del portafolio público: salto al contenido, encabezado, contenido principal con
- * transición de entrada entre páginas, pie y «volver arriba».
+ * transición de entrada entre páginas, pie y «volver arriba». Registra cada vista de forma anónima.
  */
 export function PublicLayout() {
   const { t } = useI18n();
   const { pathname } = useLocation();
+  useVisitTracking(pathname);
   return (
     <div className={styles.shell}>
       <a className="skip-link" href="#main">

@@ -1,0 +1,152 @@
+[
+  {
+    "check": "el pie muestra el total de visitas",
+    "ok": true,
+    "t0": 35
+  },
+  {
+    "check": "una vista por cambio de ruta y visitante único por día y sección",
+    "ok": true,
+    "posts": [
+      {
+        "section": "home",
+        "newVisitorToday": true,
+        "newSectionVisitorToday": true
+      },
+      {
+        "section": "skills",
+        "newVisitorToday": false,
+        "newSectionVisitorToday": true
+      },
+      {
+        "section": "apps",
+        "newVisitorToday": false,
+        "newSectionVisitorToday": true
+      },
+      {
+        "section": "skills",
+        "newVisitorToday": false,
+        "newSectionVisitorToday": false
+      },
+      {
+        "section": "apps",
+        "newVisitorToday": false,
+        "newSectionVisitorToday": false
+      }
+    ]
+  },
+  {
+    "check": "sin cookies en el registro",
+    "ok": true,
+    "cookies": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "check": "el servidor sumó 4 vistas y ningún visitante nuevo",
+    "ok": true,
+    "views": 4,
+    "visitors": 0
+  },
+  {
+    "check": "la marca local solo guarda día y secciones",
+    "ok": true,
+    "mark": "{\"day\":\"2026-12-29\",\"sections\":[\"home\",\"skills\",\"apps\"]}"
+  },
+  {
+    "check": "el pie refleja el total del servidor",
+    "ok": true,
+    "pie": 39,
+    "servidor": 39
+  },
+  {
+    "check": "el modal se abre con el foco dentro",
+    "ok": true
+  },
+  {
+    "check": "barras por sección ordenadas por visitas",
+    "ok": true,
+    "rows": [
+      "Inicio",
+      "Skills",
+      "Aplicaciones",
+      "Sobre mí",
+      "Proyectos",
+      "Servicios",
+      "Experiencia",
+      "Tech Lab",
+      "Contacto"
+    ]
+  },
+  {
+    "check": "ayuda emergente al pasar sobre la columna de hoy",
+    "ok": true
+  },
+  {
+    "check": "teclado recorre las barras y anuncia el valor",
+    "ok": true,
+    "live": "Skills: 7 visitas, 4 visitantes"
+  },
+  {
+    "check": "vista en tabla con las dos tablas",
+    "ok": true
+  },
+  {
+    "check": "Escape cierra y el foco vuelve al contador",
+    "ok": true
+  },
+  {
+    "check": "clic en el fondo cierra",
+    "ok": true
+  },
+  {
+    "check": "con Global Privacy Control no se envía nada, pero el contador se ve",
+    "ok": true,
+    "sent": 0
+  },
+  {
+    "check": "el servidor descarta navegadores automatizados",
+    "ok": true,
+    "antes": 39,
+    "despues": 39
+  },
+  {
+    "check": "06-modal-claro: el modal no desborda en horizontal",
+    "ok": true,
+    "overflow": 0
+  },
+  {
+    "check": "07-modal-en: el modal no desborda en horizontal",
+    "ok": true,
+    "overflow": 0
+  },
+  {
+    "check": "08-modal-movil: el modal no desborda en horizontal",
+    "ok": true,
+    "overflow": 0
+  },
+  {
+    "check": "movimiento reducido: sin animaciones del contador",
+    "ok": true,
+    "anim": 0
+  },
+  {
+    "check": "09-modal-reducido: el modal no desborda en horizontal",
+    "ok": true,
+    "overflow": 0
+  },
+  {
+    "check": "sin desbordes de 360 a 1920 px",
+    "ok": true,
+    "overflow": []
+  },
+  {
+    "check": "consola sin errores",
+    "ok": true,
+    "errors": []
+  }
+]
