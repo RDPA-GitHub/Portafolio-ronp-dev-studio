@@ -174,3 +174,13 @@
   «Mis documentos»; sin autoguardado ni datos en el navegador. Control de versiones entre pestañas.
 - Tasas de cambio desde fuentes abiertas (open.er-api.com, mindicador.cl) servidas por el backend con caché.
 - Detalle en `docs/architecture/cuentas-y-proyectos.md`; evidencia en `docs/design/evidence/cuentas-y-apps/`.
+
+## Diagramas de varias páginas · 29 dic 2026 (pendiente de aprobación)
+- Proyectos con varias páginas enlazadas: flujos con subprocesos, modelos de base de datos (tablas,
+  columnas PK/FK, cardinalidad) y pantallas móviles o web (12 elementos de interfaz, tamaño ajustable).
+- «Simular»: recorrido de las pantallas con clics, como un prototipo navegable.
+- PDF enlazable (índice, marcadores, enlaces internos a la página destino) y .drawio con una pestaña por
+  página y enlaces entre ellas; JSON `ronp-flow` v2 compatible con los archivos anteriores.
+- Nuevos ejemplos: modelo de una tienda y app móvil de una tienda; «Compra en línea» trae un subproceso.
+- 30 pruebas del diagramador (276 en total) y 16/16 comprobaciones en Chromium real con la API y PostgreSQL de prueba;
+  evidencia en `docs/design/evidence/diagramas-multipagina/`.

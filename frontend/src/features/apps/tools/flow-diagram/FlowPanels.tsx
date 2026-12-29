@@ -1,9 +1,17 @@
 import {
   ArrowLeftRight,
   Copy,
+  CornerDownRight,
+  Database,
   Download,
+  ExternalLink,
   FilePlus2,
+  Layers,
   Link2,
+  Monitor,
+  Plus,
+  Smartphone,
+  Workflow,
   MousePointerClick,
   Pause,
   Play,
@@ -20,22 +28,37 @@ import { useI18n } from '../../../../i18n/i18n-context';
 import type { ProjectSummary } from '../../../workspace/projectsApi';
 import type { ListState } from '../../../workspace/useSavedProject';
 import { diagramBounds, shapeOf, toSvgPath } from './lib/geometry';
+import { DeviceFrame } from './NodeGraphic';
 import { readingOrder, type Route } from './lib/graph';
 import {
   COLOR_HEX,
   EDGE_COLORS,
+  KEY_TYPES,
+  KINDS_BY_TYPE,
+  MAX_FIELDS,
+  MAX_FIELD_TEXT,
   MAX_LABEL,
   MAX_NODES,
-  NODE_KINDS,
+  NODE_SIZE,
   edgeHex,
+  isLinkable,
+  isUiKind,
   kindHex,
   nodeMap,
+  nodeSize,
+  pageType,
+  type Device,
   type Diagram,
   type EdgeColor,
   type FlowEdge,
   type FlowNode,
+  type KeyType,
   type NodeKind,
+  type NodePatch,
+  type PageType,
+  type TableField,
 } from './lib/model';
+import { MAX_PAGES, linkTargets, pageById, pageTree, pagePath, type FlowProject } from './lib/project';
 import { SHAPE_MIME, type Selection } from './FlowCanvas';
 import { TEMPLATE_IDS, type FlowTexts, type TemplateId } from './texts';
 import styles from './FlowDiagramApp.module.css';
@@ -46,10 +69,25 @@ const nodeName = (node: FlowNode | undefined, tx: FlowTexts) =>
 
 /* ── Formas ──────────────────────────────────────────────────────────────────────────────── */
 
+/** Tamaño del ícono: las formas anchas (pantallas, tablas) se reducen para caber en la paleta. */
+function iconSize(kind: NodeKind) {
+  if (kind === 'table') return { w: 180, h: 104 };
+  const { w, h } = NODE_SIZE[kind];
+  if (w <= 200) return { w, h };
+  const f = 180 / w;
+  return { w: 180, h: Math.max(28, Math.min(110, h * f * 1.6)) };
+}
+
 export function ShapeIcon({ kind }: { readonly kind: NodeKind }) {
-  const shape = shapeOf(kind);
+  const shape = shapeOf(kind, iconSize(kind), kind === 'ui-list' ? 'a|b|c' : '');
   return (
-    <svg viewBox="-100 -60 200 120" className={styles.shapeIcon} aria-hidden="true" focusable="false">
+    <svg
+      viewBox="-100 -60 200 120"
+      className={styles.shapeIcon}
+      data-fill={shape.fill}
+      aria-hidden="true"
+      focusable="false"
+    >
       <path d={toSvgPath(shape.outline)} />
       {shape.detail && <path d={toSvgPath(shape.detail)} fill="none" />}
     </svg>
@@ -58,10 +96,12 @@ export function ShapeIcon({ kind }: { readonly kind: NodeKind }) {
 
 export function Palette({
   tx,
+  kinds,
   disabled,
   onAdd,
 }: {
   readonly tx: FlowTexts;
+  readonly kinds: readonly NodeKind[];
   readonly disabled: boolean;
   readonly onAdd: (kind: NodeKind) => void;
 }) {
@@ -69,7 +109,7 @@ export function Palette({
     <div className={styles.palette}>
       <p className={styles.panelHint}>{tx.shapesHint}</p>
       <ul className={styles.shapeList}>
-        {NODE_KINDS.map((kind) => (
+        {kinds.map((kind) => (
           <li key={kind}>
             <button
               type="button"
@@ -114,6 +154,7 @@ export function Thumbnail({ diagram }: { readonly diagram: Diagram }) {
       aria-hidden="true"
       focusable="false"
     >
+      {pageType(diagram) === 'mockup' && <DeviceFrame device={diagram.device ?? 'mobile'} />}
       {diagram.edges.map((edge) => {
         const a = nodes.get(edge.from);
         const b = nodes.get(edge.to);
@@ -132,7 +173,7 @@ export function Thumbnail({ diagram }: { readonly diagram: Diagram }) {
       {diagram.nodes.map((node) => (
         <path
           key={node.id}
-          d={toSvgPath(shapeOf(node.kind).outline, node.x, node.y)}
+          d={toSvgPath(shapeOf(node.kind, nodeSize(node), node.label).outline, node.x, node.y)}
           className={styles.thumbNode}
           style={cssColor(kindHex(node.kind))}
         />
@@ -355,13 +396,13 @@ function IconButton({
 interface InspectorProps {
   readonly tx: FlowTexts;
   readonly diagram: Diagram;
+  readonly project: FlowProject;
   readonly selection: Selection;
   readonly onSelect: (selection: Selection) => void;
-  readonly onUpdateNode: (
-    id: string,
-    patch: Partial<Pick<FlowNode, 'kind' | 'label'>>,
-    phase: EditPhase,
-  ) => void;
+  readonly onUpdateNode: (id: string, patch: NodePatch, phase: EditPhase) => void;
+  readonly onGoTo: (pageId: string) => void;
+  readonly onSubprocess: (nodeId: string) => void;
+  readonly onNewScreen: (nodeId: string) => void;
   readonly onUpdateEdge: (
     id: string,
     patch: Partial<Pick<FlowEdge, 'label' | 'color'>>,
@@ -404,14 +445,21 @@ export function Inspector(props: InspectorProps) {
 function NodeInspector({
   tx,
   diagram,
+  project,
   node,
   onSelect,
   onUpdateNode,
   onConnect,
   onDuplicate,
   onDelete,
+  onGoTo,
+  onSubprocess,
+  onNewScreen,
 }: InspectorProps & { readonly node: FlowNode }) {
-  const ids = { label: useId(), connect: useId() };
+  const ids = { label: useId(), connect: useId(), link: useId(), w: useId(), h: useId() };
+  const type = pageType(diagram);
+  const linked = node.link ? pageById(project, node.link) : undefined;
+  const size = nodeSize(node);
   const [target, setTarget] = useState('');
   const nodes = nodeMap(diagram);
   const outgoing = diagram.edges.filter((e) => e.from === node.id);
@@ -427,7 +475,7 @@ function NodeInspector({
         <label htmlFor={ids.label}>{tx.labelField}</label>
         <textarea
           id={ids.label}
-          rows={2}
+          rows={node.kind === 'note' || node.kind === 'ui-card' ? 3 : 2}
           value={node.label}
           maxLength={MAX_LABEL}
           onFocus={() => {
@@ -440,11 +488,115 @@ function NodeInspector({
             onUpdateNode(node.id, {}, 'end');
           }}
         />
+        {(node.kind === 'ui-list' || node.kind === 'ui-nav') && (
+          <p className={styles.panelHint}>{tx.itemsHint}</p>
+        )}
       </div>
+      {node.kind === 'table' && <FieldsEditor tx={tx} node={node} onUpdateNode={onUpdateNode} />}
+      {isUiKind(node.kind) && (
+        <fieldset className={styles.field}>
+          <legend>{tx.sizeTitle}</legend>
+          <div className={styles.sizeRow}>
+            {(['w', 'h'] as const).map((dim) => (
+              <span key={dim} className={styles.sizeField}>
+                <label htmlFor={ids[dim]}>{dim === 'w' ? tx.width : tx.height}</label>
+                <input
+                  id={ids[dim]}
+                  type="number"
+                  min={24}
+                  max={dim === 'w' ? 1600 : 1200}
+                  step={8}
+                  value={Math.round(size[dim])}
+                  onFocus={() => {
+                    onUpdateNode(node.id, {}, 'start');
+                  }}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (!Number.isFinite(value) || value <= 0) return;
+                    // El borde izquierdo y el superior quedan fijos al cambiar el tamaño.
+                    const delta = (value - size[dim]) / 2;
+                    onUpdateNode(
+                      node.id,
+                      dim === 'w' ? { w: value, x: node.x + delta } : { h: value, y: node.y + delta },
+                      'live',
+                    );
+                  }}
+                  onBlur={() => {
+                    onUpdateNode(node.id, {}, 'end');
+                  }}
+                />
+              </span>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {isLinkable(node.kind) && (
+        <div className={styles.field}>
+          <label htmlFor={ids.link}>{tx.link.field}</label>
+          <select
+            id={ids.link}
+            value={linked ? linked.id : ''}
+            onChange={(event) => {
+              onUpdateNode(node.id, { link: event.target.value || null }, 'once');
+            }}
+          >
+            <option value="">{tx.link.none}</option>
+            {linkTargets(project, diagram).map((page) => (
+              <option key={page.id} value={page.id}>
+                {page.name || tx.untitled}
+              </option>
+            ))}
+          </select>
+          <p className={styles.panelHint}>{tx.link.hint}</p>
+          <div className={styles.inspectorActions}>
+            {linked && (
+              <Button
+                size="sm"
+                variant="outline"
+                iconStart={<ExternalLink aria-hidden="true" />}
+                onClick={() => {
+                  onGoTo(linked.id);
+                }}
+              >
+                {tx.link.go}
+              </Button>
+            )}
+            {!linked && type === 'mockup' && (
+              <Button
+                size="sm"
+                variant="ghost"
+                iconStart={<Plus aria-hidden="true" />}
+                disabled={project.pages.length >= MAX_PAGES}
+                onClick={() => {
+                  onNewScreen(node.id);
+                }}
+              >
+                {tx.link.newScreen}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+      {type === 'flow' && !linked && (
+        <div className={styles.field}>
+          <Button
+            size="sm"
+            variant="outline"
+            iconStart={<CornerDownRight aria-hidden="true" />}
+            disabled={project.pages.length >= MAX_PAGES}
+            onClick={() => {
+              onSubprocess(node.id);
+            }}
+          >
+            {tx.subprocess.create}
+          </Button>
+          <p className={styles.panelHint}>{tx.subprocess.hint}</p>
+        </div>
+      )}
       <fieldset className={styles.field}>
         <legend>{tx.kindField}</legend>
         <div className={styles.kindGrid}>
-          {NODE_KINDS.map((kind) => (
+          {KINDS_BY_TYPE[type].map((kind) => (
             <button
               key={kind}
               type="button"
@@ -462,58 +614,60 @@ function NodeInspector({
           ))}
         </div>
       </fieldset>
-      <div className={styles.field}>
-        <span className={styles.fieldLabel}>{tx.connections}</span>
-        {outgoing.length + incoming.length === 0 ? (
-          <p className={styles.panelHint}>{tx.noConnections}</p>
-        ) : (
-          <ul className={styles.connList}>
-            {outgoing.map((edge) => (
-              <li key={edge.id}>
-                <button
-                  type="button"
-                  className={styles.connButton}
-                  style={cssColor(edgeHex(edge, nodes))}
-                  aria-label={format(tx.selectEdge, {
-                    from: nodeName(node, tx),
-                    to: nodeName(nodes.get(edge.to), tx),
-                  })}
-                  onClick={() => {
-                    onSelect({ type: 'edge', id: edge.id });
-                  }}
-                >
-                  <span className={styles.swatch} aria-hidden="true" />
-                  <span className={styles.connDir}>{tx.goesTo}</span>
-                  <span className={styles.connName}>{nodeName(nodes.get(edge.to), tx)}</span>
-                  {edge.label && <span className={styles.connTag}>{edge.label}</span>}
-                </button>
-              </li>
-            ))}
-            {incoming.map((edge) => (
-              <li key={edge.id}>
-                <button
-                  type="button"
-                  className={styles.connButton}
-                  style={cssColor(edgeHex(edge, nodes))}
-                  aria-label={format(tx.selectEdge, {
-                    from: nodeName(nodes.get(edge.from), tx),
-                    to: nodeName(node, tx),
-                  })}
-                  onClick={() => {
-                    onSelect({ type: 'edge', id: edge.id });
-                  }}
-                >
-                  <span className={styles.swatch} aria-hidden="true" />
-                  <span className={styles.connDir}>{tx.comesFrom}</span>
-                  <span className={styles.connName}>{nodeName(nodes.get(edge.from), tx)}</span>
-                  {edge.label && <span className={styles.connTag}>{edge.label}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      {candidates.length > 0 && (
+      {type !== 'mockup' && (
+        <div className={styles.field}>
+          <span className={styles.fieldLabel}>{tx.connections}</span>
+          {outgoing.length + incoming.length === 0 ? (
+            <p className={styles.panelHint}>{tx.noConnections}</p>
+          ) : (
+            <ul className={styles.connList}>
+              {outgoing.map((edge) => (
+                <li key={edge.id}>
+                  <button
+                    type="button"
+                    className={styles.connButton}
+                    style={cssColor(edgeHex(edge, nodes))}
+                    aria-label={format(tx.selectEdge, {
+                      from: nodeName(node, tx),
+                      to: nodeName(nodes.get(edge.to), tx),
+                    })}
+                    onClick={() => {
+                      onSelect({ type: 'edge', id: edge.id });
+                    }}
+                  >
+                    <span className={styles.swatch} aria-hidden="true" />
+                    <span className={styles.connDir}>{tx.goesTo}</span>
+                    <span className={styles.connName}>{nodeName(nodes.get(edge.to), tx)}</span>
+                    {edge.label && <span className={styles.connTag}>{edge.label}</span>}
+                  </button>
+                </li>
+              ))}
+              {incoming.map((edge) => (
+                <li key={edge.id}>
+                  <button
+                    type="button"
+                    className={styles.connButton}
+                    style={cssColor(edgeHex(edge, nodes))}
+                    aria-label={format(tx.selectEdge, {
+                      from: nodeName(nodes.get(edge.from), tx),
+                      to: nodeName(node, tx),
+                    })}
+                    onClick={() => {
+                      onSelect({ type: 'edge', id: edge.id });
+                    }}
+                  >
+                    <span className={styles.swatch} aria-hidden="true" />
+                    <span className={styles.connDir}>{tx.comesFrom}</span>
+                    <span className={styles.connName}>{nodeName(nodes.get(edge.from), tx)}</span>
+                    {edge.label && <span className={styles.connTag}>{edge.label}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {candidates.length > 0 && type !== 'mockup' && (
         <div className={styles.field}>
           <label htmlFor={ids.connect}>{tx.connectTo}</label>
           <div className={styles.connectRow}>
@@ -634,7 +788,7 @@ function EdgeInspector({
           }}
         />
         <div className={styles.quickRow}>
-          {tx.quickLabels.map((label) => (
+          {(pageType(diagram) === 'database' ? tx.dbQuickLabels : tx.quickLabels).map((label) => (
             <button
               key={label}
               type="button"
@@ -721,9 +875,13 @@ export function ExplorePanel({
   onRoute,
   onPick,
   onPlay,
+  linkName,
+  onGoTo,
 }: {
   readonly tx: FlowTexts;
   readonly diagram: Diagram;
+  readonly linkName: (pageId: string) => string;
+  readonly onGoTo: (pageId: string) => void;
   readonly focus: string | null;
   readonly reachMode: ReachMode;
   readonly reachCount: { readonly up: number; readonly down: number };
@@ -771,6 +929,18 @@ export function ExplorePanel({
               ))}
             </div>
             <p className={styles.panelHint}>{format(tx.reachSummary, reachCount)}</p>
+            {focused.link && linkName(focused.link) && (
+              <Button
+                size="sm"
+                variant="outline"
+                iconStart={<ExternalLink aria-hidden="true" />}
+                onClick={() => {
+                  if (focused.link) onGoTo(focused.link);
+                }}
+              >
+                {format(tx.linksTo, { name: linkName(focused.link) })}
+              </Button>
+            )}
             <Button
               size="sm"
               variant="ghost"
@@ -912,7 +1082,15 @@ export function ExplorePanel({
 
 /* ── Descripción en texto (accesible) ────────────────────────────────────────────────────── */
 
-export function TextOutline({ tx, diagram }: { readonly tx: FlowTexts; readonly diagram: Diagram }) {
+export function TextOutline({
+  tx,
+  diagram,
+  linkName,
+}: {
+  readonly tx: FlowTexts;
+  readonly diagram: Diagram;
+  readonly linkName: (pageId: string) => string;
+}) {
   const nodes = nodeMap(diagram);
   const order = readingOrder(diagram);
   return (
@@ -931,12 +1109,276 @@ export function TextOutline({ tx, diagram }: { readonly tx: FlowTexts; readonly 
             return (
               <li key={id}>
                 <strong>{tx.kinds[node.kind]}:</strong> {node.label || '—'}.{' '}
-                {targets.length ? format(tx.outlineGoes, { targets: targets.join(', ') }) : tx.outlineEnd}
+                {node.fields?.length
+                  ? `${tx.fields.title}: ${node.fields
+                      .map(
+                        (f) =>
+                          `${f.name}${f.type ? ` ${f.type}` : ''}${f.key ? ` (${f.key.toUpperCase()})` : ''}`,
+                      )
+                      .join(', ')}. `
+                  : ''}
+                {node.link && linkName(node.link)
+                  ? `${format(tx.linksTo, { name: linkName(node.link) })} `
+                  : ''}
+                {targets.length
+                  ? format(tx.outlineGoes, { targets: targets.join(', ') })
+                  : pageType(diagram) === 'flow'
+                    ? tx.outlineEnd
+                    : ''}
               </li>
             );
           })}
         </ol>
       )}
     </details>
+  );
+}
+
+/* ── Columnas de una tabla ───────────────────────────────────────────────────────────────── */
+
+function FieldsEditor({
+  tx,
+  node,
+  onUpdateNode,
+}: {
+  readonly tx: FlowTexts;
+  readonly node: FlowNode;
+  readonly onUpdateNode: (id: string, patch: NodePatch, phase: EditPhase) => void;
+}) {
+  const base = useId();
+  const fields = node.fields ?? [];
+  const change = (index: number, patch: Partial<TableField>, phase: EditPhase) => {
+    onUpdateNode(node.id, { fields: fields.map((f, i) => (i === index ? { ...f, ...patch } : f)) }, phase);
+  };
+  return (
+    <fieldset className={styles.field}>
+      <legend>{tx.fields.title}</legend>
+      <ol className={styles.fieldList}>
+        {fields.map((field, i) => {
+          const row = format(tx.fields.row, { n: i + 1 });
+          return (
+            <li key={i} className={styles.fieldRow}>
+              <input
+                aria-label={`${row}: ${tx.fields.name}`}
+                placeholder={tx.fields.name}
+                value={field.name}
+                maxLength={MAX_FIELD_TEXT}
+                onFocus={() => {
+                  onUpdateNode(node.id, {}, 'start');
+                }}
+                onChange={(event) => {
+                  change(i, { name: event.target.value }, 'live');
+                }}
+                onBlur={() => {
+                  onUpdateNode(node.id, {}, 'end');
+                }}
+              />
+              <input
+                aria-label={`${row}: ${tx.fields.type}`}
+                placeholder={tx.fields.type}
+                value={field.type}
+                maxLength={MAX_FIELD_TEXT}
+                list={`${base}-types`}
+                onFocus={() => {
+                  onUpdateNode(node.id, {}, 'start');
+                }}
+                onChange={(event) => {
+                  change(i, { type: event.target.value }, 'live');
+                }}
+                onBlur={() => {
+                  onUpdateNode(node.id, {}, 'end');
+                }}
+              />
+              <select
+                aria-label={`${row}: ${tx.fields.key}`}
+                value={field.key}
+                onChange={(event) => {
+                  change(i, { key: event.target.value as KeyType }, 'once');
+                }}
+              >
+                {KEY_TYPES.map((key) => (
+                  <option key={key} value={key}>
+                    {tx.fields.keys[key]}
+                  </option>
+                ))}
+              </select>
+              <IconButton
+                label={format(tx.fields.remove, { name: field.name || row })}
+                danger
+                onClick={() => {
+                  onUpdateNode(node.id, { fields: fields.filter((_, j) => j !== i) }, 'once');
+                }}
+              >
+                <Trash2 aria-hidden="true" />
+              </IconButton>
+            </li>
+          );
+        })}
+      </ol>
+      <datalist id={`${base}-types`}>
+        {[
+          'int',
+          'bigint',
+          'varchar(255)',
+          'text',
+          'boolean',
+          'date',
+          'timestamp',
+          'numeric(12,2)',
+          'uuid',
+          'json',
+        ].map((t) => (
+          <option key={t} value={t} />
+        ))}
+      </datalist>
+      <Button
+        size="sm"
+        variant="ghost"
+        iconStart={<Plus aria-hidden="true" />}
+        disabled={fields.length >= MAX_FIELDS}
+        onClick={() => {
+          onUpdateNode(node.id, { fields: [...fields, { name: '', type: 'varchar(255)', key: '' }] }, 'once');
+        }}
+      >
+        {tx.fields.add}
+      </Button>
+      {fields.length >= MAX_FIELDS && (
+        <p className={styles.panelHint}>{format(tx.fields.limit, { max: MAX_FIELDS })}</p>
+      )}
+    </fieldset>
+  );
+}
+
+/* ── Páginas del proyecto ────────────────────────────────────────────────────────────────── */
+
+export type NewPageKind = PageType | Device;
+
+const PAGE_ICON = {
+  flow: Workflow,
+  database: Database,
+  mobile: Smartphone,
+  web: Monitor,
+} as const;
+
+const pageIconKey = (page: Diagram): keyof typeof PAGE_ICON =>
+  pageType(page) === 'mockup'
+    ? (page.device ?? 'mobile')
+    : pageType(page) === 'database'
+      ? 'database'
+      : 'flow';
+
+export function PageIcon({ page }: { readonly page: Diagram }) {
+  const Icon = PAGE_ICON[pageIconKey(page)];
+  return <Icon aria-hidden="true" className={styles.pageIcon} />;
+}
+
+export function PagesPanel({
+  tx,
+  project,
+  currentId,
+  onOpen,
+  onAdd,
+  onRemove,
+}: {
+  readonly tx: FlowTexts;
+  readonly project: FlowProject;
+  readonly currentId: string;
+  readonly onOpen: (id: string) => void;
+  readonly onAdd: (kind: 'flow' | 'database' | 'mobile' | 'web') => void;
+  readonly onRemove: (id: string) => void;
+}) {
+  const full = project.pages.length >= MAX_PAGES;
+  const mainId = project.pages[0]?.id;
+  const incoming = (id: string) =>
+    project.pages.reduce((sum, p) => sum + p.nodes.filter((n) => n.link === id).length, 0);
+  return (
+    <div className={styles.pages}>
+      <div className={styles.historyHead}>
+        <h2 className={styles.panelTitle}>
+          <Layers aria-hidden="true" className={styles.titleIcon} />
+          {tx.pages.title}
+        </h2>
+        <p className={styles.panelHint}>{tx.pages.hint}</p>
+      </div>
+      <ul className={styles.pageList} aria-label={tx.pages.title}>
+        {pageTree(project).map((page) => {
+          const depth = Math.min(4, pagePath(project, page.id).length - 1);
+          const current = page.id === currentId;
+          const name = page.name || tx.untitled;
+          const links = incoming(page.id);
+          const kind =
+            pageType(page) === 'mockup'
+              ? tx.pages.devices[page.device ?? 'mobile']
+              : tx.pages.types[pageType(page)];
+          return (
+            <li
+              key={page.id}
+              className={styles.pageItem}
+              data-current={current || undefined}
+              style={{ '--depth': depth } as CSSProperties}
+            >
+              <button
+                type="button"
+                className={styles.pageOpen}
+                aria-label={format(tx.pages.open, { name })}
+                aria-current={current ? 'page' : undefined}
+                onClick={() => {
+                  onOpen(page.id);
+                }}
+              >
+                {depth > 0 && <CornerDownRight aria-hidden="true" className={styles.pageBranch} />}
+                <PageIcon page={page} />
+                <span className={styles.historyText}>
+                  <span className={styles.historyName}>{name}</span>
+                  <span className={styles.historyMeta}>
+                    {kind}
+                    {page.id === mainId ? ` · ${tx.pages.main}` : ''}
+                    {links === 1
+                      ? ` · ${tx.pages.linksInOne}`
+                      : links
+                        ? ` · ${format(tx.pages.linksIn, { count: links })}`
+                        : ''}
+                  </span>
+                </span>
+              </button>
+              {page.id !== mainId && (
+                <div className={styles.historyActions}>
+                  <IconButton
+                    label={format(tx.pages.remove, { name })}
+                    danger
+                    onClick={() => {
+                      onRemove(page.id);
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </IconButton>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <div className={styles.addPages} role="group" aria-label={tx.pages.add}>
+        <span className={styles.templateLabel}>{tx.pages.add}:</span>
+        {(['flow', 'database', 'mobile', 'web'] as const).map((kind) => {
+          const Icon = PAGE_ICON[kind];
+          return (
+            <button
+              key={kind}
+              type="button"
+              className={styles.addPage}
+              disabled={full}
+              onClick={() => {
+                onAdd(kind);
+              }}
+            >
+              <Icon aria-hidden="true" />
+              {kind === 'mobile' || kind === 'web' ? tx.pages.devices[kind] : tx.pages.types[kind]}
+            </button>
+          );
+        })}
+      </div>
+      {full && <p className={styles.panelHint}>{format(tx.pages.limit, { max: MAX_PAGES })}</p>}
+    </div>
   );
 }

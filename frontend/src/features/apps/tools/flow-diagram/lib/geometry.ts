@@ -1,4 +1,14 @@
-import { NODE_SIZE, type Diagram, type FlowNode, type NodeKind } from './model';
+import {
+  DEVICE_FRAME,
+  NODE_SIZE,
+  TABLE_HEADER,
+  TABLE_ROW,
+  nodeSize,
+  pageType,
+  type Diagram,
+  type FlowNode,
+  type NodeKind,
+} from './model';
 
 /*
  * Geometría compartida por la pantalla (SVG), el PDF y el SVG exportado: formas como listas de
@@ -99,10 +109,214 @@ export function wrapText(text: string, maxWidth: number, size: number, maxLines:
   return kept;
 }
 
-/** Ancho útil para el texto dentro de cada forma (el rombo deja menos espacio). */
-export const labelWidth = (kind: NodeKind) => NODE_SIZE[kind].w * (kind === 'decision' ? 0.62 : 1) - 28;
-export const labelLines = (node: Pick<FlowNode, 'kind' | 'label'>) =>
-  wrapText(node.label, labelWidth(node.kind), LABEL_SIZE, node.kind === 'decision' ? 3 : 2);
+type Sized = Pick<FlowNode, 'kind' | 'label' | 'fields' | 'w' | 'h'>;
+
+/** Ancho útil para el texto dentro de cada forma (el rombo y el subproceso dejan menos espacio). */
+export const labelWidth = (node: Pick<FlowNode, 'kind' | 'fields' | 'w' | 'h'>) =>
+  nodeSize(node).w * (node.kind === 'decision' ? 0.62 : 1) - (node.kind === 'subprocess' ? 52 : 28);
+export const labelLines = (node: Sized) =>
+  wrapText(
+    node.label,
+    labelWidth(node),
+    LABEL_SIZE,
+    node.kind === 'decision' ? 3 : node.kind === 'note' ? 4 : 2,
+  );
+
+/** Texto ya ubicado (relativo al centro de la forma), igual en pantalla, PDF y SVG. */
+export interface TextLine {
+  readonly x: number;
+  readonly y: number;
+  readonly text: string;
+  readonly size: number;
+  readonly bold?: boolean;
+  readonly anchor: 'start' | 'middle' | 'end';
+  /** ink: texto normal; muted: secundario; onAccent: sobre relleno de color. */
+  readonly role: 'ink' | 'muted' | 'onAccent';
+}
+
+/** Elementos de una lista o de una barra de navegación: «Inicio | Buscar | Perfil». */
+export const itemsOf = (label: string, max: number) =>
+  label
+    .split('|')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, max);
+
+const fitLine = (text: string, width: number, size: number) => wrapText(text, width, size, 1)[0] ?? '';
+
+export function nodeTexts(node: Sized): TextLine[] {
+  const { w, h } = nodeSize(node);
+  const x0 = -w / 2;
+  const y0 = -h / 2;
+  const x1 = w / 2;
+  const lead = LABEL_SIZE * LINE_HEIGHT;
+  const centered = (lines: readonly string[], dy = 0, role: TextLine['role'] = 'ink', size = LABEL_SIZE) => {
+    const step = size * LINE_HEIGHT;
+    const top = dy - ((lines.length - 1) * step) / 2;
+    return lines.map((text, i) => ({ x: 0, y: top + i * step, text, size, anchor: 'middle' as const, role }));
+  };
+  switch (node.kind) {
+    case 'table': {
+      const out: TextLine[] = [
+        {
+          x: 0,
+          y: y0 + TABLE_HEADER / 2,
+          text: fitLine(node.label || '—', w - 24, LABEL_SIZE),
+          size: LABEL_SIZE,
+          bold: true,
+          anchor: 'middle',
+          role: 'ink',
+        },
+      ];
+      (node.fields ?? []).forEach((field, i) => {
+        const y = y0 + TABLE_HEADER + TABLE_ROW * i + TABLE_ROW / 2 + 4;
+        if (field.key)
+          out.push({
+            x: x0 + 10,
+            y,
+            text: field.key.toUpperCase(),
+            size: 9,
+            bold: true,
+            anchor: 'start',
+            role: 'muted',
+          });
+        const typeWidth = field.type ? textWidth(field.type, 11) + 8 : 0;
+        out.push({
+          x: x0 + 36,
+          y,
+          text: fitLine(field.name || '—', w - 48 - typeWidth, 12),
+          size: 12,
+          anchor: 'start',
+          role: 'ink',
+        });
+        if (field.type)
+          out.push({
+            x: x1 - 10,
+            y,
+            text: fitLine(field.type, w / 2, 11),
+            size: 11,
+            anchor: 'end',
+            role: 'muted',
+          });
+      });
+      return out;
+    }
+    case 'ui-header':
+      return [
+        {
+          x: x0 + 16,
+          y: 0,
+          text: fitLine(node.label, w - 32, 15),
+          size: 15,
+          bold: true,
+          anchor: 'start',
+          role: 'ink',
+        },
+      ];
+    case 'ui-text': {
+      const max = Math.max(1, Math.floor((h - 8) / lead));
+      const lines = wrapText(node.label, w - 16, LABEL_SIZE, max);
+      const top = -((lines.length - 1) * lead) / 2;
+      return lines.map((text, i) => ({
+        x: x0 + 8,
+        y: top + i * lead,
+        text,
+        size: LABEL_SIZE,
+        anchor: 'start',
+        role: 'ink',
+      }));
+    }
+    case 'ui-button':
+      return [
+        {
+          x: 0,
+          y: 0,
+          text: fitLine(node.label, w - 24, 14),
+          size: 14,
+          bold: true,
+          anchor: 'middle',
+          role: 'onAccent',
+        },
+      ];
+    case 'ui-input':
+      return [
+        {
+          x: x0 + 14,
+          y: 0,
+          text: fitLine(node.label, w - 28, LABEL_SIZE),
+          size: LABEL_SIZE,
+          anchor: 'start',
+          role: 'muted',
+        },
+      ];
+    case 'ui-image':
+      return [
+        {
+          x: 0,
+          y: h / 2 - 16,
+          text: fitLine(node.label, w - 24, 12),
+          size: 12,
+          anchor: 'middle',
+          role: 'muted',
+        },
+      ];
+    case 'ui-card': {
+      const lines = wrapText(node.label, w - 32, 14, Math.max(1, Math.floor((h - 24) / 20)));
+      return lines.map((text, i) => ({
+        x: x0 + 16,
+        y: y0 + 26 + i * 20,
+        text,
+        size: 14,
+        bold: i === 0,
+        anchor: 'start',
+        role: i === 0 ? 'ink' : 'muted',
+      }));
+    }
+    case 'ui-list': {
+      const items = itemsOf(node.label, 8);
+      const rowH = h / Math.max(1, items.length);
+      return items.flatMap((item, i) => {
+        const y = y0 + rowH * (i + 0.5);
+        return [
+          {
+            x: x0 + 16,
+            y,
+            text: fitLine(item, w - 48, LABEL_SIZE),
+            size: LABEL_SIZE,
+            anchor: 'start' as const,
+            role: 'ink' as const,
+          },
+          { x: x1 - 16, y, text: '>', size: LABEL_SIZE, anchor: 'end' as const, role: 'muted' as const },
+        ];
+      });
+    }
+    case 'ui-nav': {
+      const items = itemsOf(node.label, 6);
+      const n = Math.max(1, items.length);
+      if (w >= h)
+        return items.map((item, i) => ({
+          x: x0 + (w * (i + 0.5)) / n,
+          y: 0,
+          text: fitLine(item, w / n - 8, 12),
+          size: 12,
+          bold: i === 0,
+          anchor: 'middle',
+          role: i === 0 ? 'ink' : 'muted',
+        }));
+      return items.map((item, i) => ({
+        x: x0 + 16,
+        y: y0 + 28 + i * 36,
+        text: fitLine(item, w - 32, 13),
+        size: 13,
+        bold: i === 0,
+        anchor: 'start',
+        role: i === 0 ? 'ink' : 'muted',
+      }));
+    }
+    default:
+      return centered(labelLines(node), node.kind === 'data' ? 5 : 0);
+  }
+}
 
 /* ── Formas ──────────────────────────────────────────────────────────────────────────────── */
 
@@ -140,15 +354,29 @@ function halfEllipse(cx: number, cy: number, rx: number, ry: number): Cmd[] {
 export const IO_SKEW = 20;
 const CYL_RY = 10;
 
+/** Relleno: tint (suave del color), solid (color pleno), paper (blanco), ghost (sin relleno, guía). */
+export type Fill = 'tint' | 'solid' | 'paper' | 'ghost';
+
 export interface Shape {
   /** Contorno relleno de la forma (centrada en 0,0). */
   readonly outline: readonly Cmd[];
-  /** Trazo de detalle sin relleno (borde superior del cilindro). */
+  /** Trazo de detalle sin relleno (borde superior del cilindro, separadores). */
   readonly detail?: readonly Cmd[];
+  readonly fill?: Fill;
 }
 
-export function shapeOf(kind: NodeKind): Shape {
-  const { w, h } = NODE_SIZE[kind];
+const line = (x1: number, y1: number, x2: number, y2: number): Cmd[] => [
+  ['M', x1, y1],
+  ['L', x2, y2],
+];
+
+/** Forma de una figura: por su tipo, con el tamaño real (tablas y pantallas varían). */
+export function shapeOf(
+  kind: NodeKind,
+  size: { readonly w: number; readonly h: number } = NODE_SIZE[kind],
+  label = '',
+): Shape {
+  const { w, h } = size;
   const x0 = -w / 2;
   const x1 = w / 2;
   const y0 = -h / 2;
@@ -189,7 +417,89 @@ export function shapeOf(kind: NodeKind): Shape {
         ],
       };
     }
+    case 'subprocess':
+      return {
+        outline: roundedRect(w, h, 8),
+        detail: [...line(x0 + 13, y0, x0 + 13, y1), ...line(x1 - 13, y0, x1 - 13, y1)],
+      };
+    case 'table':
+      return { outline: roundedRect(w, h, 8), detail: line(x0, y0 + TABLE_HEADER, x1, y0 + TABLE_HEADER) };
+    case 'note': {
+      const fold = 18;
+      return {
+        outline: [
+          ['M', x0, y0],
+          ['L', x1 - fold, y0],
+          ['L', x1, y0 + fold],
+          ['L', x1, y1],
+          ['L', x0, y1],
+          ['Z'],
+        ],
+        detail: [
+          ['M', x1 - fold, y0],
+          ['L', x1 - fold, y0 + fold],
+          ['L', x1, y0 + fold],
+        ],
+      };
+    }
+    case 'ui-header':
+      return { outline: roundedRect(w, h, 6) };
+    case 'ui-text':
+      return { outline: roundedRect(w, h, 4), fill: 'ghost' };
+    case 'ui-button':
+      return { outline: roundedRect(w, h, Math.min(12, h / 2)), fill: 'solid' };
+    case 'ui-input':
+      return { outline: roundedRect(w, h, 8), fill: 'paper' };
+    case 'ui-image':
+      return {
+        outline: roundedRect(w, h, 8),
+        detail: [...line(x0 + 8, y0 + 8, x1 - 8, y1 - 8), ...line(x1 - 8, y0 + 8, x0 + 8, y1 - 8)],
+      };
+    case 'ui-card':
+      return { outline: roundedRect(w, h, 12), fill: 'paper' };
+    case 'ui-list': {
+      const rows = Math.max(1, itemsOf(label, 8).length);
+      const detail: Cmd[] = [];
+      for (let i = 1; i < rows; i++)
+        detail.push(...line(x0 + 12, y0 + (h * i) / rows, x1 - 12, y0 + (h * i) / rows));
+      return { outline: roundedRect(w, h, 8), fill: 'paper', ...(detail.length ? { detail } : {}) };
+    }
+    case 'ui-nav':
+      return { outline: roundedRect(w, h, 6) };
   }
+}
+
+/** Distintivo de «tiene enlace» (círculo con flecha), en la esquina superior derecha. */
+export function linkBadge(node: Pick<FlowNode, 'kind' | 'fields' | 'w' | 'h'>): {
+  readonly cx: number;
+  readonly cy: number;
+  readonly circle: readonly Cmd[];
+  readonly arrow: readonly Cmd[];
+} {
+  const { w, h } = nodeSize(node);
+  const cx = w / 2 - 2;
+  const cy = -h / 2 + 2;
+  const r = 9;
+  const k = r * K;
+  return {
+    cx,
+    cy,
+    circle: [
+      ['M', cx - r, cy],
+      ['C', cx - r, cy - k, cx - k, cy - r, cx, cy - r],
+      ['C', cx + k, cy - r, cx + r, cy - k, cx + r, cy],
+      ['C', cx + r, cy + k, cx + k, cy + r, cx, cy + r],
+      ['C', cx - k, cy + r, cx - r, cy + k, cx - r, cy],
+      ['Z'],
+    ],
+    arrow: [
+      ['M', cx - 3.5, cy + 3.5],
+      ['L', cx + 3.5, cy - 3.5],
+      ['M', cx - 1, cy - 3.5],
+      ['L', cx + 3.5, cy - 3.5],
+      ['L', cx + 3.5, cy + 1],
+    ],
+  };
 }
 
 /** Contorno del cilindro: arco superior trasero, lado derecho, arco inferior frontal, lado izquierdo. */
@@ -228,7 +538,7 @@ export function hitNode(nodes: readonly FlowNode[], point: Point, margin = 6): F
   for (let i = nodes.length - 1; i >= 0; i--) {
     const node = nodes[i];
     if (!node) continue;
-    const { w, h } = NODE_SIZE[node.kind];
+    const { w, h } = nodeSize(node);
     if (Math.abs(point.x - node.x) <= w / 2 + margin && Math.abs(point.y - node.y) <= h / 2 + margin)
       return node;
   }
@@ -246,8 +556,8 @@ const NORMAL: Readonly<Record<Side, Point>> = {
   left: { x: -1, y: 0 },
 };
 
-export function anchor(node: Pick<FlowNode, 'kind' | 'x' | 'y'>, side: Side): Point {
-  const { w, h } = NODE_SIZE[node.kind];
+export function anchor(node: Pick<FlowNode, 'kind' | 'x' | 'y' | 'fields' | 'w' | 'h'>, side: Side): Point {
+  const { w, h } = nodeSize(node);
   // En el paralelogramo los lados izquierdo y derecho están inclinados: se usa su punto medio.
   const inset = node.kind === 'io' ? IO_SKEW / 2 : 0;
   switch (side) {
@@ -281,8 +591,8 @@ export const ARROW = 10;
 export function edgeSides(from: FlowNode, to: FlowNode): readonly [Side, Side] {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
-  const fromSize = NODE_SIZE[from.kind];
-  const toSize = NODE_SIZE[to.kind];
+  const fromSize = nodeSize(from);
+  const toSize = nodeSize(to);
   const verticalGap = Math.abs(dy) - (fromSize.h + toSize.h) / 2;
   const horizontalGap = Math.abs(dx) - (fromSize.w + toSize.w) / 2;
   if (dy < 0 && horizontalGap < 0) return ['right', 'right'];
@@ -340,8 +650,9 @@ export interface Bounds {
   readonly h: number;
 }
 
-export function diagramBounds(diagram: Pick<Diagram, 'nodes' | 'edges'>): Bounds | null {
-  if (!diagram.nodes.length) return null;
+export function diagramBounds(diagram: Pick<Diagram, 'nodes' | 'edges' | 'type' | 'device'>): Bounds | null {
+  const frame = pageType(diagram) === 'mockup' ? DEVICE_FRAME[diagram.device ?? 'mobile'] : null;
+  if (!diagram.nodes.length && !frame) return null;
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -352,9 +663,13 @@ export function diagramBounds(diagram: Pick<Diagram, 'nodes' | 'edges'>): Bounds
     maxX = Math.max(maxX, x);
     maxY = Math.max(maxY, y);
   };
+  if (frame) {
+    add(0, 0);
+    add(frame.w, frame.h);
+  }
   const byId = new Map(diagram.nodes.map((n) => [n.id, n] as const));
   for (const node of diagram.nodes) {
-    const { w, h } = NODE_SIZE[node.kind];
+    const { w, h } = nodeSize(node);
     add(node.x - w / 2, node.y - h / 2);
     add(node.x + w / 2, node.y + h / 2);
   }

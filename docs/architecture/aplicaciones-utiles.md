@@ -60,16 +60,19 @@ un nodo, rutas punto a punto con pulso animado, colores por tipo). Sin dependenc
 
 ```
 tools/flow-diagram/
-├── FlowDiagramApp.tsx   estado, deshacer/rehacer, historial, descargas, modos Editar | Explorar
-├── FlowCanvas.tsx       lienzo SVG: arrastrar, conectar, zoom, edición en el lugar, leyenda
-├── FlowPanels.tsx       formas, historial, propiedades, explorar, descripción en texto
-├── texts.ts             textos es/en y ejemplos (compra en línea, aprobación de solicitud)
+├── FlowDiagramApp.tsx   proyecto y página abierta, deshacer/rehacer, migas de pan, descargas, modos
+├── FlowCanvas.tsx       lienzo SVG: arrastrar, conectar, redimensionar, zoom, edición en el lugar
+├── FlowPanels.tsx       formas, páginas, historial, propiedades (enlaces, columnas, tamaño), explorar
+├── NodeGraphic.tsx      dibujo común de una forma y marco del dispositivo (lienzo, simulación)
+├── SimulateDialog.tsx   «Simular»: recorrido de pantallas con clics, Atrás y lista de pantallas
+├── texts.ts             textos es/en
 └── lib/
-    ├── model.ts         tipos, operaciones puras y saneamiento de datos externos
-    ├── geometry.ts      formas, curvas de conexión y corte de texto (métricas de Helvetica)
+    ├── model.ts         tipos de forma y de página, tamaños, operaciones puras y saneamiento
+    ├── project.ts       proyecto de varias páginas: subprocesos, enlaces, árbol, validación
+    ├── templates.ts     ejemplos: compra (con subproceso), aprobación, modelo de datos, app móvil
+    ├── geometry.ts      formas, textos ubicados, curvas de conexión (métricas de Helvetica)
     ├── graph.ts         alcance aguas arriba/abajo, ruta más corta (BFS), orden de lectura
-    ├── history.ts       historial en localStorage (validado al leer, máx. 40 diagramas)
-    ├── exporters.ts     SVG, PDF vectorial, .drawio y JSON propio
+    ├── exporters.ts     SVG, PDF de varias páginas con enlaces, .drawio multipestaña y JSON v2
     ├── zip.ts           ZIP sin compresión con CRC32
     └── package.ts       paquete descargable
 ```
@@ -83,7 +86,26 @@ tools/flow-diagram/
   atenúa y las conexiones alcanzadas muestran un pulso con su color. «Trazar ruta» marca origen y
   destino (en el lienzo o con listas) y «Recorrer ruta» avanza paso a paso. La leyenda filtra por
   tipo de forma. Solo usa conexiones dibujadas: nunca inventa caminos.
-- **Historial:** se guarda solo en este navegador; buscar, abrir, duplicar, descargar, eliminar;
+- **Proyectos de varias páginas (29 dic 2026):** cada proyecto reúne páginas de tres tipos:
+  *diagrama de flujo*, *modelo de base de datos* (tablas con columnas, tipo y llave PK/FK, notas y
+  relaciones con cardinalidad 1:1, 1:N, N:M) y *pantalla* móvil (390×844) o web (1280×800) con
+  12 formas propias: encabezado, texto, botón, campo, imagen, tarjeta, lista y menú (elementos
+  separados por «|»), con tamaño ajustable (agarre o campos de ancho y alto).
+  - **Subprocesos:** «Crear subproceso» convierte un paso en subproceso con su propia página
+    (Inicio → paso → Fin) enlazada; se navega con «Ir a la página» y migas de pan.
+  - **Enlaces:** subprocesos y elementos de pantalla llevan a otra página («Al hacer clic, ir a»);
+    desde un botón, «Crear pantalla nueva» crea y enlaza la siguiente. Eliminar una página quita
+    los enlaces hacia ella; la principal no se elimina. Máximo 40 páginas.
+  - **Simular:** recorre las pantallas con clics (o teclado) como en la aplicación real, con Atrás,
+    Volver al inicio y lista de pantallas; un clic fuera resalta los elementos enlazados.
+  - **PDF enlazable:** con varias páginas trae índice enlazado, marcadores, una página por diagrama y
+    anotaciones `/Link` con `/Dest` a la página destino (subprocesos, botones, «Volver a…»).
+    Verificado con PDFKit de macOS: todos los destinos apuntan a la página correcta.
+  - **.drawio:** una pestaña por página; los enlaces usan `link="data:page/id,…"` (clic en
+    diagrams.net abre la pestaña).
+  - **Formato:** `ronp-flow` versión 2 (`{format, version: 2, project: {pages}}`); los archivos v1
+    y los diagramas guardados antes se abren como proyecto de una página.
+- **Historial:** por usuario en el servidor (ver `cuentas-y-proyectos.md`); buscar, abrir, duplicar, descargar, eliminar;
   nuevo en blanco o desde ejemplos; importar el `.flujo.json`. Al abrir por primera vez carga el
   ejemplo «Compra en línea».
 - **Descarga en paquete (ZIP):** `<nombre>.pdf` (A4 vectorial, texto seleccionable, título, resumen

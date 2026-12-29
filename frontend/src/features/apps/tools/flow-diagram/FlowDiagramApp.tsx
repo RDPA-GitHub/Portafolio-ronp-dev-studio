@@ -1,8 +1,10 @@
 import {
+  ChevronRight,
   FileArchive,
   FileDown,
   FileCode2,
   Pencil,
+  Play,
   Redo2,
   ScanSearch,
   ShieldCheck,
@@ -38,6 +40,8 @@ import {
   ExplorePanel,
   HistoryPanel,
   Inspector,
+  PageIcon,
+  PagesPanel,
   Palette,
   TextOutline,
   type EditPhase,
@@ -47,67 +51,88 @@ import {
 import { parseFlowJson } from './lib/exporters';
 import { reach, route } from './lib/graph';
 import {
+  KINDS_BY_TYPE,
   MAX_NODES,
   addEdge,
   addNode,
-  cloneDiagram,
   duplicateNode,
   emptyDiagram,
   nodeMap,
+  pageType,
   removeEdge,
   removeNode,
   renameDiagram,
   reverseEdge,
-  sanitizeDiagram,
   updateEdge,
   updateNode,
   type Diagram,
   type NodeKind,
 } from './lib/model';
 import { buildDownload, saveDownload, type ExportKind } from './lib/package';
+import {
+  MAX_PAGES,
+  addPage,
+  cloneProject,
+  createSubprocess,
+  nextScreenSlot,
+  pageById,
+  pagePath,
+  projectName,
+  projectOf,
+  removePage,
+  replacePage,
+  sanitizeProject,
+  type FlowProject,
+} from './lib/project';
 import { buildTemplate } from './lib/templates';
+import { SimulateDialog } from './SimulateDialog';
 import { FLOW_TEXTS, exportTexts, type TemplateId } from './texts';
 import styles from './FlowDiagramApp.module.css';
 
 /* ── Deshacer / rehacer ──────────────────────────────────────────────────────────────────── */
 
 interface EditorState {
-  readonly diagram: Diagram;
-  readonly past: readonly Diagram[];
-  readonly future: readonly Diagram[];
+  readonly project: FlowProject;
+  readonly past: readonly FlowProject[];
+  readonly future: readonly FlowProject[];
 }
 
 type EditorAction =
-  | { readonly type: 'apply'; readonly diagram: Diagram; readonly record: boolean; readonly base?: Diagram }
+  | {
+      readonly type: 'apply';
+      readonly project: FlowProject;
+      readonly record: boolean;
+      readonly base?: FlowProject;
+    }
   | { readonly type: 'undo' }
   | { readonly type: 'redo' }
-  | { readonly type: 'load'; readonly diagram: Diagram };
+  | { readonly type: 'load'; readonly project: FlowProject };
 
 const MAX_UNDO = 100;
 
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
     case 'apply':
-      if (action.diagram === state.diagram && !action.base) return state;
+      if (action.project === state.project && !action.base) return state;
       return action.record
         ? {
-            diagram: action.diagram,
-            past: [...state.past, action.base ?? state.diagram].slice(-MAX_UNDO),
+            project: action.project,
+            past: [...state.past, action.base ?? state.project].slice(-MAX_UNDO),
             future: [],
           }
-        : { ...state, diagram: action.diagram };
+        : { ...state, project: action.project };
     case 'undo': {
       const previous = state.past[state.past.length - 1];
       if (!previous) return state;
-      return { diagram: previous, past: state.past.slice(0, -1), future: [state.diagram, ...state.future] };
+      return { project: previous, past: state.past.slice(0, -1), future: [state.project, ...state.future] };
     }
     case 'redo': {
       const next = state.future[0];
       if (!next) return state;
-      return { diagram: next, past: [...state.past, state.diagram], future: state.future.slice(1) };
+      return { project: next, past: [...state.past, state.project], future: state.future.slice(1) };
     }
     case 'load':
-      return { diagram: action.diagram, past: [], future: [] };
+      return { project: action.project, past: [], future: [] };
   }
 }
 
@@ -117,11 +142,13 @@ const isTextField = (target: EventTarget | null) =>
 
 const MAX_IMPORT = 1024 * 1024;
 type Notice = { readonly kind: 'info' | 'error'; readonly text: string } | null;
-type SideTab = 'shapes' | 'history';
+type SideTab = 'shapes' | 'pages' | 'history';
+const SIDE_TABS: readonly SideTab[] = ['shapes', 'pages', 'history'];
 
 /**
- * Diagramas de flujo: editor en el navegador con historial local, modo Explorar (alcance de cada
- * paso y rutas con recorrido animado) y descarga en paquete (PDF + .drawio editable + JSON + SVG).
+ * Diagramas: proyectos de varias páginas (flujos con subprocesos, modelos de base de datos y
+ * pantallas web o móviles enlazadas), modo Explorar, simulación de pantallas, historial por usuario
+ * y descarga en paquete (PDF con enlaces + .drawio editable + JSON + SVG).
  */
 export function FlowDiagramApp() {
   const { locale } = useI18n();
@@ -129,12 +156,16 @@ export function FlowDiagramApp() {
 
   // Cada visita empieza con un diagrama NUEVO (de ejemplo) que no se guarda hasta pulsar «Guardar».
   const [boot] = useState(() => buildTemplate('purchase', locale, tx.templateNames.purchase));
-  const [editor, dispatch] = useReducer(editorReducer, { diagram: boot, past: [], future: [] });
-  const diagram = editor.diagram;
-  const project = useSavedProject('flowDiagram', diagram, tx.untitled);
+  const [editor, dispatch] = useReducer(editorReducer, { project: boot, past: [], future: [] });
+  const doc = editor.project;
+  const [pageId, setPageId] = useState(() => boot.pages[0]?.id ?? '');
+  const diagram: Diagram = pageById(doc, pageId) ?? doc.pages[0] ?? emptyDiagram(tx.untitled);
+  const type = pageType(diagram);
+  const project = useSavedProject('flowDiagram', doc, tx.untitled);
   const when = useRelativeTime();
+  const [simulating, setSimulating] = useState<string | null>(null);
   useSaveShortcut(() => {
-    void project.save(diagram.name);
+    void project.save(projectName(doc) || tx.untitled);
   });
 
   const [mode, setMode] = useState<Mode>('edit');
@@ -150,26 +181,48 @@ export function FlowDiagramApp() {
   const [playStep, setPlayStep] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const canvas = useRef<CanvasHandle>(null);
-  const editBase = useRef<Diagram | null>(null);
+  const editBase = useRef<FlowProject | null>(null);
   const ids = { name: useId(), side: useId(), hint: useId() };
 
   /* ── Edición ──────────────────────────────────────────────────────────────────────────── */
 
-  const apply = useCallback((next: Diagram, record = true, base?: Diagram) => {
+  const docRef = useRef(doc);
+  useEffect(() => {
+    docRef.current = doc;
+  }, [doc]);
+
+  const applyProject = useCallback((next: FlowProject, record = true, base?: FlowProject) => {
     dispatch(
-      base ? { type: 'apply', diagram: next, record, base } : { type: 'apply', diagram: next, record },
+      base ? { type: 'apply', project: next, record, base } : { type: 'apply', project: next, record },
     );
   }, []);
+
+  /** Cambio de la página abierta (el lienzo y los paneles trabajan sobre una página). */
+  const apply = useCallback(
+    (next: Diagram, record = true, base?: Diagram) => {
+      const current = docRef.current;
+      applyProject(replacePage(current, next), record, base ? replacePage(current, base) : undefined);
+    },
+    [applyProject],
+  );
+
+  const linkName = useCallback((id: string) => pageById(doc, id)?.name ?? '', [doc]);
 
   const say = (text: string, kind: 'info' | 'error' = 'info') => {
     setNotice({ kind, text });
   };
 
   const addShape = (kind: NodeKind, at?: { x: number; y: number }) => {
+    if (!KINDS_BY_TYPE[type].includes(kind)) return;
     const result = addNode(
       diagram,
       kind,
-      at ?? canvas.current?.center() ?? { x: 0, y: 0 },
+      at ??
+        (type === 'mockup' ? nextScreenSlot(diagram, kind) : null) ??
+        canvas.current?.center() ?? {
+          x: 0,
+          y: 0,
+        },
       tx.newLabel[kind],
     );
     if (!result) {
@@ -206,16 +259,97 @@ export function FlowDiagramApp() {
   /** Ediciones de texto: un solo paso de deshacer por cada vez que se edita un campo. */
   const phased = (phase: EditPhase, next: Diagram) => {
     if (phase === 'start') {
-      editBase.current = diagram;
+      editBase.current = doc;
       return;
     }
     if (phase === 'end') {
       const base = editBase.current;
       editBase.current = null;
-      if (base && base !== diagram) apply(diagram, true, base);
+      if (base && base !== doc) applyProject(doc, true, base);
       return;
     }
     apply(next, phase === 'once' || !editBase.current);
+  };
+
+  /* ── Páginas ──────────────────────────────────────────────────────────────────────────── */
+
+  const openPage = (id: string) => {
+    if (!pageById(doc, id) || id === diagram.id) return;
+    setPageId(id);
+    resetView();
+  };
+
+  const addNewPage = (kind: 'flow' | 'database' | 'mobile' | 'web', parentId?: string) => {
+    const pageKind = kind === 'mobile' || kind === 'web' ? 'mockup' : kind;
+    const result = addPage(doc, {
+      type: pageKind,
+      name: tx.pages.newNames[kind],
+      ...(pageKind === 'mockup' ? { device: kind === 'web' ? 'web' : 'mobile' } : {}),
+      ...(parentId ? { parentId } : {}),
+    });
+    if (!result) {
+      say(format(tx.pages.limit, { max: MAX_PAGES }), 'error');
+      return null;
+    }
+    applyProject(result.project);
+    setPageId(result.id);
+    resetView();
+    setSide('shapes');
+    setMode('edit');
+    return result;
+  };
+
+  const onRemovePage = (id: string) => {
+    const page = pageById(doc, id);
+    if (!page || !window.confirm(format(tx.pages.confirmRemove, { name: page.name || tx.untitled }))) return;
+    const next = removePage(doc, id);
+    applyProject(next);
+    if (id === diagram.id) setPageId(page.parentId ?? next.pages[0]?.id ?? '');
+    say(tx.removed);
+  };
+
+  const onSubprocess = (nodeId: string) => {
+    const result = createSubprocess(doc, diagram.id, nodeId, tx.subprocess);
+    if (!result) {
+      say(format(tx.pages.limit, { max: MAX_PAGES }), 'error');
+      return;
+    }
+    applyProject(result.project);
+    setPageId(result.id);
+    resetView();
+    say(format(tx.subprocess.created, { name: pageById(result.project, result.id)?.name ?? '' }));
+  };
+
+  /** Crea una pantalla del mismo dispositivo y enlaza el elemento a ella. */
+  const onNewScreen = (nodeId: string) => {
+    const node = diagram.nodes.find((n) => n.id === nodeId);
+    const device = diagram.device ?? 'mobile';
+    const result = addPage(doc, {
+      type: 'mockup',
+      device,
+      name: [node?.label, tx.pages.newNames[device]].find(Boolean) ?? '',
+      parentId: diagram.id,
+    });
+    if (!result) {
+      say(format(tx.pages.limit, { max: MAX_PAGES }), 'error');
+      return;
+    }
+    const source = pageById(result.project, diagram.id);
+    const linked = source
+      ? replacePage(result.project, updateNode(source, nodeId, { link: result.id }))
+      : result.project;
+    applyProject(linked);
+    setPageId(result.id);
+    resetView();
+  };
+
+  const startSimulation = () => {
+    const first = type === 'mockup' ? diagram.id : doc.pages.find((p) => pageType(p) === 'mockup')?.id;
+    if (!first) {
+      say(tx.simulate.empty, 'error');
+      return;
+    }
+    setSimulating(first);
   };
 
   const undo = () => {
@@ -256,24 +390,31 @@ export function FlowDiagramApp() {
 
   const confirmDiscard = () => !project.dirty || window.confirm(tx.confirmDiscard);
 
-  /** Muestra un diagrama nuevo (plantilla, importado o copia): queda SIN guardar hasta «Guardar». */
-  const showNew = (next: Diagram) => {
-    project.startNew(next);
-    dispatch({ type: 'load', diagram: next });
+  const load = (next: FlowProject) => {
+    dispatch({ type: 'load', project: next });
+    setPageId(next.pages[0]?.id ?? '');
     resetView();
+  };
+
+  /** Muestra un proyecto nuevo (plantilla, importado o copia): queda SIN guardar hasta «Guardar». */
+  const showNew = (next: FlowProject) => {
+    project.startNew(next);
+    load(next);
   };
 
   const onNew = (template: TemplateId | null) => {
     if (!confirmDiscard()) return;
     showNew(
-      template ? buildTemplate(template, locale, tx.templateNames[template]) : emptyDiagram(tx.untitled),
+      template
+        ? buildTemplate(template, locale, tx.templateNames[template])
+        : projectOf(emptyDiagram(tx.untitled)),
     );
     setMode('edit');
   };
 
-  /** Contenido guardado → diagrama validado (un contenido manipulado se rechaza). */
+  /** Contenido guardado → proyecto validado (un contenido manipulado se rechaza). */
   const loadSaved = (content: Record<string, unknown> | null) => {
-    const parsed = content ? sanitizeDiagram(content) : null;
+    const parsed = content ? sanitizeProject(content) : null;
     if (!parsed) say(tx.openFailed, 'error');
     return parsed;
   };
@@ -283,14 +424,13 @@ export function FlowDiagramApp() {
     if (!confirmDiscard()) return;
     const parsed = loadSaved(await project.open(id));
     if (!parsed) return;
-    dispatch({ type: 'load', diagram: parsed });
-    resetView();
+    load(parsed);
   };
 
   const duplicateSaved = async (id: string) => {
     const parsed = loadSaved(await project.peek(id));
     if (!parsed || !confirmDiscard()) return;
-    showNew(cloneDiagram(parsed, format(tx.copyOf, { name: parsed.name || tx.untitled })));
+    showNew(cloneProject(parsed, format(tx.copyOf, { name: projectName(parsed) || tx.untitled })));
   };
 
   const downloadSaved = async (id: string) => {
@@ -310,19 +450,19 @@ export function FlowDiagramApp() {
       return;
     }
     try {
-      const parsed = sanitizeDiagram(parseFlowJson(await file.text()));
-      if (!parsed || parsed.nodes.length === 0) throw new Error('invalid');
+      const parsed = sanitizeProject(parseFlowJson(await file.text()));
+      if (!parsed || parsed.pages.every((p) => p.nodes.length === 0)) throw new Error('invalid');
       if (!confirmDiscard()) return;
-      const copy = cloneDiagram(parsed, parsed.name);
+      const copy = cloneProject(parsed, projectName(parsed));
       showNew(copy);
-      say(format(tx.imported, { name: copy.name }));
+      say(format(tx.imported, { name: projectName(copy) }));
     } catch {
       say(tx.importInvalid, 'error');
     }
   };
 
-  const download = (kind: ExportKind, target: Diagram = diagram) => {
-    if (target.nodes.length === 0) {
+  const download = (kind: ExportKind, target: FlowProject = doc) => {
+    if (target.pages.every((p) => p.nodes.length === 0)) {
       say(tx.emptyDownload, 'error');
       return;
     }
@@ -426,23 +566,21 @@ export function FlowDiagramApp() {
     <div className={styles.app} onKeyDown={onKeyDown}>
       <ProjectBar
         project={project}
-        name={diagram.name || tx.untitled}
+        name={projectName(doc) || tx.untitled}
         noun={tx.noun}
         onNew={() => {
-          showNew(emptyDiagram(tx.untitled));
+          showNew(projectOf(emptyDiagram(tx.untitled)));
           setMode('edit');
         }}
         onOpen={(content) => {
           const parsed = loadSaved(content);
-          if (!parsed) return;
-          dispatch({ type: 'load', diagram: parsed });
-          resetView();
+          if (parsed) load(parsed);
         }}
       />
       <div className={styles.topbar} role="toolbar" aria-label={tx.toolbarLabel}>
         <div className={styles.nameBlock}>
           <label htmlFor={ids.name} className={styles.srOnly}>
-            {tx.nameLabel}
+            {diagram.id === doc.pages[0]?.id ? tx.nameLabel : tx.pageNameLabel}
           </label>
           <input
             id={ids.name}
@@ -483,6 +621,16 @@ export function FlowDiagramApp() {
             {tx.modes.explore}
           </button>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          iconStart={<Play aria-hidden="true" />}
+          title={tx.simulate.hint}
+          disabled={!doc.pages.some((p) => pageType(p) === 'mockup')}
+          onClick={startSimulation}
+        >
+          {tx.simulate.open}
+        </Button>
         <div className={styles.undoGroup}>
           <button
             type="button"
@@ -547,10 +695,47 @@ export function FlowDiagramApp() {
         {notice?.text}
       </p>
 
+      {doc.pages.length > 1 && (
+        <nav className={styles.crumbs} aria-label={tx.pages.path}>
+          <ol>
+            {pagePath(doc, diagram.id).map((page, i, all) => (
+              <li key={page.id}>
+                {i > 0 && <ChevronRight aria-hidden="true" />}
+                {i === all.length - 1 ? (
+                  <span aria-current="page">
+                    <PageIcon page={page} />
+                    {page.name || tx.untitled}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openPage(page.id);
+                    }}
+                  >
+                    <PageIcon page={page} />
+                    {page.name || tx.untitled}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+          <button
+            type="button"
+            className={styles.crumbsAll}
+            onClick={() => {
+              setSide('pages');
+            }}
+          >
+            {format(tx.pages.count, { count: doc.pages.length })}
+          </button>
+        </nav>
+      )}
+
       <div className={styles.workspace}>
         <section className={styles.sidePanel} aria-label={tx.sideLabel}>
           <div className={styles.tabs} role="tablist" aria-label={tx.sideLabel}>
-            {(['shapes', 'history'] as const).map((tab) => (
+            {SIDE_TABS.map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -565,7 +750,9 @@ export function FlowDiagramApp() {
                 onKeyDown={(event) => {
                   if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
                     event.preventDefault();
-                    const next = tab === 'shapes' ? 'history' : 'shapes';
+                    const i = SIDE_TABS.indexOf(tab);
+                    const step = event.key === 'ArrowRight' ? 1 : SIDE_TABS.length - 1;
+                    const next = SIDE_TABS[(i + step) % SIDE_TABS.length] ?? 'shapes';
                     setSide(next);
                     document.getElementById(`${ids.side}-${next}`)?.focus();
                   }
@@ -575,6 +762,7 @@ export function FlowDiagramApp() {
                 {tab === 'history' && project.listState === 'ready' && (
                   <span className={styles.count}>{project.items.length}</span>
                 )}
+                {tab === 'pages' && <span className={styles.count}>{doc.pages.length}</span>}
               </button>
             ))}
           </div>
@@ -587,10 +775,22 @@ export function FlowDiagramApp() {
             {side === 'shapes' ? (
               <Palette
                 tx={tx}
+                kinds={KINDS_BY_TYPE[type]}
                 disabled={diagram.nodes.length >= MAX_NODES}
                 onAdd={(kind) => {
                   addShape(kind);
                 }}
+              />
+            ) : side === 'pages' ? (
+              <PagesPanel
+                tx={tx}
+                project={doc}
+                currentId={diagram.id}
+                onOpen={openPage}
+                onAdd={(kind) => {
+                  addNewPage(kind, diagram.id);
+                }}
+                onRemove={onRemovePage}
               />
             ) : (
               <HistoryPanel
@@ -640,8 +840,9 @@ export function FlowDiagramApp() {
             onLens={setLens}
             onLive={setLive}
             onEmptyAction={() => {
-              onNew('purchase');
+              onNew(type === 'database' ? 'database' : 'purchase');
             }}
+            linkName={linkName}
           />
         </div>
 
@@ -650,6 +851,10 @@ export function FlowDiagramApp() {
             <Inspector
               tx={tx}
               diagram={diagram}
+              project={doc}
+              onGoTo={openPage}
+              onSubprocess={onSubprocess}
+              onNewScreen={onNewScreen}
               selection={selection}
               onSelect={setSelection}
               onUpdateNode={(id, patch, phase) => {
@@ -675,6 +880,8 @@ export function FlowDiagramApp() {
             <ExplorePanel
               tx={tx}
               diagram={diagram}
+              linkName={linkName}
+              onGoTo={openPage}
               focus={focusId}
               reachMode={reachMode}
               reachCount={{ up: reaches?.up.nodes.size ?? 0, down: reaches?.down.nodes.size ?? 0 }}
@@ -702,7 +909,18 @@ export function FlowDiagramApp() {
         </section>
       </div>
 
-      <TextOutline tx={tx} diagram={diagram} />
+      <TextOutline tx={tx} diagram={diagram} linkName={linkName} />
+
+      {simulating && (
+        <SimulateDialog
+          tx={tx}
+          project={doc}
+          startId={simulating}
+          onClose={() => {
+            setSimulating(null);
+          }}
+        />
+      )}
 
       <p className={styles.privacy}>
         <ShieldCheck aria-hidden="true" />

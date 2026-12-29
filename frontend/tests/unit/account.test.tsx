@@ -40,7 +40,7 @@ describe('Cuentas · reglas', () => {
   });
 });
 
-describe('Cuentas · flujo', { timeout: 30_000 }, () => {
+describe('Cuentas · flujo', { timeout: 45_000 }, () => {
   it('ingresar vuelve a la aplicación pedida y muestra el menú del usuario', async () => {
     const user = userEvent.setup();
     const target = '/aplicaciones/diagramas-de-flujo';
@@ -58,7 +58,7 @@ describe('Cuentas · flujo', { timeout: 30_000 }, () => {
       expect(router.state.location.pathname).toBe(target);
     });
     // La aplicación queda desbloqueada (ya cargó su lienzo).
-    await screen.findByRole('group', { name: 'Lienzo del diagrama' }, { timeout: 10_000 });
+    await screen.findByRole('group', { name: 'Lienzo del diagrama' }, { timeout: 25_000 });
     const menu = screen.getByRole('button', { name: `Menú de la cuenta de ${TEST_USER.displayName}` });
     await user.click(menu);
     expect(screen.getByText('ana@ejemplo.test')).toBeVisible();

@@ -21,7 +21,7 @@ const es = {
   downloaded: 'Descargado «{name}».',
   emptyDownload: 'Agrega al menos una forma para descargar.',
   sideLabel: 'Panel lateral',
-  tabs: { shapes: 'Formas', history: 'Historial' },
+  tabs: { shapes: 'Formas', pages: 'Páginas', history: 'Historial' },
   shapesHint: 'Toca una forma para agregarla al centro, o arrástrala al lienzo.',
   kinds: {
     start: 'Inicio',
@@ -30,7 +30,18 @@ const es = {
     io: 'Entrada / salida',
     data: 'Base de datos',
     document: 'Documento',
+    subprocess: 'Subproceso',
     end: 'Fin',
+    table: 'Tabla',
+    note: 'Nota',
+    'ui-header': 'Encabezado',
+    'ui-text': 'Texto',
+    'ui-button': 'Botón',
+    'ui-input': 'Campo de texto',
+    'ui-image': 'Imagen',
+    'ui-card': 'Tarjeta',
+    'ui-list': 'Lista',
+    'ui-nav': 'Menú de navegación',
   },
   kindHelp: {
     start: 'Dónde empieza el flujo',
@@ -39,7 +50,18 @@ const es = {
     io: 'Datos que entran o salen',
     data: 'Información que se guarda o se consulta',
     document: 'Un documento, informe o correo',
+    subprocess: 'Un paso que tiene su propio diagrama',
     end: 'Dónde termina el flujo',
+    table: 'Una tabla con sus columnas y llaves',
+    note: 'Un comentario sobre el modelo',
+    'ui-header': 'Barra superior con el título',
+    'ui-text': 'Un párrafo o etiqueta',
+    'ui-button': 'Una acción: puede llevar a otra pantalla',
+    'ui-input': 'Un campo para escribir',
+    'ui-image': 'Una foto, banner o ilustración',
+    'ui-card': 'Un bloque destacado',
+    'ui-list': 'Elementos separados por |',
+    'ui-nav': 'Pestañas o menú: separa con |',
   },
   addShape: 'Agregar {kind}',
   newLabel: {
@@ -49,7 +71,18 @@ const es = {
     io: 'Datos',
     data: 'Base de datos',
     document: 'Documento',
+    subprocess: 'Subproceso',
     end: 'Fin',
+    table: 'tabla',
+    note: 'Nota sobre el modelo',
+    'ui-header': 'Título de la pantalla',
+    'ui-text': 'Texto de la pantalla',
+    'ui-button': 'Continuar',
+    'ui-input': 'Escribe aquí',
+    'ui-image': 'Imagen',
+    'ui-card': 'Tarjeta',
+    'ui-list': 'Elemento 1 | Elemento 2 | Elemento 3',
+    'ui-nav': 'Inicio | Buscar | Perfil',
   },
   canvasLabel: 'Lienzo del diagrama',
   canvasHelpEdit:
@@ -83,6 +116,7 @@ const es = {
   edgeTitle: 'Conexión',
   edgeLabelField: 'Etiqueta de la conexión',
   quickLabels: ['Sí', 'No'],
+  dbQuickLabels: ['1:1', '1:N', 'N:M'],
   colorField: 'Color',
   colors: {
     auto: 'Según la forma de origen',
@@ -154,7 +188,83 @@ const es = {
   importInvalid: 'El archivo no es un diagrama válido (usa el .flujo.json del paquete).',
   importTooLarge: 'El archivo supera el máximo de 1 MB.',
   templates: 'Ejemplos',
-  templateNames: { purchase: 'Compra en línea', approval: 'Aprobación de solicitud' },
+  templateNames: {
+    purchase: 'Compra en línea',
+    approval: 'Aprobación de solicitud',
+    database: 'Modelo de una tienda',
+    mobile: 'App móvil de una tienda',
+  },
+  pages: {
+    title: 'Páginas del proyecto',
+    hint: 'Un proyecto reúne flujos, subprocesos, modelos de base de datos y pantallas enlazadas.',
+    add: 'Agregar página',
+    types: { flow: 'Diagrama de flujo', database: 'Modelo de base de datos', mockup: 'Pantalla' },
+    devices: { mobile: 'Pantalla móvil', web: 'Pantalla web' },
+    newNames: {
+      flow: 'Nuevo flujo',
+      database: 'Nuevo modelo',
+      mobile: 'Nueva pantalla',
+      web: 'Nueva página web',
+    },
+    main: 'Principal',
+    current: 'Abierta',
+    open: 'Abrir «{name}»',
+    remove: 'Eliminar la página «{name}»',
+    confirmRemove: '¿Eliminar la página «{name}»? Se quitan los enlaces que llevan a ella.',
+    limit: 'Se alcanzó el máximo de {max} páginas.',
+    path: 'Ubicación',
+    linksIn: '{count} enlaces entrantes',
+    linksInOne: '1 enlace entrante',
+    count: 'Ver las {count} páginas',
+  },
+  pageNameLabel: 'Nombre de la página',
+  linksTo: 'Lleva a {name}.',
+  link: {
+    title: 'Enlace',
+    field: 'Al hacer clic, ir a',
+    none: 'Sin enlace',
+    go: 'Ir a la página',
+    newScreen: 'Crear pantalla nueva',
+    hint: 'En «Simular» y en el PDF, un clic en este elemento abre la página enlazada.',
+  },
+  subprocess: {
+    create: 'Crear subproceso',
+    open: 'Abrir subproceso',
+    hint: 'El paso tendrá su propio diagrama, enlazado desde aquí y desde el PDF.',
+    start: 'Inicio',
+    step: 'Paso del subproceso',
+    end: 'Fin',
+    created: 'Subproceso «{name}» creado.',
+  },
+  fields: {
+    title: 'Columnas',
+    name: 'Nombre',
+    type: 'Tipo',
+    key: 'Llave',
+    keys: { '': '—', pk: 'PK', fk: 'FK' },
+    add: 'Agregar columna',
+    remove: 'Quitar la columna {name}',
+    limit: 'Máximo {max} columnas.',
+    row: 'Columna {n}',
+  },
+  sizeTitle: 'Tamaño',
+  width: 'Ancho',
+  height: 'Alto',
+  itemsHint: 'Separa los elementos con «|».',
+  device: 'Dispositivo',
+  simulate: {
+    open: 'Simular',
+    hint: 'Recorre las pantallas haciendo clic en los elementos enlazados.',
+    title: 'Simulación',
+    back: 'Atrás',
+    restart: 'Volver al inicio',
+    close: 'Cerrar simulación',
+    screen: 'Pantalla {n} de {total}',
+    linked: '{label}: ir a {name}',
+    empty: 'Agrega una pantalla para simular el recorrido.',
+    noLinks: 'Esta pantalla no tiene elementos enlazados.',
+    stage: 'Vista de la pantalla',
+  },
   inlineEdit: 'Texto de la forma',
   textOutline: 'Descripción del diagrama en texto',
   outlineEmpty: 'El diagrama está vacío.',
@@ -177,19 +287,31 @@ const es = {
       keys: 'Modo Explorar',
       action: 'Ver qué llega y qué sigue a cada paso, y trazar rutas con su recorrido',
     },
+    {
+      keys: 'Pestaña Páginas',
+      action: 'Agregar flujos, modelos de base de datos y pantallas web o móviles al mismo proyecto',
+    },
+    { keys: 'Simular', action: 'Recorrer las pantallas con clics, como en la aplicación real' },
   ],
   exportTexts: {
     summary: '{steps} formas · {links} conexiones · {date}',
     footer: 'Generado con RONP Dev Studio · Diagramas de flujo',
     legend: 'Leyenda',
+    contents: 'Contenido',
+    backTo: 'Volver a «{name}»',
+    pageNumber: 'Página {n}',
+    linksNote:
+      'Los nombres del índice, los subprocesos y los elementos con el ícono de enlace llevan a su página.',
     readme: `Paquete del diagrama «{name}»
 
-{name}.pdf         Para leer, imprimir o enviar.
+{name}.pdf         Para leer, imprimir o enviar. Con varias páginas trae índice y enlaces:
+                   un clic en un subproceso o en un botón abre su página.
 {name}.drawio      Editable en diagrams.net (draw.io): gratis, en el navegador o como aplicación.
+                   Cada página es una pestaña; los enlaces entre páginas se conservan.
                    Ábrelo en https://app.diagrams.net con «Archivo › Abrir desde › Dispositivo».
 {name}.flujo.json  Para volver a abrirlo en RONP Dev Studio › Aplicaciones › Diagramas de flujo
                    con «Importar .json» (conserva colores y etiquetas).
-{name}.svg         Imagen vectorial para presentaciones o documentos.
+{name}.svg         Imagen vectorial de la página principal.
 `,
   },
   relative: {
@@ -215,7 +337,7 @@ const en: FlowTexts = {
   downloaded: 'Downloaded “{name}”.',
   emptyDownload: 'Add at least one shape to download.',
   sideLabel: 'Side panel',
-  tabs: { shapes: 'Shapes', history: 'History' },
+  tabs: { shapes: 'Shapes', pages: 'Pages', history: 'History' },
   shapesHint: 'Tap a shape to add it to the centre, or drag it onto the canvas.',
   kinds: {
     start: 'Start',
@@ -225,6 +347,17 @@ const en: FlowTexts = {
     data: 'Database',
     document: 'Document',
     end: 'End',
+    subprocess: 'Subprocess',
+    table: 'Table',
+    note: 'Note',
+    'ui-header': 'Header',
+    'ui-text': 'Text',
+    'ui-button': 'Button',
+    'ui-input': 'Text field',
+    'ui-image': 'Image',
+    'ui-card': 'Card',
+    'ui-list': 'List',
+    'ui-nav': 'Navigation menu',
   },
   kindHelp: {
     start: 'Where the flow begins',
@@ -234,6 +367,17 @@ const en: FlowTexts = {
     data: 'Information that is stored or looked up',
     document: 'A document, report or email',
     end: 'Where the flow ends',
+    subprocess: 'A step with its own diagram',
+    table: 'A table with its columns and keys',
+    note: 'A comment about the model',
+    'ui-header': 'Top bar with the title',
+    'ui-text': 'A paragraph or label',
+    'ui-button': 'An action: it can lead to another screen',
+    'ui-input': 'A field to type in',
+    'ui-image': 'A photo, banner or illustration',
+    'ui-card': 'A highlighted block',
+    'ui-list': 'Items separated by |',
+    'ui-nav': 'Tabs or menu: separate with |',
   },
   addShape: 'Add {kind}',
   newLabel: {
@@ -244,6 +388,17 @@ const en: FlowTexts = {
     data: 'Database',
     document: 'Document',
     end: 'End',
+    subprocess: 'Subprocess',
+    table: 'table',
+    note: 'Note about the model',
+    'ui-header': 'Screen title',
+    'ui-text': 'Screen text',
+    'ui-button': 'Continue',
+    'ui-input': 'Type here',
+    'ui-image': 'Image',
+    'ui-card': 'Card',
+    'ui-list': 'Item 1 | Item 2 | Item 3',
+    'ui-nav': 'Home | Search | Profile',
   },
   canvasLabel: 'Diagram canvas',
   canvasHelpEdit:
@@ -277,6 +432,7 @@ const en: FlowTexts = {
   edgeTitle: 'Connection',
   edgeLabelField: 'Connection label',
   quickLabels: ['Yes', 'No'],
+  dbQuickLabels: ['1:1', '1:N', 'N:M'],
   colorField: 'Colour',
   colors: {
     auto: 'Match the source shape',
@@ -348,7 +504,78 @@ const en: FlowTexts = {
   importInvalid: 'The file is not a valid diagram (use the .flujo.json from the package).',
   importTooLarge: 'The file exceeds the 1 MB maximum.',
   templates: 'Examples',
-  templateNames: { purchase: 'Online purchase', approval: 'Request approval' },
+  templateNames: {
+    purchase: 'Online purchase',
+    approval: 'Request approval',
+    database: 'Store data model',
+    mobile: 'Store mobile app',
+  },
+  pages: {
+    title: 'Project pages',
+    hint: 'A project brings together flows, subprocesses, database models and linked screens.',
+    add: 'Add page',
+    types: { flow: 'Flowchart', database: 'Database model', mockup: 'Screen' },
+    devices: { mobile: 'Mobile screen', web: 'Web screen' },
+    newNames: { flow: 'New flow', database: 'New model', mobile: 'New screen', web: 'New web page' },
+    main: 'Main',
+    current: 'Open',
+    open: 'Open “{name}”',
+    remove: 'Delete page “{name}”',
+    confirmRemove: 'Delete page “{name}”? Links that lead to it are removed.',
+    limit: 'The maximum of {max} pages has been reached.',
+    path: 'Location',
+    linksIn: '{count} incoming links',
+    linksInOne: '1 incoming link',
+    count: 'See all {count} pages',
+  },
+  pageNameLabel: 'Page name',
+  linksTo: 'Leads to {name}.',
+  link: {
+    title: 'Link',
+    field: 'On click, go to',
+    none: 'No link',
+    go: 'Go to page',
+    newScreen: 'Create new screen',
+    hint: 'In “Simulate” and in the PDF, clicking this element opens the linked page.',
+  },
+  subprocess: {
+    create: 'Create subprocess',
+    open: 'Open subprocess',
+    hint: 'The step gets its own diagram, linked from here and from the PDF.',
+    start: 'Start',
+    step: 'Subprocess step',
+    end: 'End',
+    created: 'Subprocess “{name}” created.',
+  },
+  fields: {
+    title: 'Columns',
+    name: 'Name',
+    type: 'Type',
+    key: 'Key',
+    keys: { '': '—', pk: 'PK', fk: 'FK' },
+    add: 'Add column',
+    remove: 'Remove column {name}',
+    limit: 'Up to {max} columns.',
+    row: 'Column {n}',
+  },
+  sizeTitle: 'Size',
+  width: 'Width',
+  height: 'Height',
+  itemsHint: 'Separate items with “|”.',
+  device: 'Device',
+  simulate: {
+    open: 'Simulate',
+    hint: 'Walk through the screens by clicking linked elements.',
+    title: 'Simulation',
+    back: 'Back',
+    restart: 'Back to start',
+    close: 'Close simulation',
+    screen: 'Screen {n} of {total}',
+    linked: '{label}: go to {name}',
+    empty: 'Add a screen to simulate the journey.',
+    noLinks: 'This screen has no linked elements.',
+    stage: 'Screen preview',
+  },
   inlineEdit: 'Shape text',
   textOutline: 'Text description of the diagram',
   outlineEmpty: 'The diagram is empty.',
@@ -368,19 +595,30 @@ const en: FlowTexts = {
       keys: 'Explore mode',
       action: 'See what leads into and follows each step, and trace routes step by step',
     },
+    {
+      keys: 'Pages tab',
+      action: 'Add flows, database models and web or mobile screens to the same project',
+    },
+    { keys: 'Simulate', action: 'Click through the screens as in the real app' },
   ],
   exportTexts: {
     summary: '{steps} shapes · {links} connections · {date}',
     footer: 'Made with RONP Dev Studio · Flowcharts',
     legend: 'Legend',
+    contents: 'Contents',
+    backTo: 'Back to “{name}”',
+    pageNumber: 'Page {n}',
+    linksNote: 'Index entries, subprocesses and elements with the link icon lead to their page.',
     readme: `Package for the diagram “{name}”
 
-{name}.pdf         To read, print or send.
+{name}.pdf         To read, print or send. With several pages it has an index and links:
+                   clicking a subprocess or a button opens its page.
 {name}.drawio      Editable in diagrams.net (draw.io): free, in the browser or as an app.
+                   Each page is a tab; links between pages are kept.
                    Open it at https://app.diagrams.net with “File › Open from › Device”.
 {name}.flujo.json  To reopen it in RONP Dev Studio › Apps › Flowcharts
                    with “Import .json” (keeps colours and labels).
-{name}.svg         Vector image for slides or documents.
+{name}.svg         Vector image of the main page.
 `,
   },
   relative: {
@@ -393,6 +631,8 @@ export const FLOW_TEXTS: Readonly<Record<Locale, FlowTexts>> = { es, en };
 export const exportTexts = (tx: FlowTexts, locale: string): ExportTexts => ({
   ...tx.exportTexts,
   kinds: tx.kinds,
+  pageTypes: tx.pages.types,
+  devices: tx.pages.devices,
   locale,
 });
 
@@ -462,7 +702,7 @@ const approval = {
   ],
 } as const;
 
-export const TEMPLATE_IDS = ['purchase', 'approval'] as const;
+export const TEMPLATE_IDS = ['purchase', 'approval', 'database', 'mobile'] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
 type Kind = 'start' | 'process' | 'decision' | 'io' | 'data' | 'document' | 'end';
@@ -478,7 +718,7 @@ export interface TemplateSpec {
   readonly edges: readonly (readonly [number, number, string, Color])[];
 }
 
-export function templateSpec(id: TemplateId, locale: Locale): TemplateSpec {
+export function templateSpec(id: 'purchase' | 'approval', locale: Locale): TemplateSpec {
   if (id === 'purchase') {
     const t = purchase[locale];
     return {

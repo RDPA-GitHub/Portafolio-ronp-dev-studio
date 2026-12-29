@@ -17,33 +17,32 @@ import { format } from '../../../../i18n/config';
 import { useSceneActivity } from '../../../../hooks/useSceneActivity';
 import {
   EDGE_LABEL_SIZE,
-  LABEL_SIZE,
-  LINE_HEIGHT,
   anchor,
   diagramBounds,
   edgeGeometry,
   hitNode,
-  labelLines,
-  shapeOf,
   textWidth,
-  toSvgPath,
   type Point,
   type Side,
 } from './lib/geometry';
 import { degrees } from './lib/graph';
 import {
+  KINDS_BY_TYPE,
   MAX_LABEL,
   NODE_KINDS,
-  NODE_SIZE,
   edgeHex,
+  isUiKind,
   kindHex,
   nodeMap,
+  nodeSize,
+  pageType,
   snap,
   updateNode,
   type Diagram,
   type FlowNode,
   type NodeKind,
 } from './lib/model';
+import { DeviceFrame, NodeGraphic } from './NodeGraphic';
 import type { FlowTexts } from './texts';
 import styles from './FlowDiagramApp.module.css';
 
@@ -83,7 +82,19 @@ type Gesture =
       readonly sy: number;
       moved: boolean;
     }
-  | { readonly type: 'connect'; readonly from: string };
+  | { readonly type: 'connect'; readonly from: string }
+  | {
+      readonly type: 'resize';
+      readonly id: string;
+      readonly base: Diagram;
+      readonly sx: number;
+      readonly sy: number;
+      readonly left: number;
+      readonly top: number;
+      readonly w: number;
+      readonly h: number;
+      moved: boolean;
+    };
 
 interface Props {
   readonly diagram: Diagram;
@@ -103,6 +114,8 @@ interface Props {
   readonly onLens: (kind: NodeKind | null) => void;
   readonly onLive: (live: boolean) => void;
   readonly onEmptyAction: () => void;
+  /** Nombre de la página enlazada (vacío si no existe). */
+  readonly linkName?: (pageId: string) => string;
 }
 
 export const SHAPE_MIME = 'application/x-ronp-shape';
@@ -131,6 +144,7 @@ export function FlowCanvas({
   onLens,
   onLive,
   onEmptyAction,
+  linkName,
 }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -302,9 +316,36 @@ export function FlowCanvas({
     capture(event);
   };
 
+  const onResizeDown = (event: PointerEvent, node: FlowNode) => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    const { w, h } = nodeSize(node);
+    gesture.current = {
+      type: 'resize',
+      id: node.id,
+      base: diagram,
+      sx: event.clientX,
+      sy: event.clientY,
+      left: node.x - w / 2,
+      top: node.y - h / 2,
+      w,
+      h,
+      moved: false,
+    };
+    capture(event);
+  };
+
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
     const g = gesture.current;
     if (!g) return;
+    if (g.type === 'resize') {
+      g.moved = true;
+      const k = viewRef.current.k;
+      const w = Math.max(24, snap(g.w + (event.clientX - g.sx) / k));
+      const h = Math.max(24, snap(g.h + (event.clientY - g.sy) / k));
+      onChange(updateNode(diagramRef.current, g.id, { w, h, x: g.left + w / 2, y: g.top + h / 2 }), false);
+      return;
+    }
     if (g.type === 'pan') {
       const dx = event.clientX - g.sx;
       const dy = event.clientY - g.sy;
@@ -337,7 +378,7 @@ export function FlowCanvas({
         if (mode === 'explore' && target) onActivate(target.id);
         else onSelect(null);
       }
-    } else if (g.type === 'drag') {
+    } else if (g.type === 'drag' || g.type === 'resize') {
       if (g.moved) onChange(diagramRef.current, true, g.base);
     } else {
       setLink(null);
@@ -350,7 +391,7 @@ export function FlowCanvas({
     const g = gesture.current;
     gesture.current = null;
     setLink(null);
-    if (g?.type === 'drag' && g.moved) onChange(g.base, false);
+    if ((g?.type === 'drag' || g?.type === 'resize') && g.moved) onChange(g.base, false);
   };
 
   /* ── Teclado sobre una forma ──────────────────────────────────────────────────────────── */
@@ -397,7 +438,7 @@ export function FlowCanvas({
 
   const onDrop = (event: DragEvent) => {
     const kind = event.dataTransfer.getData(SHAPE_MIME);
-    if (mode !== 'edit' || !(NODE_KINDS as readonly string[]).includes(kind)) return;
+    if (mode !== 'edit' || !(KINDS_BY_TYPE[type] as readonly string[]).includes(kind)) return;
     event.preventDefault();
     onAdd(kind as NodeKind, toDiagram(event.clientX, event.clientY));
   };
@@ -411,6 +452,7 @@ export function FlowCanvas({
     setEditing(null);
   };
 
+  const type = pageType(diagram);
   const selectedNode = selection?.type === 'node' ? selection.id : null;
   const selectedEdge = selection?.type === 'edge' ? selection.id : null;
   const dimmed = highlight !== null;
@@ -462,6 +504,7 @@ export function FlowCanvas({
         </defs>
         <rect width="100%" height="100%" fill={`url(#${ids}-grid)`} />
         <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
+          {type === 'mockup' && <DeviceFrame device={diagram.device ?? 'mobile'} />}
           <g className={styles.edges}>
             {diagram.edges.map((edge) => {
               const from = nodes.get(edge.from);
@@ -503,16 +546,16 @@ export function FlowCanvas({
           )}
           <g className={styles.nodes}>
             {diagram.nodes.map((node) => {
-              const shape = shapeOf(node.kind);
-              const lines = labelLines(node);
-              const lead = LABEL_SIZE * LINE_HEIGHT;
-              const top = (node.kind === 'data' ? 5 : 0) - ((lines.length - 1) * lead) / 2;
               const state = highlight?.nodes.get(node.id);
               const d = degree.get(node.id);
               const step = highlight?.order?.get(node.id);
-              const { w, h } = NODE_SIZE[node.kind];
+              const { w, h } = nodeSize(node);
               const showHandles =
-                mode === 'edit' && (selectedNode === node.id || hover === node.id || link?.from === node.id);
+                mode === 'edit' &&
+                type !== 'mockup' &&
+                (selectedNode === node.id || hover === node.id || link?.from === node.id);
+              const resizable = mode === 'edit' && selectedNode === node.id && isUiKind(node.kind);
+              const target = node.link ? (linkName?.(node.link) ?? '') : '';
               return (
                 <g
                   key={node.id}
@@ -527,12 +570,14 @@ export function FlowCanvas({
                   role="button"
                   tabIndex={0}
                   aria-pressed={mode === 'edit' ? selectedNode === node.id : state === 'focus'}
-                  aria-label={format(tx.nodeAria, {
-                    kind: tx.kinds[node.kind],
-                    label: node.label || '—',
-                    incoming: d?.incoming ?? 0,
-                    outgoing: d?.outgoing ?? 0,
-                  })}
+                  aria-label={
+                    format(tx.nodeAria, {
+                      kind: tx.kinds[node.kind],
+                      label: node.label || '—',
+                      incoming: d?.incoming ?? 0,
+                      outgoing: d?.outgoing ?? 0,
+                    }) + (target ? ` ${format(tx.linksTo, { name: target })}` : '')
+                  }
                   onPointerDown={(event) => {
                     onNodeDown(event, node);
                   }}
@@ -549,16 +594,7 @@ export function FlowCanvas({
                     onNodeKey(event, node);
                   }}
                 >
-                  <path d={toSvgPath(shape.outline)} className={styles.halo} />
-                  <path d={toSvgPath(shape.outline)} className={styles.shape} />
-                  {shape.detail && <path d={toSvgPath(shape.detail)} className={styles.shapeDetail} />}
-                  <text className={styles.label} textAnchor="middle" dominantBaseline="central">
-                    {lines.map((line, i) => (
-                      <tspan key={i} x={0} y={top + i * lead}>
-                        {line}
-                      </tspan>
-                    ))}
-                  </text>
+                  <NodeGraphic node={node} halo linked={Boolean(target)} />
                   {step !== undefined && (
                     <g className={styles.stepBadge} transform={`translate(${-w / 2 + 4} ${-h / 2 + 2})`}>
                       <circle r={11} />
@@ -569,7 +605,7 @@ export function FlowCanvas({
                   )}
                   {showHandles &&
                     SIDES.map((side) => {
-                      const p = anchor({ kind: node.kind, x: 0, y: 0 }, side);
+                      const p = anchor({ ...node, x: 0, y: 0 }, side);
                       return (
                         <circle
                           key={side}
@@ -583,6 +619,19 @@ export function FlowCanvas({
                         />
                       );
                     })}
+                  {resizable && (
+                    <rect
+                      className={styles.resizeGrip}
+                      x={w / 2 - 7}
+                      y={h / 2 - 7}
+                      width={14}
+                      height={14}
+                      rx={3}
+                      onPointerDown={(event) => {
+                        onResizeDown(event, node);
+                      }}
+                    />
+                  )}
                 </g>
               );
             })}
@@ -634,7 +683,7 @@ export function FlowCanvas({
         />
       )}
 
-      {diagram.nodes.length === 0 && (
+      {diagram.nodes.length === 0 && type !== 'mockup' && (
         <div className={styles.emptyCanvas}>
           <p>{tx.emptyCanvas}</p>
           <button type="button" className={styles.linkButton} onClick={onEmptyAction}>
@@ -676,7 +725,7 @@ export function FlowCanvas({
         </button>
       </div>
 
-      {kindsUsed.length > 0 && (
+      {kindsUsed.length > 0 && type !== 'mockup' && (
         <div ref={legendRef} className={styles.legend}>
           <div className={styles.legendHead}>
             <span>{tx.legend}</span>
@@ -752,7 +801,7 @@ function InlineEditor({
 }) {
   const [value, setValue] = useState(node.label);
   const done = useRef(false);
-  const { w, h } = NODE_SIZE[node.kind];
+  const { w, h } = nodeSize(node);
   const width = Math.max(160, w * view.k);
   const height = Math.max(56, h * view.k * 0.8);
   const style: CSSProperties = {

@@ -222,7 +222,7 @@
 
 .tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
@@ -1325,6 +1325,531 @@
 .historyActions .iconButton {
   width: 2rem;
   height: 2rem;
+}
+
+/* ── Formas de base de datos y de pantallas ──────────────────────────────────────────────── */
+
+/* Más específico que los estados del nodo (hover, foco, ruta): el relleno del tipo se mantiene. */
+.shape[data-fill='solid'],
+.node:hover .shape[data-fill='solid'],
+.node[data-state] .shape[data-fill='solid'] {
+  fill: var(--c);
+  stroke: color-mix(in srgb, var(--c) 80%, var(--flow-ink));
+}
+
+.shape[data-fill='paper'],
+.node:hover .shape[data-fill='paper'],
+.node[data-state] .shape[data-fill='paper'] {
+  fill: var(--color-surface);
+}
+
+.node:hover .shape[data-fill='ghost'],
+.node[data-state] .shape[data-fill='ghost'],
+.shape[data-fill='ghost'] {
+  fill: transparent;
+  stroke: var(--color-border-strong);
+  stroke-width: 1.25;
+  stroke-dasharray: 6 4;
+}
+
+.shapeDetail[data-fill='solid'] {
+  stroke: var(--color-text-on-accent);
+}
+
+.shapeDetail[data-fill='paper'] {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.label[data-role='muted'] {
+  fill: var(--color-text-secondary);
+}
+
+.label[data-role='onAccent'] {
+  fill: #fff;
+}
+
+.shapeIcon[data-fill='solid'] path:first-child {
+  fill: var(--c);
+}
+
+.shapeIcon[data-fill='ghost'] path:first-child {
+  fill: none;
+  stroke-dasharray: 14 9;
+}
+
+.linkBadge path:first-child {
+  fill: var(--color-text-link);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.linkArrow {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.deviceFrame > rect:first-child {
+  fill: color-mix(in srgb, var(--color-surface) 70%, var(--color-background));
+  stroke: var(--color-border-strong);
+  stroke-width: 2;
+}
+
+.deviceNotch,
+.deviceDot {
+  fill: var(--color-border-strong);
+}
+
+.deviceBar {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.resizeGrip {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  cursor: nwse-resize;
+}
+
+/* ── Inspector: columnas, tamaño ─────────────────────────────────────────────────────────── */
+
+.fieldList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fieldRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 3.4rem 2rem;
+  gap: 4px;
+  align-items: center;
+}
+
+.fieldRow input,
+.fieldRow select,
+.sizeField input {
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--input-radius);
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.fieldRow .iconButton {
+  width: 2rem;
+  height: 2rem;
+}
+
+.sizeRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.sizeField {
+  display: grid;
+  gap: 2px;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+/* ── Páginas del proyecto ────────────────────────────────────────────────────────────────── */
+
+.pages {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.titleIcon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-accent);
+}
+
+.pageList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pageItem {
+  display: flex;
+  align-items: center;
+  margin-inline-start: calc(min(var(--depth, 0), 3) * 0.625rem);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 10px;
+  background: var(--color-background);
+}
+
+.pageItem[data-current] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.pageOpen {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.pageOpen .badge {
+  position: static;
+  margin-inline-start: auto;
+}
+
+.pageIcon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-accent);
+}
+
+.pageBranch {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--color-text-tertiary);
+}
+
+.pageItem .historyActions {
+  padding: 0 4px;
+}
+
+.addPages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.addPage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 2rem;
+  padding: 0 10px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.addPage svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+  color: var(--color-accent);
+}
+
+.addPage:hover:not(:disabled) {
+  border-style: solid;
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+}
+
+.addPage:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Migas de pan: dónde está la página abierta dentro del proyecto. */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 10px;
+  background: var(--color-surface);
+  font-size: 0.8125rem;
+}
+
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crumbs li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.crumbs li > svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--color-text-tertiary);
+}
+
+.crumbs li button,
+.crumbs li span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 1.75rem;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.crumbs li button:hover {
+  background: var(--color-accent-subtle);
+}
+
+.crumbs li span {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  cursor: default;
+}
+
+.crumbsAll {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ── Simulación ──────────────────────────────────────────────────────────────────────────── */
+
+.simDialog {
+  width: min(72rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 24px 64px rgb(15 23 42 / 0.28);
+}
+
+.simDialog::backdrop {
+  background: rgb(15 23 42 / 0.55);
+}
+
+.simPanel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.simHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.simTitle h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+}
+
+.simEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.simEyebrow svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.simActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.simButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 2.25rem;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.simButton svg,
+.simClose svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.simButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.simClose {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.simClose:hover,
+.simButton:hover:not(:disabled) {
+  background: var(--color-accent-subtle);
+}
+
+.simBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.simScreen {
+  display: block;
+  width: 100%;
+  max-height: min(72dvh, 52rem);
+  border-radius: 12px;
+  background: var(--color-background);
+}
+
+.simEdge {
+  fill: none;
+}
+
+.simEdge path {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.simEdge polygon {
+  fill: currentColor;
+}
+
+.simHot {
+  cursor: pointer;
+  outline: none;
+}
+
+.simHot .shape {
+  transition: stroke-width 150ms ease;
+}
+
+.simHot:hover .shape,
+.simHot:focus-visible .shape {
+  stroke: var(--color-focus);
+  stroke-width: 3.5;
+}
+
+.simScreen[data-flash] .simHot .shape {
+  stroke: var(--color-text-link);
+  stroke-width: 4;
+}
+
+.simSide {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.simScreens {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.simScreens button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.simScreens button:hover {
+  background: var(--color-accent-subtle);
+}
+
+.simScreens button[aria-current='page'] {
+  border-color: var(--color-accent);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .simBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .simPanel {
+    padding: var(--space-3);
+  }
 }
 
 /* ── Debajo del área de trabajo ──────────────────────────────────────────────────────────── */

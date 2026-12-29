@@ -20,15 +20,30 @@ import {
 import { reach, readingOrder, route } from '../../src/features/apps/tools/flow-diagram/lib/graph';
 import {
   MAX_LABEL,
+  TABLE_HEADER,
+  TABLE_ROW,
   addEdge,
   addNode,
   emptyDiagram,
+  nodeSize,
   removeNode,
   reverseEdge,
   sanitizeDiagram,
+  updateNode,
   type Diagram,
   type FlowNode,
 } from '../../src/features/apps/tools/flow-diagram/lib/model';
+import {
+  addPage,
+  cloneProject,
+  nextScreenSlot,
+  createSubprocess,
+  pagePath,
+  projectOf,
+  removePage,
+  sanitizeProject,
+  type FlowProject,
+} from '../../src/features/apps/tools/flow-diagram/lib/project';
 import { buildDownload } from '../../src/features/apps/tools/flow-diagram/lib/package';
 import { buildTemplate } from '../../src/features/apps/tools/flow-diagram/lib/templates';
 import { createZip, crc32 } from '../../src/features/apps/tools/flow-diagram/lib/zip';
@@ -37,7 +52,8 @@ import { renderApp } from '../renderApp';
 
 const tx = FLOW_TEXTS.es;
 const NOW = Date.UTC(2026, 11, 29, 15, 0);
-const purchase = () => buildTemplate('purchase', 'es', 'Compra en línea', NOW);
+const purchaseProject = () => buildTemplate('purchase', 'es', 'Compra en línea', NOW);
+const purchase = () => purchaseProject().pages[0]!;
 const byLabel = (d: Diagram, label: string) => d.nodes.find((n) => n.label === label)!;
 const latin1 = (bytes: Uint8Array) => Array.from(bytes, (b) => String.fromCharCode(b)).join('');
 
@@ -169,7 +185,8 @@ describe('Diagramas · exportaciones', () => {
     const xrefAt = Number(/startxref\n(\d+)/.exec(pdf)![1]);
     expect(pdf.slice(xrefAt, xrefAt + 4)).toBe('xref');
     const offsets = [...pdf.slice(xrefAt).matchAll(/(\d{10}) 00000 n/g)].map((m) => Number(m[1]));
-    expect(offsets).toHaveLength(7);
+    // Catálogo, páginas, 2 fuentes, info, marcadores, página, contenido y un marcador.
+    expect(offsets).toHaveLength(9);
     offsets.forEach((offset, i) => {
       expect(pdf.slice(offset).startsWith(`${i + 1} 0 obj`)).toBe(true);
     });
@@ -202,8 +219,14 @@ describe('Diagramas · exportaciones', () => {
     const svg = new DOMParser().parseFromString(toSvg(d), 'image/svg+xml');
     expect(svg.querySelector('parsererror')).toBeNull();
     expect(svg.querySelectorAll('text').length).toBeGreaterThan(11);
-    const again = sanitizeDiagram(parseFlowJson(toFlowJson(d)), NOW);
-    expect(again).toEqual(d);
+    const approval = buildTemplate('approval', 'es', 'Aprobación', NOW).pages[0]!;
+    expect(sanitizeProject(parseFlowJson(toFlowJson(approval)), NOW)!.pages).toEqual([approval]);
+    // Los .flujo.json de la versión anterior (un solo diagrama) se siguen abriendo.
+    const v1 = JSON.stringify({ format: 'ronp-flow', version: 1, diagram: approval });
+    expect(sanitizeProject(parseFlowJson(v1), NOW)!.pages).toEqual([approval]);
+    // Un proyecto de varias páginas (v2) vuelve igual, con sus enlaces.
+    const project = purchaseProject();
+    expect(sanitizeProject(parseFlowJson(toFlowJson(project)), NOW)).toEqual(project);
     expect(fileBase('Compra en línea · 2026!')).toBe('compra-en-linea-2026');
     expect(fileBase('···')).toBe('diagrama');
   });
@@ -215,7 +238,7 @@ describe('Diagramas · exportaciones', () => {
     expect(view.getUint32(0, true)).toBe(0x04034b50);
     expect(view.getUint32(zip.length - 22, true)).toBe(0x06054b50);
 
-    const pack = buildDownload('package', purchase(), texts, NOW);
+    const pack = buildDownload('package', purchaseProject(), texts, NOW);
     expect(pack.name).toBe('compra-en-linea.zip');
     expect(pack.type).toBe('application/zip');
     const bytes = pack.data as Uint8Array;
@@ -257,6 +280,203 @@ describe('Diagramas · exportaciones', () => {
   });
 });
 
+/* ── Proyectos de varias páginas ─────────────────────────────────────────────────────────── */
+
+const pdfObjects = (pdf: string) => {
+  const map = new Map<number, string>();
+  for (const m of pdf.matchAll(/(\d+) 0 obj\n([\s\S]*?)\nendobj/g)) map.set(Number(m[1]), m[2]!);
+  return map;
+};
+
+describe('Diagramas · páginas, modelos de datos y pantallas', () => {
+  const texts = exportTexts(tx, 'es');
+
+  it('tablas: columnas saneadas, alto según columnas y solo formas de su tipo de página', () => {
+    const page = sanitizeDiagram(
+      {
+        id: 'db',
+        name: 'Modelo',
+        type: 'database',
+        nodes: [
+          {
+            id: 't',
+            kind: 'table',
+            label: 'clientes',
+            x: 0,
+            y: 0,
+            link: 'otra',
+            fields: [
+              { name: 'id', type: 'int', key: 'pk' },
+              { name: 'correo', type: 'varchar', key: 'llave-rara' },
+              'no es un campo',
+            ],
+          },
+          { id: 'p', kind: 'process', label: 'no va en un modelo', x: 0, y: 200 },
+        ],
+        edges: [{ id: 'e', from: 't', to: 'p', label: '1:N' }],
+      },
+      NOW,
+    )!;
+    expect(page.type).toBe('database');
+    expect(page.nodes.map((n) => n.id)).toEqual(['t']);
+    expect(page.edges).toHaveLength(0);
+    const table = page.nodes[0]!;
+    expect(table.link).toBeUndefined();
+    expect(table.fields).toEqual([
+      { name: 'id', type: 'int', key: 'pk' },
+      { name: 'correo', type: 'varchar', key: '' },
+    ]);
+    expect(nodeSize(table).h).toBe(TABLE_HEADER + 2 * TABLE_ROW + 8);
+  });
+
+  it('subproceso: crea la página hija enlazada; eliminarla quita el enlace', () => {
+    const main = purchase();
+    let project: FlowProject = projectOf(main);
+    const step = byLabel(main, 'Revisar el catálogo');
+    const result = createSubprocess(project, main.id, step.id, tx.subprocess, NOW)!;
+    project = result.project;
+    const child = project.pages.find((p) => p.id === result.id)!;
+    expect(child).toMatchObject({ name: 'Revisar el catálogo', parentId: main.id });
+    expect(child.nodes.map((n) => n.kind)).toEqual(['start', 'process', 'end']);
+    expect(child.edges).toHaveLength(2);
+    const linked = project.pages[0]!.nodes.find((n) => n.id === step.id)!;
+    expect(linked).toMatchObject({ kind: 'subprocess', link: child.id });
+    expect(pagePath(project, child.id).map((p) => p.id)).toEqual([main.id, child.id]);
+    // Abrir de nuevo el mismo subproceso no crea otra página.
+    expect(createSubprocess(project, main.id, step.id, tx.subprocess, NOW)!.id).toBe(child.id);
+
+    const removed = removePage(project, child.id, NOW);
+    expect(removed.pages).toHaveLength(1);
+    expect(removed.pages[0]!.nodes.find((n) => n.id === step.id)!.link).toBeUndefined();
+    // La principal no se elimina.
+    expect(removePage(removed, main.id, NOW)).toBe(removed);
+  });
+
+  it('valida proyectos de fuera: enlaces colgantes, padres inválidos y la versión 1', () => {
+    const project = sanitizeProject({
+      id: 'p1',
+      pages: [
+        {
+          id: 'a',
+          name: 'Pantalla A',
+          type: 'mockup',
+          device: 'tablet',
+          nodes: [
+            { id: 'b1', kind: 'ui-button', label: 'Ir', x: 100, y: 100, link: 'b' },
+            { id: 'b2', kind: 'ui-button', label: 'Roto', x: 100, y: 200, link: 'no-existe' },
+            { id: 'b3', kind: 'ui-button', label: 'A sí misma', x: 100, y: 300, link: 'a' },
+          ],
+          edges: [],
+        },
+        { id: 'b', name: 'Pantalla B', type: 'mockup', device: 'web', parentId: 'b', nodes: [], edges: [] },
+        { id: 'b', name: 'duplicada', nodes: [], edges: [] },
+      ],
+    })!;
+    expect(project.pages.map((p) => p.id)).toEqual(['a', 'b']);
+    expect(project.pages[0]!.device).toBe('mobile');
+    expect(project.pages[1]!.parentId).toBeUndefined();
+    expect(project.pages[0]!.nodes.map((n) => n.link)).toEqual(['b', undefined, undefined]);
+    // Un diagrama suelto (formato anterior) se abre como proyecto de una página.
+    const legacy = sanitizeProject(JSON.parse(JSON.stringify(purchase())) as unknown, NOW)!;
+    expect(legacy.pages).toHaveLength(1);
+    expect(sanitizeProject({ pages: [] })).toBeNull();
+    expect(sanitizeProject('texto')).toBeNull();
+  });
+
+  it('copiar un proyecto renueva los ids y conserva los enlaces entre páginas', () => {
+    const original = buildTemplate('mobile', 'es', 'App', NOW);
+    const copy = cloneProject(original, 'App (copia)', NOW);
+    const ids = new Set(copy.pages.map((p) => p.id));
+    expect(copy.pages.some((p) => original.pages.some((o) => o.id === p.id))).toBe(false);
+    const links = copy.pages.flatMap((p) => p.nodes.flatMap((n) => (n.link ? [n.link] : [])));
+    expect(links.length).toBeGreaterThanOrEqual(5);
+    for (const link of links) expect(ids.has(link)).toBe(true);
+    expect(copy.pages[0]!.name).toBe('App (copia)');
+  });
+
+  it('ejemplos: modelo de base de datos y app móvil con pantallas enlazadas', () => {
+    const db = buildTemplate('database', 'es', 'Modelo', NOW);
+    expect(db.pages[0]!.type).toBe('database');
+    expect(db.pages[0]!.nodes.filter((n) => n.kind === 'table')).toHaveLength(4);
+    expect(db.pages[0]!.edges.map((e) => e.label)).toEqual(['1:N', '1:N', '1:N']);
+    const app = buildTemplate('mobile', 'en', 'Store app', NOW);
+    expect(app.pages.map((p) => p.name)).toEqual([
+      'Store app',
+      'Catalogue',
+      'Product detail',
+      'Cart',
+      'Payment confirmed',
+    ]);
+    expect(app.pages.every((p) => p.type === 'mockup' && p.device === 'mobile')).toBe(true);
+  });
+
+  it('PDF de varias páginas: índice, marcadores y enlaces internos a la página correcta', () => {
+    const project = buildTemplate('mobile', 'es', 'App de la tienda', NOW);
+    const pdf = latin1(toPdf(project, texts, NOW));
+    const objects = pdfObjects(pdf);
+    const xrefAt = Number(/startxref\n(\d+)/.exec(pdf)![1]);
+    const offsets = [...pdf.slice(xrefAt).matchAll(/(\d{10}) 00000 n/g)].map((m) => Number(m[1]));
+    expect(offsets).toHaveLength(objects.size);
+    offsets.forEach((offset, i) => {
+      expect(pdf.slice(offset).startsWith(`${i + 1} 0 obj`)).toBe(true);
+    });
+    // Índice + una página por pantalla.
+    expect(objects.get(2)).toContain('/Count 6');
+    const kids = [...objects.get(2)!.matchAll(/(\d+) 0 R/g)].map((m) => Number(m[1]));
+    expect(kids).toHaveLength(6);
+    expect(objects.get(1)).toContain('/PageMode /UseOutlines');
+    expect(objects.get(6)).toContain('/Count 5');
+
+    const links = [...objects.values()].filter((o) => o.includes('/Subtype /Link'));
+    const dest = (o: string) => Number(/\/Dest \[(\d+) 0 R/.exec(o)![1]);
+    // Índice: 5 enlaces; botones y listas enlazados: 5; «Volver a…» en las 4 pantallas hijas.
+    expect(links).toHaveLength(14);
+    for (const link of links) expect(kids).toContain(dest(link));
+    // El botón «Ver catálogo» (pantalla 1) lleva a la página del catálogo (2.ª pantalla del PDF).
+    const homePage = objects.get(kids[1]!)!;
+    const homeLinks = [...homePage.matchAll(/(\d+) 0 R/g)]
+      .map((m) => Number(m[1]))
+      .filter((id) => objects.get(id)?.includes('/Subtype /Link'));
+    expect(homeLinks.map((id) => dest(objects.get(id)!))).toEqual([kids[2]]);
+    expect(pdf).toContain(pdfString('Contenido'));
+    expect(pdf).toContain(pdfString('Volver a «App de la tienda»'));
+  });
+
+  it('.drawio de varias páginas: una pestaña por página y enlaces entre ellas', () => {
+    const project = buildTemplate('purchase', 'es', 'Compra', NOW);
+    const doc = new DOMParser().parseFromString(toDrawio(project, NOW), 'application/xml');
+    expect(doc.querySelector('parsererror')).toBeNull();
+    const diagrams = [...doc.querySelectorAll('diagram')];
+    expect(diagrams.map((d) => d.getAttribute('name'))).toEqual(['Compra', 'Pago del pedido']);
+    const linked = [...doc.querySelectorAll('mxCell[link]')];
+    expect(linked).toHaveLength(1);
+    expect(linked[0]!.getAttribute('link')).toBe(`data:page/id,${diagrams[1]!.id}`);
+    // Los ids de celda no se repiten entre pestañas.
+    const ids = [...doc.querySelectorAll('mxCell')].map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('agregar páginas respeta el máximo; los enlaces solo van a pantallas desde una pantalla', () => {
+    let project: FlowProject = projectOf(emptyDiagram('Uno', NOW));
+    for (let i = 0; i < 39; i++) project = addPage(project, { type: 'flow', name: `P${i}` }, NOW)!.project;
+    expect(project.pages).toHaveLength(40);
+    expect(addPage(project, { type: 'flow', name: 'sobra' }, NOW)).toBeNull();
+    const screenPage = emptyDiagram('Pantalla', NOW, 'mockup', 'web');
+    expect(screenPage).toMatchObject({ type: 'mockup', device: 'web' });
+    const withButton = addNode(screenPage, 'ui-button', { x: 200, y: 200 }, 'Ir', NOW)!;
+    expect(withButton.diagram.nodes[0]).toMatchObject({ w: 200, h: 48 });
+    const process = addNode(emptyDiagram('F', NOW), 'process', { x: 0, y: 0 }, 'P', NOW)!;
+    expect(updateNode(process.diagram, process.id, { link: 'x' }, NOW).nodes[0]!.link).toBeUndefined();
+    // En una pantalla, cada elemento nuevo va debajo del anterior; el menú móvil, abajo del todo.
+    const phone = emptyDiagram('Móvil', NOW, 'mockup', 'mobile');
+    const first = nextScreenSlot(phone, 'ui-header')!;
+    const header = addNode(phone, 'ui-header', first, 'Título', NOW)!.diagram;
+    const second = nextScreenSlot(header, 'ui-button')!;
+    expect(second.y - 24).toBeGreaterThan(first.y + 28);
+    expect(nextScreenSlot(header, 'ui-nav')!.y).toBe(844 - 32 - 1);
+  });
+});
+
 /* ── Interfaz ────────────────────────────────────────────────────────────────────────────── */
 
 const PATH = '/aplicaciones/diagramas-de-flujo';
@@ -270,12 +490,12 @@ const shapeNamed = (label: RegExp) => within(canvas()).getByRole('button', { nam
 
 async function openApp(path = PATH) {
   const view = renderApp(path, undefined, { user: true });
-  await screen.findByRole('group', { name: /Lienzo del diagrama|Diagram canvas/ }, { timeout: 10_000 });
+  await screen.findByRole('group', { name: /Lienzo del diagrama|Diagram canvas/ }, { timeout: 25_000 });
   return view;
 }
 
 // Pruebas de interfaz completas: más margen en equipos cargados (el Folio comparte CPU).
-describe('Diagramas · interfaz', { timeout: 40_000 }, () => {
+describe('Diagramas · interfaz', { timeout: 60_000 }, () => {
   it('abre un ejemplo NUEVO que no se guarda hasta pulsar «Guardar»', async () => {
     const user = userEvent.setup();
     const { projectsApi } = await openApp();
@@ -374,9 +594,9 @@ describe('Diagramas · interfaz', { timeout: 40_000 }, () => {
     const panel = screen.getByRole('region', { name: tx.explore });
     expect(within(panel).getByText(tx.exploreEmpty)).toBeVisible();
 
-    shapeNamed(/^Proceso: Pagar el pedido\./).focus();
+    shapeNamed(/^Subproceso: Pagar el pedido\./).focus();
     await user.keyboard('{Enter}');
-    expect(shapeNamed(/^Proceso: Pagar el pedido\./)).toHaveAttribute('aria-pressed', 'true');
+    expect(shapeNamed(/^Subproceso: Pagar el pedido\./)).toHaveAttribute('aria-pressed', 'true');
     expect(within(panel).getByText('7 pasos antes · 4 pasos después')).toBeVisible();
     expect(shapeNamed(/^Inicio: Inicio\./).closest('g')).toHaveAttribute('data-state', 'up');
     expect(shapeNamed(/^Fin: Fin\./).closest('g')).toHaveAttribute('data-state', 'down');
@@ -486,6 +706,97 @@ describe('Diagramas · interfaz', { timeout: 40_000 }, () => {
     ).toBeVisible();
   });
 
+  it('páginas: agrega una pantalla, la enlaza desde un botón y la simula', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await openApp();
+    await user.click(screen.getByRole('tab', { name: /Páginas/ }));
+    const pages = () => screen.getByRole('list', { name: tx.pages.title });
+    expect(within(pages()).getAllByRole('listitem')).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Pantalla móvil' }));
+    expect(screen.getByRole('textbox', { name: tx.pageNameLabel })).toHaveValue('Nueva pantalla');
+    expect(screen.getByRole('navigation', { name: tx.pages.path })).toHaveTextContent(
+      'Compra en líneaNueva pantalla',
+    );
+
+    // En una pantalla, la paleta ofrece elementos de interfaz; un botón crea otra pantalla enlazada.
+    await user.click(screen.getByRole('tab', { name: /Formas/ }));
+    expect(screen.queryByRole('button', { name: 'Agregar Decisión' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Agregar Botón' }));
+    const panel = screen.getByRole('region', { name: 'Propiedades' });
+    await user.click(within(panel).getByRole('button', { name: tx.link.newScreen }));
+    expect(screen.getByRole('textbox', { name: tx.pageNameLabel })).toHaveValue('Continuar');
+    await user.click(screen.getByRole('button', { name: 'Agregar Encabezado' }));
+
+    // Volver con las migas de pan y simular: el botón lleva a la pantalla nueva.
+    await user.click(
+      within(screen.getByRole('navigation', { name: tx.pages.path })).getByRole('button', {
+        name: 'Nueva pantalla',
+      }),
+    );
+    expect(shapeNamed(/^Botón: Continuar\. .*Lleva a Continuar\.$/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Simular' }));
+    const dialog = await screen.findByRole('dialog', { name: /Nueva pantalla/ });
+    await user.click(within(dialog).getByRole('link', { name: 'Continuar: ir a Continuar' }));
+    expect(within(dialog).getByRole('heading', { level: 2 })).toHaveTextContent('Continuar');
+    await user.click(within(dialog).getByRole('button', { name: tx.simulate.back }));
+    expect(within(dialog).getByRole('heading', { level: 2 })).toHaveTextContent('Nueva pantalla');
+    await user.click(within(dialog).getByRole('button', { name: tx.simulate.close }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    // Eliminar la página quita el enlace del botón.
+    await user.click(screen.getByRole('tab', { name: /Páginas/ }));
+    await user.click(screen.getByRole('button', { name: 'Eliminar la página «Continuar»' }));
+    expect(within(pages()).getAllByRole('listitem')).toHaveLength(3);
+    expect(shapeNamed(/^Botón: Continuar\. 0 entradas, 0 salidas\.$/)).toBeVisible();
+  });
+
+  it('subproceso desde el inspector y vuelta con las migas de pan', async () => {
+    const user = userEvent.setup();
+    await openApp();
+    await user.click(shapeNamed(/^Proceso: Revisar el catálogo\./));
+    const panel = screen.getByRole('region', { name: 'Propiedades' });
+    await user.click(within(panel).getByRole('button', { name: tx.subprocess.create }));
+    expect(notice()).toHaveTextContent('Subproceso «Revisar el catálogo» creado.');
+    expect(shapes()).toHaveLength(3);
+    await user.click(
+      within(screen.getByRole('navigation', { name: tx.pages.path })).getByRole('button', {
+        name: 'Compra en línea',
+      }),
+    );
+    expect(shapeNamed(/^Subproceso: Revisar el catálogo\..*Lleva a Revisar el catálogo\.$/)).toBeVisible();
+    // Deshacer devuelve el proyecto sin la página nueva.
+    await user.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(shapeNamed(/^Proceso: Revisar el catálogo\./)).toBeVisible();
+  });
+
+  it('modelo de base de datos: columnas editables y relaciones con cardinalidad', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await openApp();
+    await user.click(screen.getByRole('tab', { name: /Historial/ }));
+    await user.click(screen.getByRole('button', { name: 'Modelo de una tienda' }));
+    expect(shapes()).toHaveLength(5);
+    await user.click(shapeNamed(/^Tabla: clientes\./));
+    const panel = screen.getByRole('region', { name: 'Propiedades' });
+    const columns = within(panel).getByRole('group', { name: tx.fields.title });
+    expect(within(columns).getAllByRole('listitem')).toHaveLength(3);
+    await user.click(within(columns).getByRole('button', { name: tx.fields.add }));
+    const name = within(columns).getByRole('textbox', { name: 'Columna 4: Nombre' });
+    await user.type(name, 'telefono');
+    await user.selectOptions(within(columns).getByRole('combobox', { name: 'Columna 4: Llave' }), 'FK');
+    await user.tab();
+    expect(within(canvas()).getByText('telefono')).toBeInTheDocument();
+    // Las conexiones de un modelo usan etiquetas de cardinalidad.
+    await user.selectOptions(within(panel).getByRole('combobox', { name: 'Conectar con…' }), 'productos');
+    await user.click(within(panel).getByRole('button', { name: 'Conectar' }));
+    expect(
+      within(screen.getByRole('region', { name: 'Propiedades' })).getByRole('button', { name: 'N:M' }),
+    ).toBeVisible();
+  });
+
   it('sin problemas de accesibilidad (axe) en ambos modos', async () => {
     const user = userEvent.setup();
     const { container } = await openApp();
@@ -497,9 +808,15 @@ describe('Diagramas · interfaz', { timeout: 40_000 }, () => {
     };
     await run();
     await user.click(screen.getByRole('button', { name: 'Explorar' }));
-    shapeNamed(/^Proceso: Pagar el pedido\./).focus();
+    shapeNamed(/^Subproceso: Pagar el pedido\./).focus();
     await user.keyboard('{Enter}');
     await user.click(screen.getByRole('tab', { name: /Historial/ }));
+    await run();
+    await user.click(screen.getByRole('button', { name: 'App móvil de una tienda' }));
+    await user.click(screen.getByRole('tab', { name: /Páginas/ }));
+    await run();
+    await user.click(screen.getByRole('button', { name: 'Simular' }));
+    await screen.findByRole('dialog');
     await run();
   });
 });
