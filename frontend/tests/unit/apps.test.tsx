@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NAV_ITEMS } from '../../src/app/navigation';
+import { matchesSearch, normalizeSearch } from '../../src/features/apps/data/appSearch';
 import { APPS_PATH, USEFUL_APPS } from '../../src/features/apps/data/appsRegistry';
 import { DRAFT_KEY, readDraft } from '../../src/features/apps/tools/markdown-pdf/lib/draft';
 import {
@@ -61,10 +62,12 @@ describe('Aplicaciones · catálogo', () => {
     expect(document.title).toBe('Aplicaciones útiles | RONP Dev Studio');
     const list = within(main()).getByRole('list', { name: 'Aplicaciones disponibles' });
     expect(within(list).getByRole('heading', { level: 2, name: 'Markdown a PDF' })).toBeVisible();
-    expect(within(list).getByRole('link', { name: 'Abrir aplicación' })).toHaveAttribute(
-      'href',
-      '/aplicaciones/markdown-a-pdf',
-    );
+    expect(within(list).getByRole('heading', { level: 2, name: 'Diagramas de flujo' })).toBeVisible();
+    expect(
+      within(list)
+        .getAllByRole('link', { name: 'Abrir aplicación' })
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/aplicaciones/markdown-a-pdf', '/aplicaciones/diagramas-de-flujo']);
     const nav = screen.getAllByRole('navigation', { name: 'Navegación principal' })[0]!;
     expect(within(nav).getByRole('link', { name: 'Aplicaciones' })).toHaveAttribute('aria-current', 'page');
   });
@@ -72,15 +75,74 @@ describe('Aplicaciones · catálogo', () => {
   it('en inglés', async () => {
     renderApp('/en/aplicaciones');
     expect(await screen.findByRole('heading', { level: 1, name: 'Useful apps' })).toBeVisible();
-    expect(within(main()).getByRole('link', { name: 'Open app' })).toHaveAttribute(
-      'href',
-      '/en/aplicaciones/markdown-a-pdf',
-    );
+    expect(
+      within(main())
+        .getAllByRole('link', { name: 'Open app' })
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/en/aplicaciones/markdown-a-pdf', '/en/aplicaciones/diagramas-de-flujo']);
   });
 
   it('un slug desconocido muestra la página 404', async () => {
     renderApp('/aplicaciones/no-existe');
     expect(await screen.findByRole('heading', { level: 1, name: /no encontrada|no existe/i })).toBeVisible();
+  });
+});
+
+/* ── Buscador del catálogo ──────────────────────────────────────────────────────────────── */
+
+describe('Aplicaciones · buscador', () => {
+  const cards = () =>
+    within(within(main()).getByRole('list', { name: 'Aplicaciones disponibles' }))
+      .getAllByRole('heading', { level: 2 })
+      .map((h) => h.textContent);
+  const count = () => within(screen.getByRole('search')).getByRole('status');
+
+  it('normaliza tildes y mayúsculas, y exige todas las palabras', () => {
+    expect(normalizeSearch('  Diagráma ÑANDÚ ')).toBe('diagrama nandu');
+    expect(matchesSearch('Diagramas de flujo · PDF', 'diagrama pdf')).toBe(true);
+    expect(matchesSearch('Diagramas de flujo · PDF', 'pdf flujo')).toBe(true);
+    expect(matchesSearch('Diagramas de flujo', 'diagrama markdown')).toBe(false);
+    expect(matchesSearch('Cualquier cosa', '   ')).toBe(true);
+  });
+
+  it('filtra mientras se escribe (sin tildes) y se limpia con Escape', async () => {
+    const user = userEvent.setup();
+    renderApp('/aplicaciones');
+    const input = await screen.findByRole('searchbox', { name: 'Buscar aplicaciones' });
+    expect(count()).toHaveTextContent('2 aplicaciones disponibles');
+    await user.type(input, 'diagráma');
+    expect(cards()).toEqual(['Diagramas de flujo']);
+    expect(count()).toHaveTextContent('1 de 2 aplicaciones');
+    await user.clear(input);
+    await user.type(input, 'pdf');
+    expect(cards()).toEqual(['Markdown a PDF', 'Diagramas de flujo']);
+    expect(count()).toHaveTextContent('2 de 2 aplicaciones');
+    await user.keyboard('{Escape}');
+    expect(input).toHaveValue('');
+  });
+
+  it('sin resultados muestra un aviso y vuelve a todas', async () => {
+    const user = userEvent.setup();
+    renderApp('/aplicaciones?q=zzz');
+    expect(await screen.findByText('Ninguna aplicación coincide con «zzz».')).toBeVisible();
+    expect(within(main()).queryByRole('list', { name: 'Aplicaciones disponibles' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Ver todas las aplicaciones' }));
+    expect(cards()).toHaveLength(2);
+    expect(screen.getByRole('searchbox', { name: 'Buscar aplicaciones' })).toHaveFocus();
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar aplicaciones' }), 'md');
+    await user.click(screen.getByRole('button', { name: 'Borrar búsqueda' }));
+    expect(cards()).toHaveLength(2);
+  });
+
+  it('en inglés, con palabras clave propias', async () => {
+    renderApp('/en/aplicaciones?q=flowchart');
+    await screen.findByRole('searchbox', { name: 'Search apps' });
+    expect(
+      within(main())
+        .getAllByRole('heading', { level: 2 })
+        .map((h) => h.textContent),
+    ).toEqual(['Flowcharts']);
+    expect(within(screen.getByRole('search')).getByRole('status')).toHaveTextContent('1 of 2 apps');
   });
 });
 

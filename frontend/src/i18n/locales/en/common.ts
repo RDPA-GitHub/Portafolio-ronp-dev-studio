@@ -550,6 +550,16 @@ export const en: Messages = {
     back: 'All apps',
     loading: 'Loading app…',
     pageTitle: '{name} · Apps · RONP Dev Studio',
+    search: {
+      label: 'Search apps',
+      placeholder: 'E.g. PDF, diagram, Markdown…',
+      clear: 'Clear search',
+      countAll: '{total} apps available',
+      countOne: '1 of {total} apps',
+      countMany: '{count} of {total} apps',
+      empty: 'No app matches “{query}”.',
+      showAll: 'Show all apps',
+    },
     features: {
       local: 'No uploads',
       noAccount: 'No account',
@@ -559,6 +569,13 @@ export const en: Messages = {
       markdownPdf: {
         name: 'Markdown to PDF',
         summary: 'Write or open a Markdown file, check the preview and export it to a clean PDF.',
+        keywords: 'document text export print report md converter',
+      },
+      flowDiagram: {
+        name: 'Flowcharts',
+        summary:
+          'Draw flowcharts, explore their point-to-point connections in colour and download them as a package with a PDF and an editable file. Your history is kept in the browser.',
+        keywords: 'diagram flow process flowchart drawio diagrams.net chart map zip editable',
       },
     },
   },

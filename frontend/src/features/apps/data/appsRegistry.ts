@@ -1,4 +1,4 @@
-import { FileText, type LucideIcon } from 'lucide-react';
+import { FileText, Workflow, type LucideIcon } from 'lucide-react';
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import type { Messages } from '../../../i18n/locales/es/common';
 
@@ -33,6 +33,13 @@ export const USEFUL_APPS: readonly UsefulApp[] = [
     Icon: FileText,
     features: ['local', 'noAccount', 'free'],
     Component: lazy(() => import('../tools/markdown-pdf/MarkdownPdfApp.lazy')),
+  },
+  {
+    id: 'flowDiagram',
+    slug: 'diagramas-de-flujo',
+    Icon: Workflow,
+    features: ['local', 'noAccount', 'free'],
+    Component: lazy(() => import('../tools/flow-diagram/FlowDiagramApp.lazy')),
   },
 ];
 

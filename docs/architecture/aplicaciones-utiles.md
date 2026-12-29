@@ -7,7 +7,8 @@ sin cuentas, sin servidor y sin enviar archivos a ninguna parte.
 
 ```
 frontend/src/features/apps/
-├── AppsPage.tsx              catálogo (tarjetas)
+├── AppsPage.tsx              catálogo (tarjetas) con buscador
+├── data/appSearch.ts         búsqueda sin tildes ni mayúsculas, todas las palabras
 ├── AppDetailPage.tsx         /aplicaciones/:slug → carga la aplicación; slug desconocido = 404
 ├── data/appsRegistry.ts      ÚNICA lista de aplicaciones
 └── tools/<aplicación>/       código, estilos y textos propios de cada aplicación
@@ -42,6 +43,64 @@ saneado con DOMPurify.
   `localStorage` del propio navegador (validado al leer).
 - Limitación: con la CSP prevista (`img-src 'self' data:`) las imágenes remotas del Markdown no se
   muestran en producción.
+
+## Buscador del catálogo
+
+- Campo de búsqueda (`role="search"`) arriba de las tarjetas: filtra mientras se escribe por nombre,
+  resumen, rasgos y `keywords` de cada aplicación (`apps.items.<id>.keywords`, por idioma).
+- Ignora tildes y mayúsculas («diagráma» encuentra «Diagramas») y exige todas las palabras, en
+  cualquier orden. La consulta vive en la URL (`/aplicaciones?q=pdf`): se puede compartir.
+- Contador accesible («1 de 2 aplicaciones», `role="status"`), botón para borrar, Escape limpia y
+  aviso con «Ver todas» cuando no hay resultados.
+
+## Diagramas de flujo (`/aplicaciones/diagramas-de-flujo`)
+
+Editor de diagramas de flujo en el navegador, con referencia de interacción en Archify (alcance de
+un nodo, rutas punto a punto con pulso animado, colores por tipo). Sin dependencias nuevas.
+
+```
+tools/flow-diagram/
+├── FlowDiagramApp.tsx   estado, deshacer/rehacer, historial, descargas, modos Editar | Explorar
+├── FlowCanvas.tsx       lienzo SVG: arrastrar, conectar, zoom, edición en el lugar, leyenda
+├── FlowPanels.tsx       formas, historial, propiedades, explorar, descripción en texto
+├── texts.ts             textos es/en y ejemplos (compra en línea, aprobación de solicitud)
+└── lib/
+    ├── model.ts         tipos, operaciones puras y saneamiento de datos externos
+    ├── geometry.ts      formas, curvas de conexión y corte de texto (métricas de Helvetica)
+    ├── graph.ts         alcance aguas arriba/abajo, ruta más corta (BFS), orden de lectura
+    ├── history.ts       historial en localStorage (validado al leer, máx. 40 diagramas)
+    ├── exporters.ts     SVG, PDF vectorial, .drawio y JSON propio
+    ├── zip.ts           ZIP sin compresión con CRC32
+    └── package.ts       paquete descargable
+```
+
+- **Editar:** 7 tipos de forma (inicio, proceso, decisión, entrada/salida, base de datos, documento,
+  fin); agregar con clic o arrastrando desde el panel; mover (rejilla de 8 px, Alt = libre);
+  conectar arrastrando desde los puntos del borde o con «Conectar con…»; doble clic para editar el
+  texto; etiquetas y 8 colores por conexión (o «según la forma de origen»); invertir sentido,
+  duplicar, eliminar; deshacer/rehacer (100 pasos, Ctrl/⌘+Z/Y).
+- **Explorar:** al elegir una forma se resalta lo que llega a ella y lo que sigue, el resto se
+  atenúa y las conexiones alcanzadas muestran un pulso con su color. «Trazar ruta» marca origen y
+  destino (en el lienzo o con listas) y «Recorrer ruta» avanza paso a paso. La leyenda filtra por
+  tipo de forma. Solo usa conexiones dibujadas: nunca inventa caminos.
+- **Historial:** se guarda solo en este navegador; buscar, abrir, duplicar, descargar, eliminar;
+  nuevo en blanco o desde ejemplos; importar el `.flujo.json`. Al abrir por primera vez carga el
+  ejemplo «Compra en línea».
+- **Descarga en paquete (ZIP):** `<nombre>.pdf` (A4 vectorial, texto seleccionable, título, resumen
+  y leyenda), `<nombre>.drawio` (editable en diagrams.net, gratis), `<nombre>.flujo.json` (se
+  vuelve a abrir aquí), `<nombre>.svg` y `LEEME.txt`. También «Solo PDF» y «Solo editable».
+  El PDF y el SVG usan la misma geometría que la pantalla.
+- **Accesibilidad:** formas enfocables con nombre («Decisión: ¿Tiene cuenta?. 1 entradas, 2 salidas»),
+  teclado completo (flechas, Intro, Supr), panel de propiedades con alternativas a cada gesto y
+  «Descripción del diagrama en texto». Con movimiento reducido no hay pulsos; fuera de pantalla las
+  animaciones se pausan (`useSceneActivity`).
+- **Límites:** 150 formas, 300 conexiones, 80 caracteres por texto, importación de 1 MB. Todo dato
+  externo (localStorage o archivo) pasa por `sanitizeDiagram`.
+- **Verificación:** 20 pruebas unitarias (`tests/unit/flow-diagram.test.tsx`, incluye axe) y 25/25
+  comprobaciones en Chromium real (`docs/design/evidence/diagramas-flujo/`): arrastre, conexión,
+  soltar desde el panel, zoom, explorar, ruta, historial tras recargar, descargas, temas, móvil,
+  movimiento reducido y sin desbordes de 360 a 1920 px. El PDF descargado se validó aparte
+  (pypdfium2: texto con tildes extraíble; render en `pdf-exportado.png`).
 
 ## Navegación
 

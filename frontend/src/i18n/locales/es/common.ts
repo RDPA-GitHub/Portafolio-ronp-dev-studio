@@ -558,6 +558,16 @@ export const es = {
     back: 'Todas las aplicaciones',
     loading: 'Cargando aplicación…',
     pageTitle: '{name} · Aplicaciones · RONP Dev Studio',
+    search: {
+      label: 'Buscar aplicaciones',
+      placeholder: 'Ej.: PDF, diagrama, Markdown…',
+      clear: 'Borrar búsqueda',
+      countAll: '{total} aplicaciones disponibles',
+      countOne: '1 de {total} aplicaciones',
+      countMany: '{count} de {total} aplicaciones',
+      empty: 'Ninguna aplicación coincide con «{query}».',
+      showAll: 'Ver todas las aplicaciones',
+    },
     features: {
       local: 'Sin subir archivos',
       noAccount: 'Sin cuenta',
@@ -568,6 +578,13 @@ export const es = {
         name: 'Markdown a PDF',
         summary:
           'Escribe o abre un archivo Markdown, revisa la vista previa y expórtalo a PDF con un formato limpio.',
+        keywords: 'documento texto exportar imprimir informe md conversor',
+      },
+      flowDiagram: {
+        name: 'Diagramas de flujo',
+        summary:
+          'Dibuja diagramas de flujo, explora sus conexiones punto a punto con colores y descárgalos en un paquete con PDF y archivo editable. Guarda tu historial en el navegador.',
+        keywords: 'diagrama flujo proceso flowchart drawio diagrams.net esquema mapa zip editable',
       },
     },
   },

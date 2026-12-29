@@ -143,3 +143,15 @@
   de bocetos a versión funcional (se puede tocar) y en línea.
 - Pruebas (`tests/unit/portal.test.tsx`, 14) y verificación en navegador (29/29,
   `docs/design/evidence/portal-cliente/`).
+
+## Diagramas de flujo y buscador de aplicaciones · 29 dic 2026 (pendiente de aprobación)
+- Nueva aplicación «Diagramas de flujo» (`/aplicaciones/diagramas-de-flujo`): editor en el navegador con
+  7 tipos de forma, conexiones con etiqueta y color, arrastrar y conectar, edición en el lugar, zoom,
+  deshacer/rehacer y modo Explorar (alcance de cada paso y rutas con recorrido animado, al estilo Archify).
+- Historial de diagramas en el navegador (buscar, abrir, duplicar, eliminar, importar) y descarga en paquete
+  ZIP: PDF vectorial + `.drawio` editable + `.flujo.json` + SVG + LEEME, sin dependencias nuevas.
+- Buscador en «Aplicaciones útiles»: sin tildes ni mayúsculas, por nombre, resumen, rasgos y palabras clave;
+  consulta en la URL (`?q=`).
+- 24 pruebas nuevas (250 en total) y 25/25 comprobaciones en Chromium; evidencia en
+  `docs/design/evidence/diagramas-flujo/`.
+

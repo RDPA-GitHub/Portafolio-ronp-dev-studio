@@ -1,0 +1,108 @@
+[
+  {
+    "check": "catálogo: 2 aplicaciones",
+    "ok": true
+  },
+  {
+    "check": "buscar «diagráma» deja solo Diagramas de flujo",
+    "ok": true
+  },
+  {
+    "check": "la búsqueda queda en la URL",
+    "ok": true
+  },
+  {
+    "check": "sin resultados muestra aviso",
+    "ok": true
+  },
+  {
+    "check": "Escape vuelve a todas",
+    "ok": true
+  },
+  {
+    "check": "tema claro: «pdf» encuentra ambas",
+    "ok": true
+  },
+  {
+    "check": "abre con el ejemplo (11 formas)",
+    "ok": true
+  },
+  {
+    "check": "arrastrar mueve la forma",
+    "ok": true
+  },
+  {
+    "check": "deshacer la devuelve",
+    "ok": true
+  },
+  {
+    "check": "conectar desde el borde crea la conexión",
+    "ok": true
+  },
+  {
+    "check": "soltar desde el panel agrega la forma",
+    "ok": true
+  },
+  {
+    "check": "doble clic abre el editor en el lugar",
+    "ok": true
+  },
+  {
+    "check": "el texto se guarda",
+    "ok": true
+  },
+  {
+    "check": "Ctrl + rueda acerca",
+    "ok": true
+  },
+  {
+    "check": "explorar: las conexiones alcanzadas se animan",
+    "ok": true
+  },
+  {
+    "check": "explorar: muestra el alcance",
+    "ok": true
+  },
+  {
+    "check": "ruta Inicio → Fin",
+    "ok": true
+  },
+  {
+    "check": "el recorrido termina",
+    "ok": true
+  },
+  {
+    "check": "descargas: zip, pdf y drawio",
+    "ok": true,
+    "zip": "/tmp/evidencia-diagramas2/descargas/compra-en-linea.zip",
+    "pdf": "/tmp/evidencia-diagramas2/descargas/compra-en-linea.pdf",
+    "drawio": "/tmp/evidencia-diagramas2/descargas/compra-en-linea.drawio"
+  },
+  {
+    "check": "el historial sobrevive a la recarga (2 diagramas)",
+    "ok": true
+  },
+  {
+    "check": "se reabre el último diagrama",
+    "ok": true
+  },
+  {
+    "check": "movimiento reducido: el diagrama no se anima",
+    "ok": true,
+    "running": 0
+  },
+  {
+    "check": "movimiento reducido: «Flujo en vivo» apagado",
+    "ok": true
+  },
+  {
+    "check": "sin desbordes de 360 a 1920 px (es/en)",
+    "ok": true,
+    "overflow": []
+  },
+  {
+    "check": "consola sin errores",
+    "ok": true,
+    "errors": []
+  }
+]
