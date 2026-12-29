@@ -124,6 +124,38 @@ tools/flow-diagram/
   movimiento reducido y sin desbordes de 360 a 1920 px. El PDF descargado se validó aparte
   (pypdfium2: texto con tildes extraíble; render en `pdf-exportado.png`).
 
+## Conversor de unidades y monedas (`/aplicaciones/conversor-de-unidades`)
+
+```
+tools/unit-converter/
+├── UnitConverterApp.tsx      calculadora, equivalencias, fuentes de las tasas y hoja de conversiones
+├── useRates.ts               GET /api/v1/rates; un fallo se reintenta solo una vez (1,5 s)
+├── texts.ts                  textos es/en, incluidos los nombres de cada unidad
+└── lib/
+    ├── units.ts              10 categorías físicas con factores exactos (SI / NIST SP 811) y temperatura
+    ├── number.ts             lectura con coma o punto decimal y miles; formato por idioma y moneda
+    ├── rates.ts              validación de la respuesta, conversión vía USD, nombres (Intl) y orden
+    └── sheet.ts              hoja guardada (validación al abrir, tope 100 filas) y CSV seguro
+```
+
+- **Categorías:** monedas, longitud, peso, temperatura, volumen (medidas de EE. UU.), superficie,
+  velocidad, tiempo, datos (prefijos SI e IEC), presión y energía.
+- **Monedas:** tasas por 1 USD que entrega el backend (`modules/rates`), con caché de 1 h y fuentes
+  abiertas: ExchangeRate-API (≈160 monedas) y mindicador.cl (CLP, UF = `CLF`, UTM). El navegador nunca
+  llama a terceros. La página muestra la fecha de consulta, enlaza las fuentes y avisa si alguna
+  fuente no respondió (`stale`). Valores referenciales.
+- **Fuentes en paralelo:** `GetRates` consulta las fuentes a la vez con un tope total de 7 s; una
+  fuente colgada se descarta sin demorar la respuesta (antes se esperaba cada una en serie y la
+  primera carga podía superar los 10 s del cliente HTTP).
+- **Números:** se aceptan `1500`, `12,5`, `1.250,75` y `1,250.75`; en español `1.500` es mil
+  quinientos. Sin notación científica ni texto. La temperatura bajo el cero absoluto se rechaza.
+- **Hoja de conversiones:** «Anotar en la hoja» fija el resultado (y, en monedas, la fecha de las
+  tasas). La hoja se guarda en el historial personal (`unitConverter`) solo con «Guardar»; se
+  descarga como CSV con punto y coma y BOM, con fórmulas neutralizadas.
+- **Verificación:** 20 pruebas (`tests/unit/unit-converter.test.tsx`, incluye axe) + prueba del
+  backend con una fuente colgada; 8/8 comprobaciones en Chromium real con la API, tasas reales y
+  PostgreSQL (`docs/design/evidence/conversor/`).
+
 ## Navegación
 
 Con 8 secciones la barra completa necesitaba ~1262 px: se mostró desde 1300 px (antes 1180); con

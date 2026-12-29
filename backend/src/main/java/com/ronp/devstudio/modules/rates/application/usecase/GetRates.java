@@ -8,6 +8,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -32,15 +38,24 @@ public class GetRates {
     private final Clock clock;
     private final Duration ttl;
     private final Duration retryAfter;
+    private final Duration deadline;
     private RatesSnapshot cached;
     private Instant lastAttempt;
     private boolean lastAttemptFailed;
 
+    /** Tope total de una actualización: las fuentes van en paralelo y ninguna demora la respuesta más que esto. */
+    public static final Duration REFRESH_DEADLINE = Duration.ofSeconds(7);
+
     public GetRates(List<RatesProvider> providers, Clock clock, Duration ttl, Duration retryAfter) {
+        this(providers, clock, ttl, retryAfter, REFRESH_DEADLINE);
+    }
+
+    public GetRates(List<RatesProvider> providers, Clock clock, Duration ttl, Duration retryAfter, Duration deadline) {
         this.providers = List.copyOf(providers);
         this.clock = clock;
         this.ttl = ttl;
         this.retryAfter = retryAfter;
+        this.deadline = deadline;
     }
 
     public synchronized RatesSnapshot execute() {
@@ -62,13 +77,28 @@ public class GetRates {
     private void refresh(Instant now) {
         lastAttempt = now;
         List<SourceRates> parts = new ArrayList<>();
-        for (RatesProvider provider : providers) {
-            try {
-                parts.add(provider.fetch());
-            } catch (Exception e) {
-                log.log(Level.WARNING, "Fuente de tasas no disponible ({0}): {1}",
-                        new Object[] {provider.getClass().getSimpleName(), e.getMessage()});
+        ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
+        try {
+            List<Future<SourceRates>> futures = providers.stream().map(p -> pool.submit(p::fetch)).toList();
+            long limit = System.nanoTime() + deadline.toNanos();
+            for (int i = 0; i < futures.size(); i++) {
+                Future<SourceRates> future = futures.get(i);
+                String source = providers.get(i).getClass().getSimpleName();
+                try {
+                    parts.add(future.get(Math.max(0, limit - System.nanoTime()), TimeUnit.NANOSECONDS));
+                } catch (ExecutionException e) {
+                    warn(source, e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
+                } catch (TimeoutException e) {
+                    future.cancel(true);
+                    warn(source, "sin respuesta en " + deadline.toMillis() + " ms");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    warn(source, "interrumpida");
+                    break;
+                }
             }
+        } finally {
+            pool.shutdownNow(); // no se espera a una fuente colgada: ya quedó descartada
         }
         boolean baseOk = !parts.isEmpty() && parts.getFirst().perUsd().size() > 10;
         if (parts.isEmpty() || (!baseOk && cached != null)) {
@@ -77,5 +107,9 @@ public class GetRates {
         }
         cached = RatesSnapshot.merge(now, parts);
         lastAttemptFailed = parts.size() < providers.size();
+    }
+
+    private static void warn(String source, String reason) {
+        log.log(Level.WARNING, "Fuente de tasas no disponible ({0}): {1}", new Object[] {source, reason});
     }
 }

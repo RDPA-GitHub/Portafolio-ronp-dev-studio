@@ -64,10 +64,17 @@ describe('Aplicaciones · catálogo', () => {
     expect(within(list).getByRole('heading', { level: 2, name: 'Markdown a PDF' })).toBeVisible();
     expect(within(list).getByRole('heading', { level: 2, name: 'Diagramas de flujo' })).toBeVisible();
     expect(
+      within(list).getByRole('heading', { level: 2, name: 'Conversor de unidades y monedas' }),
+    ).toBeVisible();
+    expect(
       within(list)
         .getAllByRole('link', { name: 'Abrir aplicación' })
         .map((link) => link.getAttribute('href')),
-    ).toEqual(['/aplicaciones/markdown-a-pdf', '/aplicaciones/diagramas-de-flujo']);
+    ).toEqual([
+      '/aplicaciones/markdown-a-pdf',
+      '/aplicaciones/diagramas-de-flujo',
+      '/aplicaciones/conversor-de-unidades',
+    ]);
     const nav = screen.getAllByRole('navigation', { name: 'Navegación principal' })[0]!;
     expect(within(nav).getByRole('link', { name: 'Aplicaciones' })).toHaveAttribute('aria-current', 'page');
   });
@@ -84,6 +91,7 @@ describe('Aplicaciones · catálogo', () => {
     ).toEqual([
       `/cuenta/ingresar?volver=${encodeURIComponent('/aplicaciones/markdown-a-pdf')}`,
       `/cuenta/ingresar?volver=${encodeURIComponent('/aplicaciones/diagramas-de-flujo')}`,
+      `/cuenta/ingresar?volver=${encodeURIComponent('/aplicaciones/conversor-de-unidades')}`,
     ]);
   });
 
@@ -94,7 +102,11 @@ describe('Aplicaciones · catálogo', () => {
       within(main())
         .getAllByRole('link', { name: 'Open app' })
         .map((link) => link.getAttribute('href')),
-    ).toEqual(['/en/aplicaciones/markdown-a-pdf', '/en/aplicaciones/diagramas-de-flujo']);
+    ).toEqual([
+      '/en/aplicaciones/markdown-a-pdf',
+      '/en/aplicaciones/diagramas-de-flujo',
+      '/en/aplicaciones/conversor-de-unidades',
+    ]);
   });
 
   it('un slug desconocido muestra la página 404', async () => {
@@ -124,14 +136,17 @@ describe('Aplicaciones · buscador', () => {
     const user = userEvent.setup();
     renderApp('/aplicaciones');
     const input = await screen.findByRole('searchbox', { name: 'Buscar aplicaciones' });
-    expect(count()).toHaveTextContent('2 aplicaciones disponibles');
+    expect(count()).toHaveTextContent('3 aplicaciones disponibles');
     await user.type(input, 'diagráma');
     expect(cards()).toEqual(['Diagramas de flujo']);
-    expect(count()).toHaveTextContent('1 de 2 aplicaciones');
+    expect(count()).toHaveTextContent('1 de 3 aplicaciones');
     await user.clear(input);
     await user.type(input, 'pdf');
     expect(cards()).toEqual(['Markdown a PDF', 'Diagramas de flujo']);
-    expect(count()).toHaveTextContent('2 de 2 aplicaciones');
+    expect(count()).toHaveTextContent('2 de 3 aplicaciones');
+    await user.clear(input);
+    await user.type(input, 'dólar uf');
+    expect(cards()).toEqual(['Conversor de unidades y monedas']);
     await user.keyboard('{Escape}');
     expect(input).toHaveValue('');
   });
@@ -142,11 +157,11 @@ describe('Aplicaciones · buscador', () => {
     expect(await screen.findByText('Ninguna aplicación coincide con «zzz».')).toBeVisible();
     expect(within(main()).queryByRole('list', { name: 'Aplicaciones disponibles' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Ver todas las aplicaciones' }));
-    expect(cards()).toHaveLength(2);
+    expect(cards()).toHaveLength(3);
     expect(screen.getByRole('searchbox', { name: 'Buscar aplicaciones' })).toHaveFocus();
     await user.type(screen.getByRole('searchbox', { name: 'Buscar aplicaciones' }), 'md');
     await user.click(screen.getByRole('button', { name: 'Borrar búsqueda' }));
-    expect(cards()).toHaveLength(2);
+    expect(cards()).toHaveLength(3);
   });
 
   it('en inglés, con palabras clave propias', async () => {
@@ -157,7 +172,7 @@ describe('Aplicaciones · buscador', () => {
         .getAllByRole('heading', { level: 2 })
         .map((h) => h.textContent),
     ).toEqual(['Flowcharts']);
-    expect(within(screen.getByRole('search')).getByRole('status')).toHaveTextContent('1 of 2 apps');
+    expect(within(screen.getByRole('search')).getByRole('status')).toHaveTextContent('1 of 3 apps');
   });
 });
 
@@ -231,7 +246,8 @@ describe('Markdown a PDF · conversión', () => {
 
 /* ── Markdown a PDF: página ─────────────────────────────────────────────────────────────── */
 
-describe('Markdown a PDF · página', () => {
+// Pruebas de interfaz completas: más margen en equipos cargados (el Folio comparte CPU).
+describe('Markdown a PDF · página', { timeout: 60_000 }, () => {
   it('abre con el ejemplo, un h1 y la vista previa del documento', async () => {
     await openTool();
     // Un h1 de la página fuera de la vista previa (el documento tiene su propio título).

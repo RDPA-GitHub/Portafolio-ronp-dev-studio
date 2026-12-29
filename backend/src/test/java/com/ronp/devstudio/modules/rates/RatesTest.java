@@ -90,4 +90,19 @@ class RatesTest {
         GetRates empty = new GetRates(List.of(provider), clock, Duration.ofHours(1), Duration.ofMinutes(5));
         assertThatThrownBy(empty::execute).isInstanceOf(GetRates.RatesUnavailableException.class);
     }
+
+    @Test
+    void unaFuenteColgadaNoDemoraLaRespuestaNiBorraLasDemas() {
+        RatesProvider hung = () -> {
+            Thread.sleep(10_000);
+            return local();
+        };
+        GetRates rates = new GetRates(List.of(RatesTest::global, hung), Clock.systemUTC(), Duration.ofHours(1),
+                Duration.ofMinutes(5), Duration.ofMillis(300));
+        long start = System.nanoTime();
+        RatesSnapshot s = rates.execute();
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(3));
+        assertThat(s.perUsd()).containsEntry("CLP", 900.0).doesNotContainKey("UTM");
+        assertThat(s.stale()).isTrue(); // falló una fuente: se avisa que puede no estar al día
+    }
 }

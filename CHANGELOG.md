@@ -184,3 +184,14 @@
 - Nuevos ejemplos: modelo de una tienda y app móvil de una tienda; «Compra en línea» trae un subproceso.
 - 30 pruebas del diagramador (276 en total) y 16/16 comprobaciones en Chromium real con la API y PostgreSQL de prueba;
   evidencia en `docs/design/evidence/diagramas-multipagina/`.
+
+## Conversor de unidades y monedas · 29 dic 2026
+- Nueva aplicación «Conversor de unidades y monedas» (`/aplicaciones/conversor-de-unidades`), bloqueada sin cuenta:
+  11 categorías (monedas y 10 físicas, con factores exactos), intercambio, tasa unitaria e inversa, equivalencias
+  en todas las unidades y copia del resultado.
+- Monedas con tasas actualizadas desde la API (ExchangeRate-API + mindicador.cl: UF y UTM), fecha y fuentes visibles,
+  aviso si alguna fuente no respondió y reintento (automático una vez y manual).
+- Hoja de conversiones guardable en el historial personal, con nombre propio, y descarga CSV segura.
+- Backend: las fuentes de tasas se consultan en paralelo con un tope de 7 s (una fuente caída ya no demora la respuesta).
+- 20 pruebas nuevas del conversor + 1 del backend; catálogo y buscador actualizados (3 aplicaciones). Evidencia en
+  `docs/design/evidence/conversor/`.

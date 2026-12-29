@@ -1,0 +1,94 @@
+const { chromium } = require('/tmp/ronp-p003-browser/node_modules/playwright-core');
+const fs = require('fs'); const path = require('path');
+const BASE = process.env.BASE || 'http://127.0.0.1:8323';
+const OUT = 'docs/design/evidence/conversor'; fs.mkdirSync(OUT, { recursive: true });
+const OUTBOX = path.join(process.env.HOME, '.local/share/ronp-dev-studio/outbox');
+const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
+const ok = []; const check = (n, v, e = '') => { ok.push(!!v); console.log(`${v ? 'OK ' : 'FALLA'} ${n} ${e}`); };
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/usr/bin/chromium' });
+  const ctx = await browser.newContext({ userAgent: UA, viewport: { width: 1360, height: 900 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('dialog', (d) => void d.accept());
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()); });
+  const email = `conversor.${Date.now()}@ejemplo.test`; const pass = 'Una frase de prueba 2026';
+  const since = Date.now() - 1000;
+  await page.goto(`${BASE}/cuenta/registro`);
+  await page.getByLabel('Nombre').fill('Prueba Conversor');
+  await page.getByLabel('Correo electrónico').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(pass);
+  await page.getByLabel('Repite la contraseña').fill(pass);
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.getByRole('heading', { name: 'Revisa tu correo' }).waitFor({ timeout: 15000 });
+  await page.waitForTimeout(800);
+  const file = fs.readdirSync(OUTBOX).map((f) => path.join(OUTBOX, f)).filter((f) => fs.statSync(f).mtimeMs >= since && fs.readFileSync(f, 'utf8').includes(email))[0];
+  const token = /#token=([A-Za-z0-9_-]+)/.exec(fs.readFileSync(file, 'utf8'))[1];
+  await page.goto(`${BASE}/cuenta/verificar#token=${token}`);
+  await page.getByRole('button', { name: 'Confirmar mi correo' }).click();
+  await page.waitForURL(/\/aplicaciones$/, { timeout: 15000 });
+  await page.screenshot({ path: `${OUT}/01-catalogo.png`, fullPage: true });
+
+  await page.goto(`${BASE}/aplicaciones/conversor-de-unidades`);
+  const out = page.locator('output');
+  await page.waitForFunction(() => /CLP/.test(document.querySelector('output')?.textContent || ''), null, { timeout: 30000 });
+  const usd = await out.textContent();
+  check('tasas reales: 1 USD en CLP', /CLP\s[\d.]+/.test(usd), usd);
+  check('fuentes visibles', await page.getByRole('link', { name: /mindicador/ }).count() === 1);
+  await page.screenshot({ path: `${OUT}/02-monedas.png`, fullPage: true });
+  // UF a CLP
+  await page.getByLabel('De', { exact: true }).selectOption('CLF');
+  await page.getByLabel('A', { exact: true }).selectOption('CLP');
+  const uf = await out.textContent();
+  const ufValue = Number(uf.replace(/[^\d,]/g, '').replace(',', '.'));
+  check('1 UF entre 30.000 y 60.000 CLP', ufValue > 30000 && ufValue < 60000, uf);
+  await page.getByRole('button', { name: 'Anotar en la hoja' }).click();
+  await page.getByRole('button', { name: 'Longitud' }).click();
+  await page.getByLabel('Cantidad').fill('42,195');
+  await page.getByLabel('De', { exact: true }).selectOption('km');
+  await page.getByLabel('A', { exact: true }).selectOption('mi');
+  check('maratón en millas', /26,21/.test(await out.textContent()), await out.textContent());
+  await page.getByRole('button', { name: 'Anotar en la hoja' }).click();
+  await page.getByRole('button', { name: 'Temperatura' }).click();
+  await page.getByLabel('Cantidad').fill('37');
+  await page.getByRole('button', { name: 'Anotar en la hoja' }).click();
+  await page.getByLabel('Nombre de la hoja').fill('Viaje de prueba');
+  await page.screenshot({ path: `${OUT}/03-temperatura-hoja.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Guardar en mi historial' }).click();
+  await page.getByText(/^Guardado /).waitFor({ timeout: 15000 });
+  const list = await (await page.request.get(`${BASE}/api/v1/apps/unitConverter/projects`)).json();
+  check('hoja guardada en la base', list.length === 1 && list[0].name === 'Viaje de prueba', JSON.stringify(list.map((p) => p.name)));
+  // Reabrir desde el historial en una visita nueva
+  await page.reload();
+  await page.getByRole('button', { name: /Mis hojas|historial/i }).first().click().catch(() => {});
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${OUT}/04-historial.png`, fullPage: false });
+  await page.keyboard.press('Escape');
+  // Móvil
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/aplicaciones/conversor-de-unidades`);
+  await page.waitForFunction(() => /CLP/.test(document.querySelector('output')?.textContent || ''), null, { timeout: 30000 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check('sin desborde horizontal en móvil', overflow <= 0, String(overflow));
+  await page.screenshot({ path: `${OUT}/05-movil.png`, fullPage: true });
+  // Oscuro
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  await page.getByRole('button', { name: 'Datos' }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${OUT}/06-oscuro-datos.png`, fullPage: true });
+  await page.emulateMedia({ colorScheme: 'light' });
+
+  // Limpieza: borra la cuenta ficticia (y su hoja)
+  await page.goto(`${BASE}/cuenta`);
+  await page.getByRole('button', { name: /Eliminar (mi )?cuenta/ }).first().click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByLabel(/Contraseña/).fill(pass);
+  await dlg.getByRole('button', { name: /Eliminar/ }).last().click();
+  await page.waitForTimeout(1500);
+  const s = await (await page.request.get(`${BASE}/api/v1/auth/session`)).json();
+  check('cuenta ficticia eliminada', !s.authenticated);
+  fs.unlinkSync(file);
+  check('sin errores de JavaScript', errors.length === 0, errors.join(' | ').slice(0, 300));
+  await browser.close(); process.exit(ok.every(Boolean) ? 0 : 1);
+})().catch((e) => { console.error('ERROR', e.message); process.exit(2); });

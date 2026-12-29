@@ -1,4 +1,4 @@
-import { FileText, Workflow, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, FileText, Workflow, type LucideIcon } from 'lucide-react';
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import type { Messages } from '../../../i18n/locales/es/common';
 
@@ -40,6 +40,13 @@ export const USEFUL_APPS: readonly UsefulApp[] = [
     Icon: Workflow,
     features: ['history', 'private', 'free'],
     Component: lazy(() => import('../tools/flow-diagram/FlowDiagramApp.lazy')),
+  },
+  {
+    id: 'unitConverter',
+    slug: 'conversor-de-unidades',
+    Icon: ArrowLeftRight,
+    features: ['liveRates', 'history', 'free'],
+    Component: lazy(() => import('../tools/unit-converter/UnitConverterApp.lazy')),
   },
 ];
 

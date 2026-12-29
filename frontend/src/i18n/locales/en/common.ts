@@ -776,6 +776,13 @@ export const en: Messages = {
           'Draw flowcharts, explore their point-to-point connections in colour and download them as a package with a PDF and an editable file. Keep your diagrams in your personal history.',
         keywords: 'diagram flow process flowchart drawio diagrams.net chart map zip editable',
       },
+      unitConverter: {
+        name: 'Unit and currency converter',
+        summary:
+          'Convert currencies with up-to-date rates (dollar, euro, UF, UTM and over 150 more) and units of measure: length, weight, temperature, volume and others. Note your conversions in a sheet and keep it in your history.',
+        keywords:
+          'calculator conversion converter currency exchange money dollar euro peso uf utm measure length metre kilo pound temperature celsius fahrenheit volume litre gallon area speed data gb pressure energy',
+      },
     },
   },
   sections: {

@@ -787,6 +787,13 @@ export const es = {
           'Dibuja diagramas de flujo, explora sus conexiones punto a punto con colores y descárgalos en un paquete con PDF y archivo editable. Guarda tus diagramas en tu historial personal.',
         keywords: 'diagrama flujo proceso flowchart drawio diagrams.net esquema mapa zip editable',
       },
+      unitConverter: {
+        name: 'Conversor de unidades y monedas',
+        summary:
+          'Convierte monedas con tasas actualizadas (dólar, euro, UF, UTM y más de 150) y unidades de medida: longitud, peso, temperatura, volumen y otras. Anota tus conversiones en una hoja y guárdala en tu historial.',
+        keywords:
+          'calculadora conversion conversor moneda divisa cambio dolar euro peso uf utm medida longitud metro kilo libra temperatura celsius fahrenheit volumen litro galon superficie velocidad datos gb presion energia',
+      },
     },
   },
   sections: {
