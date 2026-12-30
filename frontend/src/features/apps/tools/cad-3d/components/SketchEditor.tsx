@@ -1,15 +1,19 @@
 import {
+  Check,
   Circle,
   Focus,
   Hexagon,
-  LogOut,
   Magnet,
   MousePointer2,
+  Pill,
   RectangleHorizontal,
+  RulerDimensionLine,
+  Slash,
   Spline,
   SquareMinus,
   SquarePlus,
   Trash,
+  type LucideIcon,
 } from 'lucide-react';
 import {
   useCallback,
@@ -18,18 +22,48 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { format } from '../../../../../i18n/config';
-import { newShape, type Profile, type ShapeType, type SketchShape, type Vec2 } from '../lib/model';
-import { contourBounds, shapeContour } from '../lib/sketch';
+import {
+  newId,
+  newShape,
+  type Profile,
+  type ShapeType,
+  type SketchDim,
+  type SketchShape,
+  type Vec2,
+} from '../lib/model';
+import { evaluateExpression, formatNumber } from '../lib/numbers';
+import {
+  applyDim,
+  cleanDims,
+  contourBounds,
+  dimKeys,
+  dimValue,
+  missingDims,
+  shapeContour,
+  signedArea,
+} from '../lib/sketch';
 import { niceStep } from '../lib/viewer';
 import type { CadTexts } from '../texts';
-import { formatNumber } from '../lib/numbers';
 import { NumberField, PanelSection } from './fields';
+import { MarkingMenu, type MarkingMenuSpec, type MenuItem } from './MarkingMenu';
 import styles from '../Cad3dApp.module.css';
 
-type Tool = 'select' | ShapeType;
+/*
+ * Editor de croquis 2D al estilo de los CAD mecánicos:
+ *   - se dibuja con dos clics (o arrastrando) y, mientras tanto, se pueden escribir las medidas
+ *     (entrada dinámica: Tab cambia de campo, Enter confirma);
+ *   - la herramienta Cota (D) acota lados, diámetros y posiciones; editar una cota cambia la figura y
+ *     una medida acotada queda fija al arrastrar con el ratón;
+ *   - la barra indica cuántas cotas faltan hasta que el croquis queda «totalmente acotado»;
+ *   - clic derecho abre el menú circular con las herramientas del croquis.
+ */
+
+export type SketchTool = 'select' | 'line' | 'rect' | 'circle' | 'slot' | 'polygon' | 'dimension';
+type DrawTool = 'rect' | 'circle' | 'slot' | 'polygon';
 
 interface View {
   ox: number;
@@ -43,40 +77,213 @@ interface Props {
   readonly revolve: boolean;
   readonly profile: Profile;
   readonly selected: string | null;
+  /** Nombre del plano del croquis (XY, XZ, YZ o una cara). */
+  readonly plane?: string;
   readonly onSelect: (id: string | null) => void;
   readonly onChange: (profile: Profile, key: string) => void;
   readonly onExit: () => void;
 }
 
 const CURVE = { edge: 0.4, maxSeg: 96 };
-const TOOL_ICONS = {
+const TOOLS: readonly SketchTool[] = ['select', 'line', 'rect', 'circle', 'slot', 'polygon', 'dimension'];
+const TOOL_ICONS: Readonly<Record<SketchTool, LucideIcon>> = {
   select: MousePointer2,
+  line: Slash,
+  rect: RectangleHorizontal,
+  circle: Circle,
+  slot: Pill,
+  polygon: Hexagon,
+  dimension: RulerDimensionLine,
+};
+const SHAPE_ICONS: Readonly<Record<ShapeType, LucideIcon>> = {
   rect: RectangleHorizontal,
   circle: Circle,
   polygon: Hexagon,
-  slot: Spline,
+  slot: Pill,
   poly: Spline,
-} as const;
+};
+/** Atajos de una tecla (como en los CAD mecánicos). */
+const TOOL_KEYS: Readonly<Partial<Record<SketchTool, string>>> = {
+  line: 'L',
+  rect: 'R',
+  circle: 'C',
+  dimension: 'D',
+};
+const CLOSE_PX = 9;
+const DRAG_PX = 4;
 
 type Drag =
-  | { kind: 'pan'; x: number; y: number; view: View }
+  | { kind: 'pan'; x: number; y: number; view: View; button: number }
   | { kind: 'move'; id: string; start: Vec2; shape: SketchShape }
-  | { kind: 'handle'; id: string; handle: string; shape: SketchShape }
-  | { kind: 'draw'; tool: ShapeType; start: Vec2; current: Vec2 };
+  | { kind: 'handle'; id: string; handle: string; shape: SketchShape };
 
-export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, onChange, onExit }: Props) {
+/** Figura en curso: primer clic hecho, falta el segundo (o soltar el arrastre). */
+interface Draft {
+  readonly tool: DrawTool;
+  readonly start: Vec2;
+  readonly down: { x: number; y: number } | null;
+}
+
+const rad = (deg: number) => (deg * Math.PI) / 180;
+const deg = (r: number) => (r * 180) / Math.PI;
+
+function toLocal(shape: SketchShape, p: Vec2): Vec2 {
+  const a = rad(-shape.rotation);
+  const dx = p[0] - shape.x;
+  const dy = p[1] - shape.y;
+  return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)];
+}
+
+function local(shape: SketchShape, lx: number, ly: number): Vec2 {
+  const a = rad(shape.rotation);
+  return [shape.x + lx * Math.cos(a) - ly * Math.sin(a), shape.y + lx * Math.sin(a) + ly * Math.cos(a)];
+}
+
+const rotDir = (shape: SketchShape, x: number, y: number): Vec2 => {
+  const a = rad(shape.rotation);
+  return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+};
+
+/** Medida que se acota al hacer clic en un punto de la figura (lado, diámetro, tramo). */
+function dimKeyAt(shape: SketchShape, p: Vec2): string {
+  const [lx, ly] = toLocal(shape, p);
+  switch (shape.type) {
+    case 'rect':
+      return Math.abs(Math.abs(ly) - shape.h / 2) <= Math.abs(Math.abs(lx) - shape.w / 2) ? 'w' : 'h';
+    case 'circle':
+    case 'polygon':
+      return 'd';
+    case 'slot':
+      return Math.abs(lx) <= shape.w / 2 ? 'w' : 'width';
+    case 'poly': {
+      let best = 0;
+      let bestD = Infinity;
+      const pts = shape.points;
+      pts.forEach((a, i) => {
+        const b = pts[(i + 1) % pts.length] ?? a;
+        const vx = b[0] - a[0];
+        const vy = b[1] - a[1];
+        const l2 = vx * vx + vy * vy || 1;
+        const t = Math.min(1, Math.max(0, ((lx - a[0]) * vx + (ly - a[1]) * vy) / l2));
+        const d = Math.hypot(lx - (a[0] + t * vx), ly - (a[1] + t * vy));
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      });
+      return `seg${String(best)}`;
+    }
+  }
+}
+
+/** Geometría de una cota en el croquis (mundo): lineal (a→b, desplazada hacia n) o diametral. */
+type DimGeom =
+  | {
+      readonly type: 'linear';
+      readonly a: Vec2;
+      readonly b: Vec2;
+      readonly n: Vec2;
+      /** aligned = paralela a a→b; x / y = medida horizontal / vertical. */
+      readonly axis: 'aligned' | 'x' | 'y';
+      readonly clearance: number;
+    }
+  | { readonly type: 'diameter'; readonly c: Vec2; readonly r: number; readonly angle: number };
+
+function dimGeom(shape: SketchShape, key: string): DimGeom | null {
+  const { w, h, r } = shape;
+  switch (key) {
+    case 'w':
+      if (shape.type === 'slot')
+        return {
+          type: 'linear',
+          a: local(shape, -w / 2, 0),
+          b: local(shape, w / 2, 0),
+          n: rotDir(shape, 0, 1),
+          axis: 'aligned',
+          clearance: r,
+        };
+      return {
+        type: 'linear',
+        a: local(shape, -w / 2, -h / 2),
+        b: local(shape, w / 2, -h / 2),
+        n: rotDir(shape, 0, -1),
+        axis: 'aligned',
+        clearance: 0,
+      };
+    case 'h':
+      return {
+        type: 'linear',
+        a: local(shape, w / 2, -h / 2),
+        b: local(shape, w / 2, h / 2),
+        n: rotDir(shape, 1, 0),
+        axis: 'aligned',
+        clearance: 0,
+      };
+    case 'width':
+      return {
+        type: 'linear',
+        a: local(shape, w / 2, -r),
+        b: local(shape, w / 2, r),
+        n: rotDir(shape, 1, 0),
+        axis: 'aligned',
+        clearance: r,
+      };
+    case 'd':
+      return { type: 'diameter', c: [shape.x, shape.y], r, angle: 45 + shape.rotation };
+    case 'x':
+      return { type: 'linear', a: [0, 0], b: [shape.x, shape.y], n: [0, -1], axis: 'x', clearance: 0 };
+    case 'y':
+      return { type: 'linear', a: [0, 0], b: [shape.x, shape.y], n: [-1, 0], axis: 'y', clearance: 0 };
+  }
+  if (!key.startsWith('seg') || shape.type !== 'poly') return null;
+  const i = Number(key.slice(3));
+  const pts = shape.points;
+  const pa = pts[i];
+  const pb = pts[(i + 1) % pts.length];
+  if (!pa || !pb) return null;
+  const a = local(shape, pa[0], pa[1]);
+  const b = local(shape, pb[0], pb[1]);
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  // Normal exterior según el sentido de recorrido de la polilínea.
+  const ccw = signedArea(pts) >= 0;
+  const tx = (b[0] - a[0]) / len;
+  const ty = (b[1] - a[1]) / len;
+  return { type: 'linear', a, b, n: ccw ? [ty, -tx] : [-ty, tx], axis: 'aligned', clearance: 0 };
+}
+
+export function SketchEditor({
+  tx,
+  name,
+  revolve,
+  profile,
+  selected,
+  plane,
+  onSelect,
+  onChange,
+  onExit,
+}: Props) {
+  const t = tx.sketch;
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
+  const dynRef = useRef<HTMLInputElement>(null);
   const [size, setSize] = useState({ w: 800, h: 500 });
   const [view, setView] = useState<View>({ ox: 400, oy: 250, z: 4 });
-  const [tool, setTool] = useState<Tool>('select');
+  const [tool, setToolState] = useState<SketchTool>(profile.shapes.length ? 'select' : 'line');
   const [snap, setSnap] = useState(true);
   const [drag, setDrag] = useState<Drag | null>(null);
-  const [poly, setPoly] = useState<Vec2[]>([]);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [chain, setChain] = useState<Vec2[]>([]);
+  const [chainDims, setChainDims] = useState<number[]>([]);
   const [cursor, setCursor] = useState<Vec2 | null>(null);
+  const [dyn, setDyn] = useState<{ values: [string, string]; field: 0 | 1 }>({ values: ['', ''], field: 0 });
+  const [editDim, setEditDim] = useState<{ id: string; text: string } | null>(null);
+  const [selectedDim, setSelectedDim] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [menu, setMenu] = useState<MarkingMenuSpec | null>(null);
   const fittedRef = useRef(false);
 
   const shapes = profile.shapes;
+  const dims = useMemo(() => profile.dims ?? [], [profile.dims]);
   const step = niceStep(24 / view.z);
   const snapV = (v: number) => (snap ? Math.round(v / (step / 2)) * (step / 2) : Math.round(v * 100) / 100);
   const toWorld = useCallback(
@@ -91,6 +298,14 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
   const sx = (x: number) => x * view.z + view.ox;
   const sy = (y: number) => -y * view.z + view.oy;
 
+  const setTool = (next: SketchTool) => {
+    setToolState(next);
+    setDraft(null);
+    setChain([]);
+    setChainDims([]);
+    setDyn({ values: ['', ''], field: 0 });
+  };
+
   const fit = useCallback(() => {
     const contours = shapes.map((s) => shapeContour(s, CURVE)).filter((c) => c.length);
     const b = contourBounds(revolve ? [...contours, [[0, 0]]] : contours) ?? {
@@ -101,7 +316,7 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
     };
     const w = Math.max(b.maxX - b.minX, 20);
     const h = Math.max(b.maxY - b.minY, 20);
-    const z = Math.min((size.w * 0.72) / w, (size.h * 0.72) / h, 40);
+    const z = Math.min((size.w * 0.62) / w, (size.h * 0.62) / h, 40);
     setView({
       z,
       ox: size.w / 2 - ((b.minX + b.maxX) / 2) * z,
@@ -126,57 +341,216 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
     fittedRef.current = true;
     fit();
   }, [fit]);
+  useEffect(() => {
+    if (!flash) return;
+    const id = window.setTimeout(() => {
+      setFlash(null);
+    }, 2600);
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [flash]);
 
-  const update = (id: string, patch: Partial<SketchShape>, key: string) => {
-    onChange({ shapes: shapes.map((s) => (s.id === id ? { ...s, ...patch } : s)) }, key);
+  /* ── Cambios del perfil ──────────────────────────────────────────────────────────────── */
+
+  const commit = (nextShapes: readonly SketchShape[], nextDims: readonly SketchDim[], key: string) => {
+    const clean = cleanDims(nextShapes, nextDims);
+    onChange(clean.length ? { shapes: nextShapes, dims: clean } : { shapes: nextShapes }, key);
   };
-  const add = (shape: SketchShape) => {
-    onChange({ shapes: [...shapes, shape] }, 'sketch-add');
+  const update = (id: string, patch: Partial<SketchShape>, key: string) => {
+    commit(
+      shapes.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+      dims,
+      key,
+    );
+  };
+  const add = (shape: SketchShape, dimKeysTyped: readonly string[] = []) => {
+    const newDims = dimKeysTyped.map((k) => ({ id: newId('d'), shape: shape.id, key: k }));
+    commit([...shapes, shape], [...dims, ...newDims], 'sketch-add');
     onSelect(shape.id);
-    setTool('select');
   };
   const remove = (id: string) => {
-    onChange({ shapes: shapes.filter((s) => s.id !== id) }, 'sketch-remove');
+    commit(
+      shapes.filter((s) => s.id !== id),
+      dims,
+      'sketch-remove',
+    );
     onSelect(null);
   };
-  const closePoly = () => {
-    if (poly.length >= 3) {
-      const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length;
-      const cy = poly.reduce((a, p) => a + p[1], 0) / poly.length;
-      const ox = snapV(cx);
-      const oy = snapV(cy);
-      add(newShape('poly', { x: ox, y: oy, points: poly.map(([x, y]) => [x - ox, y - oy] as Vec2) }));
-    }
-    setPoly([]);
+  const removeDim = (id: string) => {
+    commit(
+      shapes,
+      dims.filter((d) => d.id !== id),
+      'sketch-dim-remove',
+    );
+    setSelectedDim(null);
+  };
+  const dimmed = (shapeId: string, key: string) => dims.some((d) => d.shape === shapeId && d.key === key);
+  /** Agrega (si falta) la cota de una medida y abre su cuadro de edición. */
+  /** Acota una medida (si no lo estaba) y abre su valor para escribirlo; `base` = cotas ya añadidas. */
+  const dimension = (shape: SketchShape, key: string, base: readonly SketchDim[] = dims) => {
+    const existing = base.find((d) => d.shape === shape.id && d.key === key);
+    const d = existing ?? { id: newId('d'), shape: shape.id, key };
+    if (!existing) commit(shapes, [...base, d], 'sketch-dim-add');
+    else if (base !== dims) commit(shapes, base, 'sketch-dim-add');
+    setEditDim({ id: d.id, text: formatNumber(dimValue(shape, key), 3) });
+    setSelectedDim(d.id);
+    onSelect(shape.id);
+  };
+  const applyEdit = () => {
+    if (!editDim) return;
+    const d = dims.find((x) => x.id === editDim.id);
+    const shape = d && shapes.find((s) => s.id === d.shape);
+    const value = evaluateExpression(editDim.text);
+    setEditDim(null);
+    if (!d || !shape || value === null) return;
+    const next = applyDim(shape, d.key, value);
+    commit(
+      shapes.map((s) => (s.id === shape.id ? next : s)),
+      dims,
+      `sketch-dim-${d.id}-${String(Date.now())}`,
+    );
   };
 
-  // Teclado del croquis.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      // Dentro del manual, Esc debe cerrar el diálogo y no salir del croquis.
-      if (t?.closest('input, textarea, select, dialog')) return;
-      if (e.key === 'Escape') {
-        if (poly.length) setPoly([]);
-        else if (tool !== 'select') setTool('select');
-        else if (selected) onSelect(null);
-        else onExit();
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      } else if (e.key === 'Enter' && poly.length) {
-        closePoly();
-        e.preventDefault();
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
-        remove(selected);
-        e.preventDefault();
-        e.stopImmediatePropagation();
+  /* ── Dibujo con entrada dinámica ─────────────────────────────────────────────────────── */
+
+  const typed = (i: 0 | 1): number | null => {
+    const v = dyn.values[i].trim();
+    return v ? evaluateExpression(v) : null;
+  };
+  const resetDyn = () => {
+    setDyn({ values: ['', ''], field: 0 });
+  };
+
+  /** Punto final del tramo de línea en curso (con las medidas escritas y el ajuste horizontal/vertical). */
+  const linePoint = (from: Vec2, to: Vec2): { p: Vec2; hv: 'h' | 'v' | null; closes: boolean } => {
+    const first = chain[0];
+    if (
+      first &&
+      chain.length >= 3 &&
+      Math.hypot(sx(to[0]) - sx(first[0]), sy(to[1]) - sy(first[1])) <= CLOSE_PX
+    )
+      return { p: first, hv: null, closes: true };
+    let ang = Math.atan2(to[1] - from[1], to[0] - from[0]);
+    let len = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const L = typed(0);
+    const A = typed(1);
+    if (L !== null) len = Math.abs(L);
+    if (A !== null) ang = rad(A);
+    let hv: 'h' | 'v' | null = null;
+    if (A === null) {
+      const d = ((deg(ang) % 90) + 90) % 90;
+      if (d < 4 || d > 86) {
+        const q = Math.round(deg(ang) / 90) * 90;
+        ang = rad(q);
+        hv = Math.abs(q) % 180 === 0 ? 'h' : 'v';
       }
+    }
+    const raw: Vec2 = [from[0] + Math.cos(ang) * len, from[1] + Math.sin(ang) * len];
+    const p: Vec2 =
+      L === null && A === null && !hv ? [snapV(raw[0]), snapV(raw[1])] : [round3(raw[0]), round3(raw[1])];
+    return { p, hv, closes: false };
+  };
+
+  const finishChain = (pts: Vec2[], segDims: number[]) => {
+    setChain([]);
+    setChainDims([]);
+    resetDyn();
+    if (pts.length < 3) return;
+    const [ox, oy] = pts[0] ?? [0, 0];
+    add(
+      newShape('poly', {
+        x: ox,
+        y: oy,
+        points: pts.map(([x, y]) => [round3(x - ox), round3(y - oy)] as Vec2),
+      }),
+      segDims.map((i) => `seg${String(i)}`),
+    );
+  };
+
+  const addChainPoint = (to: Vec2) => {
+    const last = chain.at(-1);
+    if (!last) {
+      setChain([to]);
+      resetDyn();
+      return;
+    }
+    const { p, closes } = linePoint(last, to);
+    const segDims = typed(0) !== null ? [...chainDims, chain.length - 1] : chainDims;
+    if (closes) {
+      finishChain(chain, segDims);
+      return;
+    }
+    if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 1e-6) return;
+    setChain([...chain, p]);
+    setChainDims(segDims);
+    resetDyn();
+  };
+
+  /** Figura del borrador con las medidas escritas (o las del cursor). */
+  const draftShape = (d: Draft, to: Vec2): { shape: SketchShape; keys: string[] } | null => {
+    const [x0, y0] = d.start;
+    const dx = to[0] - x0;
+    const dy = to[1] - y0;
+    const a = typed(0);
+    const b = typed(1);
+    const keys: string[] = [];
+    if (d.tool === 'rect') {
+      const w = a !== null ? Math.abs(a) * (dx < 0 ? -1 : 1) : dx;
+      const h = b !== null ? Math.abs(b) * (dy < 0 ? -1 : 1) : dy;
+      if (a !== null) keys.push('w');
+      if (b !== null) keys.push('h');
+      if (Math.abs(w) < 0.01 || Math.abs(h) < 0.01) return null;
+      return {
+        shape: newShape('rect', {
+          x: round3(x0 + w / 2),
+          y: round3(y0 + h / 2),
+          w: round3(Math.abs(w)),
+          h: round3(Math.abs(h)),
+        }),
+        keys,
+      };
+    }
+    if (d.tool === 'circle' || d.tool === 'polygon') {
+      const r = a !== null ? Math.abs(a) / 2 : Math.hypot(dx, dy);
+      if (a !== null) keys.push('d');
+      if (r < 0.01) return null;
+      return { shape: newShape(d.tool, { x: x0, y: y0, r: round3(r) }), keys };
+    }
+    const len = a !== null ? Math.abs(a) : Math.hypot(dx, dy);
+    const ang = b ?? deg(Math.atan2(dy, dx));
+    if (a !== null) keys.push('w');
+    if (len < 0.01) return null;
+    const ex = x0 + Math.cos(rad(ang)) * len;
+    const ey = y0 + Math.sin(rad(ang)) * len;
+    return {
+      shape: newShape('slot', {
+        x: round3((x0 + ex) / 2),
+        y: round3((y0 + ey) / 2),
+        w: round3(len),
+        r: round3(Math.max(step / 2, len / 6)),
+        rotation: Math.round(ang * 10) / 10,
+      }),
+      keys,
     };
-    window.addEventListener('keydown', onKey, true);
-    return () => {
-      window.removeEventListener('keydown', onKey, true);
-    };
-  });
+  };
+
+  const finishDraft = (to: Vec2) => {
+    if (!draft) return;
+    const made = draftShape(draft, to);
+    setDraft(null);
+    resetDyn();
+    if (made) add(made.shape, made.keys);
+  };
+
+  // Al empezar un borrador, el campo de medida recibe el foco: basta con escribir el número.
+  const drafting = draft !== null || chain.length > 0;
+  const draftKey = draft ? `${draft.tool}:${String(draft.start)}` : `chain:${String(chain.length)}`;
+  useEffect(() => {
+    if (drafting) dynRef.current?.focus({ preventScroll: true });
+  }, [drafting, draftKey, dyn.field]);
+
+  /* ── Puntero ─────────────────────────────────────────────────────────────────────────── */
 
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
@@ -199,28 +573,63 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
     };
   });
 
+  const snapped = (cx: number, cy: number): Vec2 => {
+    const p = toWorld(cx, cy);
+    return [snapV(p[0]), snapV(p[1])];
+  };
+
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    // Sin el foco por defecto del navegador (iría al <main> y cerraría la cota o la entrada dinámica
+    // recién abiertas); un campo de fuera del lienzo sí suelta el foco, para que funcionen los atajos.
+    e.preventDefault();
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && !host.current?.contains(active)) active.blur();
+    if (editDim) applyEdit();
     if (e.button === 1 || e.button === 2) {
-      setDrag({ kind: 'pan', x: e.clientX, y: e.clientY, view });
+      setDrag({ kind: 'pan', x: e.clientX, y: e.clientY, view, button: e.button });
       return;
     }
     const p = toWorld(e.clientX, e.clientY);
-    const target = (e.target as Element).closest('[data-shape],[data-handle]');
-    if (tool === 'poly') {
-      const pt: Vec2 = [snapV(p[0]), snapV(p[1])];
-      if (e.detail >= 2) closePoly();
-      else setPoly((pts) => [...pts, pt]);
+    const target = (e.target as Element).closest('[data-shape],[data-handle],[data-dim],[data-center]');
+    const shapeId =
+      target?.getAttribute('data-shape') ??
+      target?.getAttribute('data-id') ??
+      target?.getAttribute('data-center');
+    const shape = shapes.find((s) => s.id === shapeId);
+    const dimId = target?.getAttribute('data-dim');
+
+    if (dimId) {
+      setSelectedDim(dimId);
+      const d = dims.find((x) => x.id === dimId);
+      const s = d && shapes.find((x) => x.id === d.shape);
+      if (s && (tool === 'dimension' || e.detail >= 2)) dimension(s, d.key);
+      return;
+    }
+    setSelectedDim(null);
+
+    if (tool === 'dimension') {
+      if (shape && target?.hasAttribute('data-center')) {
+        // Centro: cota X e Y a la vez (posición respecto del origen); se edita primero la X.
+        const base = dimmed(shape.id, 'y') ? dims : [...dims, { id: newId('d'), shape: shape.id, key: 'y' }];
+        dimension(shape, 'x', base);
+      } else if (shape) dimension(shape, dimKeyAt(shape, p));
+      return;
+    }
+    if (tool === 'line') {
+      if (e.detail >= 2 && chain.length >= 3) {
+        finishChain(chain, chainDims);
+        return;
+      }
+      addChainPoint(chain.length ? toWorld(e.clientX, e.clientY) : snapped(e.clientX, e.clientY));
       return;
     }
     if (tool !== 'select') {
-      const start: Vec2 = [snapV(p[0]), snapV(p[1])];
-      setDrag({ kind: 'draw', tool, start, current: start });
+      if (draft) finishDraft(snapped(e.clientX, e.clientY));
+      else setDraft({ tool, start: snapped(e.clientX, e.clientY), down: { x: e.clientX, y: e.clientY } });
       return;
     }
     const handle = target?.getAttribute('data-handle');
-    const id = target?.getAttribute('data-id') ?? target?.getAttribute('data-shape');
-    const shape = shapes.find((s) => s.id === id);
     if (handle && shape) {
       setDrag({ kind: 'handle', id: shape.id, handle, shape });
       return;
@@ -231,7 +640,11 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
       return;
     }
     onSelect(null);
-    setDrag({ kind: 'pan', x: e.clientX, y: e.clientY, view });
+    setDrag({ kind: 'pan', x: e.clientX, y: e.clientY, view, button: 0 });
+  };
+
+  const locked = (msg = t.locked) => {
+    setFlash(msg);
   };
 
   const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
@@ -240,78 +653,197 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
     if (!drag) return;
     if (drag.kind === 'pan') {
       setView({ ...drag.view, ox: drag.view.ox + e.clientX - drag.x, oy: drag.view.oy + e.clientY - drag.y });
-    } else if (drag.kind === 'move') {
+      return;
+    }
+    const s = drag.shape;
+    const key = `sketch-drag-${drag.id}`;
+    if (drag.kind === 'move') {
+      const lx = dimmed(s.id, 'x');
+      const ly = dimmed(s.id, 'y');
+      if (lx && ly) return;
       update(
         drag.id,
-        { x: snapV(drag.shape.x + p[0] - drag.start[0]), y: snapV(drag.shape.y + p[1] - drag.start[1]) },
-        `sketch-move-${drag.id}`,
+        {
+          x: lx ? s.x : snapV(s.x + p[0] - drag.start[0]),
+          y: ly ? s.y : snapV(s.y + p[1] - drag.start[1]),
+        },
+        key,
       );
-    } else if (drag.kind === 'draw') {
-      setDrag({ ...drag, current: [snapV(p[0]), snapV(p[1])] });
-    } else {
-      const s = drag.shape;
-      // Coordenadas locales (sin la rotación de la figura).
-      const a = (-s.rotation * Math.PI) / 180;
-      const dx = p[0] - s.x;
-      const dy = p[1] - s.y;
-      const lx = dx * Math.cos(a) - dy * Math.sin(a);
-      const ly = dx * Math.sin(a) + dy * Math.cos(a);
-      const key = `sketch-handle-${drag.id}`;
-      if (drag.handle === 'corner')
-        update(
-          drag.id,
-          { w: Math.max(0.5, snapV(Math.abs(lx) * 2)), h: Math.max(0.5, snapV(Math.abs(ly) * 2)) },
-          key,
-        );
-      else if (drag.handle === 'radius')
-        update(drag.id, { r: Math.max(0.25, snapV(Math.hypot(lx, ly))) }, key);
-      else if (drag.handle === 'length') update(drag.id, { w: Math.max(0, snapV(Math.abs(lx) * 2)) }, key);
-      else if (drag.handle === 'slotRadius') update(drag.id, { r: Math.max(0.25, snapV(Math.abs(ly))) }, key);
-      else if (drag.handle.startsWith('v')) {
-        const i = Number(drag.handle.slice(1));
-        const pts = s.points.map((pt, k) => (k === i ? ([snapV(lx), snapV(ly)] as Vec2) : pt));
-        update(drag.id, { points: pts }, key);
-      }
+      return;
+    }
+    // Coordenadas locales (sin la rotación de la figura).
+    const [lx, ly] = toLocal(s, p);
+    if (drag.handle === 'corner') {
+      const lw = dimmed(s.id, 'w');
+      const lh = dimmed(s.id, 'h');
+      if (lw && lh) return;
+      update(
+        drag.id,
+        {
+          w: lw ? s.w : Math.max(0.5, snapV(Math.abs(lx) * 2)),
+          h: lh ? s.h : Math.max(0.5, snapV(Math.abs(ly) * 2)),
+        },
+        key,
+      );
+    } else if (drag.handle === 'radius') {
+      if (!dimmed(s.id, 'd')) update(drag.id, { r: Math.max(0.25, snapV(Math.hypot(lx, ly))) }, key);
+    } else if (drag.handle === 'length') {
+      if (!dimmed(s.id, 'w')) update(drag.id, { w: Math.max(0, snapV(Math.abs(lx) * 2)) }, key);
+    } else if (drag.handle === 'slotRadius') {
+      if (!dimmed(s.id, 'width')) update(drag.id, { r: Math.max(0.25, snapV(Math.abs(ly))) }, key);
+    } else if (drag.handle.startsWith('v')) {
+      const i = Number(drag.handle.slice(1));
+      const pts = s.points.map((pt, k) => (k === i ? ([snapV(lx), snapV(ly)] as Vec2) : pt));
+      update(drag.id, { points: pts }, key);
     }
   };
 
-  const onPointerUp = () => {
-    if (drag?.kind === 'draw') {
-      const [x0, y0] = drag.start;
-      const [x1, y1] = drag.current;
-      const d = Math.hypot(x1 - x0, y1 - y0);
-      const tiny = d < step * 0.4;
-      if (drag.tool === 'rect') {
-        add(
-          newShape(
-            'rect',
-            tiny
-              ? { x: x0, y: y0, w: step * 4, h: step * 3 }
-              : { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) },
-          ),
-        );
-      } else if (drag.tool === 'circle' || drag.tool === 'polygon') {
-        add(newShape(drag.tool, { x: x0, y: y0, r: tiny ? step * 2 : snapV(d) || step }));
-      } else if (drag.tool === 'slot') {
-        const ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
-        add(
-          newShape(
-            'slot',
-            tiny
-              ? { x: x0, y: y0, w: step * 4, r: step }
-              : {
-                  x: (x0 + x1) / 2,
-                  y: (y0 + y1) / 2,
-                  w: d,
-                  r: Math.max(step / 2, d / 6),
-                  rotation: Math.round(ang * 10) / 10,
-                },
-          ),
-        );
-      }
-    }
+  const onPointerUp = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const d = drag;
     setDrag(null);
+    // El clic en el lienzo le quita el foco a la entrada dinámica: se devuelve para poder escribir.
+    if (drafting)
+      window.requestAnimationFrame(() => {
+        dynRef.current?.focus({ preventScroll: true });
+      });
+    if (d?.kind === 'pan' && d.button === 2 && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= DRAG_PX) {
+      openMenu(e.clientX, e.clientY, e.target as Element);
+      return;
+    }
+    // Arrastre para dibujar: al soltar lejos del primer punto se termina la figura.
+    if (draft?.down && Math.hypot(e.clientX - draft.down.x, e.clientY - draft.down.y) > DRAG_PX * 2)
+      finishDraft(snapped(e.clientX, e.clientY));
+    else if (draft?.down) setDraft({ ...draft, down: null });
   };
+
+  // Pulsar una figura con el ratón al arrastrar una medida fija avisa del bloqueo.
+  const onHandleLocked = (shape: SketchShape, handle: string) => {
+    const keys =
+      handle === 'corner'
+        ? ['w', 'h']
+        : handle === 'radius'
+          ? ['d']
+          : handle === 'length'
+            ? ['w']
+            : handle === 'slotRadius'
+              ? ['width']
+              : [];
+    if (keys.length && keys.every((k) => dimmed(shape.id, k))) locked();
+  };
+
+  /* ── Menú circular (clic derecho) ────────────────────────────────────────────────────── */
+
+  const openMenu = (x: number, y: number, target: Element) => {
+    const shapeId = target.closest('[data-shape]')?.getAttribute('data-shape');
+    const shape = shapes.find((s) => s.id === shapeId);
+    const toolItem = (id: SketchTool): MenuItem => ({
+      id,
+      label: t[id],
+      icon: TOOL_ICONS[id],
+      ...(TOOL_KEYS[id] ? { shortcut: TOOL_KEYS[id] } : {}),
+      run: () => {
+        setTool(id);
+      },
+    });
+    const list: MenuItem[] = [];
+    if (shape) {
+      list.push({
+        id: 'toggle',
+        label: shape.op === 'cut' ? tx.menu.toggleAdd : tx.menu.toggleCut,
+        icon: shape.op === 'cut' ? SquarePlus : SquareMinus,
+        run: () => {
+          update(shape.id, { op: shape.op === 'cut' ? 'add' : 'cut' }, `sketch-op-${shape.id}`);
+        },
+      });
+      list.push({
+        id: 'remove',
+        label: t.remove,
+        icon: Trash,
+        shortcut: 'Supr',
+        danger: true,
+        run: () => {
+          remove(shape.id);
+        },
+      });
+    }
+    list.push({ id: 'fit', label: tx.menu.sketchFit, icon: Focus, run: fit });
+    setMenu({
+      x,
+      y,
+      radial: [
+        toolItem('line'),
+        toolItem('rect'),
+        toolItem('circle'),
+        toolItem('slot'),
+        toolItem('dimension'),
+        toolItem('polygon'),
+        { ...toolItem('select'), shortcut: 'Esc' },
+        { id: 'finish', label: tx.menu.finish, icon: Check, run: onExit },
+      ],
+      list,
+    });
+  };
+  const closeMenu = useCallback(() => {
+    setMenu(null);
+  }, []);
+
+  /* ── Teclado ─────────────────────────────────────────────────────────────────────────── */
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      // Dentro de un campo (o del manual) las teclas son del campo.
+      if (target?.closest('input, textarea, select, dialog, [data-marking-menu]')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Escribir una medida mientras se dibuja la lleva a la entrada dinámica (como en Inventor).
+      if (drafting && /^[\d.,-]$/.test(e.key) && dynRef.current) {
+        dynRef.current.focus({ preventScroll: true });
+        return;
+      }
+      const k = e.key.toUpperCase();
+      const hot = TOOLS.find((x) => TOOL_KEYS[x] === k);
+      if (e.key === 'Escape') {
+        if (chain.length) finishChain(chain, chainDims);
+        else if (draft) {
+          setDraft(null);
+          resetDyn();
+        } else if (tool !== 'select') setTool('select');
+        else if (selected) onSelect(null);
+        else return;
+      } else if (hot) setTool(hot);
+      else if (e.key === 'Enter' && chain.length >= 3) finishChain(chain, chainDims);
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedDim) removeDim(selectedDim);
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && selected) remove(selected);
+      else return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+    };
+  });
+
+  const onDynKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const twoFields = !(draft && (draft.tool === 'circle' || draft.tool === 'polygon'));
+      if (twoFields) setDyn((d) => ({ ...d, field: d.field === 0 ? 1 : 0 }));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const at = cursor ?? draft?.start ?? chain.at(-1) ?? [0, 0];
+      if (draft) finishDraft(at);
+      else if (chain.length) addChainPoint(at);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (chain.length) finishChain(chain, chainDims);
+      else setDraft(null);
+      resetDyn();
+    }
+  };
+
+  /* ── Dibujo ──────────────────────────────────────────────────────────────────────────── */
 
   const gridLines = useMemo(() => {
     const lines: { x1: number; y1: number; x2: number; y2: number; major: boolean; axis: boolean }[] = [];
@@ -333,25 +865,76 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
   const path = (c: readonly Vec2[]) =>
     c.length ? `M${c.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join('L')}Z` : '';
   const sel = shapes.find((s) => s.id === selected) ?? null;
-  const preview = drag?.kind === 'draw' ? previewShape(drag) : null;
+  const preview = draft && cursor ? draftShape(draft, cursor)?.shape : null;
+  const lastPt = chain.at(-1);
+  const seg = lastPt && cursor ? linePoint(lastPt, cursor) : null;
+  const missing = missingDims(shapes, dims);
+  const constrained = (s: SketchShape) => dimKeys(s).every((k) => dimmed(s.id, k));
+
+  // Campos de la entrada dinámica: etiquetas y valores en vivo.
+  const dynFields: { label: string; live: number }[] = [];
+  if (draft && cursor) {
+    const dx = cursor[0] - draft.start[0];
+    const dy = cursor[1] - draft.start[1];
+    if (draft.tool === 'rect')
+      dynFields.push({ label: t.w, live: Math.abs(dx) }, { label: t.h, live: Math.abs(dy) });
+    else if (draft.tool === 'slot')
+      dynFields.push(
+        { label: t.length, live: Math.hypot(dx, dy) },
+        { label: t.angle, live: deg(Math.atan2(dy, dx)) },
+      );
+    else dynFields.push({ label: t.diameter, live: Math.hypot(dx, dy) * 2 });
+  } else if (lastPt && cursor) {
+    dynFields.push(
+      { label: t.length, live: Math.hypot(cursor[0] - lastPt[0], cursor[1] - lastPt[1]) },
+      { label: t.angle, live: deg(Math.atan2(cursor[1] - lastPt[1], cursor[0] - lastPt[0])) },
+    );
+  }
+  const dynPos = cursor ? { left: sx(cursor[0]) + 18, top: sy(cursor[1]) + 18 } : null;
+
+  const hint =
+    tool === 'line'
+      ? t.lineHint
+      : tool === 'rect'
+        ? t.rectHint
+        : tool === 'circle' || tool === 'polygon'
+          ? t.circleHint
+          : tool === 'slot'
+            ? t.slotHint
+            : tool === 'dimension'
+              ? t.dimensionHint
+              : t.selectHint;
+  const status = !shapes.length
+    ? null
+    : missing === 0
+      ? t.fully
+      : missing === 1
+        ? t.missingOne
+        : format(t.missing, { n: missing });
+
+  const editing = editDim && dims.find((d) => d.id === editDim.id);
+  const editShape = editing && shapes.find((s) => s.id === editing.shape);
+  const editPos = editing && editShape ? dimLabelPos(editShape, editing.key, sx, sy) : null;
 
   return (
     <div className={styles.sketch} data-sketch>
-      <div className={styles.sketchBar} role="toolbar" aria-label={tx.sketch.tools}>
-        <strong className={styles.sketchTitle}>{format(tx.sketch.title, { name })}</strong>
+      <div className={styles.sketchBar} role="toolbar" aria-label={t.tools}>
+        <strong className={styles.sketchTitle}>{format(t.title, { name })}</strong>
         <div className={styles.segmented}>
-          {(['select', 'rect', 'circle', 'polygon', 'slot', 'poly'] as Tool[]).map((t) => {
-            const Icon = TOOL_ICONS[t];
+          {TOOLS.map((x) => {
+            const Icon = TOOL_ICONS[x];
+            const key = TOOL_KEYS[x];
+            const label = key ? `${t[x]} (${key})` : t[x];
             return (
               <button
-                key={t}
+                key={x}
                 type="button"
-                aria-pressed={tool === t}
-                title={tx.sketch[t]}
-                aria-label={tx.sketch[t]}
+                aria-pressed={tool === x}
+                title={label}
+                aria-label={label}
+                data-tool={x}
                 onClick={() => {
-                  setTool(t);
-                  setPoly([]);
+                  setTool(x);
                 }}
               >
                 <Icon aria-hidden="true" />
@@ -363,33 +946,26 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
           type="button"
           className={styles.iconButton}
           aria-pressed={snap}
-          title={tx.sketch.snap}
-          aria-label={tx.sketch.snap}
+          title={t.snap}
+          aria-label={t.snap}
           onClick={() => {
             setSnap((v) => !v);
           }}
         >
           <Magnet aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          className={styles.iconButton}
-          title={tx.sketch.fit}
-          aria-label={tx.sketch.fit}
-          onClick={fit}
-        >
+        <button type="button" className={styles.iconButton} title={t.fit} aria-label={t.fit} onClick={fit}>
           <Focus aria-hidden="true" />
         </button>
-        <span className={styles.sketchHint}>
-          {tool === 'poly'
-            ? tx.sketch.polyHint
-            : tool !== 'select'
-              ? tx.sketch.drawHint
-              : format(tx.sketch.count, { n: shapes.length })}
-        </span>
-        <button type="button" className={styles.primaryButton} onClick={onExit}>
-          <LogOut aria-hidden="true" />
-          {tx.sketch.exit}
+        {status && (
+          <span className={styles.dimStatus} data-full={missing === 0 || undefined} role="status">
+            {status}
+          </span>
+        )}
+        <span className={styles.sketchHint}>{flash ?? hint}</span>
+        <button type="button" className={styles.finishButton} onClick={onExit} title={t.exitHint}>
+          <Check aria-hidden="true" />
+          {t.exit}
         </button>
       </div>
       <div ref={host} className={styles.sketchCanvas}>
@@ -398,18 +974,32 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
           width={size.w}
           height={size.h}
           role="application"
-          aria-label={tx.sketch.canvas}
+          aria-label={t.canvas}
           data-tool={tool}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerLeave={() => {
-            setCursor(null);
+          onPointerLeave={(e) => {
+            // Pasar sobre la entrada dinámica o una cota en edición no es salir del lienzo.
+            if (!host.current?.contains(e.relatedTarget as Node | null)) setCursor(null);
           }}
           onContextMenu={(e) => {
             e.preventDefault();
           }}
         >
+          <defs>
+            <marker
+              id="cad-arrow"
+              viewBox="0 0 10 10"
+              refX="10"
+              refY="5"
+              markerWidth="9"
+              markerHeight="9"
+              orient="auto-start-reverse"
+            >
+              <path d="M0,1.5 L10,5 L0,8.5 z" className={styles.dimArrow} />
+            </marker>
+          </defs>
           <g className={styles.sketchGrid}>
             {gridLines.map((l, i) =>
               l.x2 === 1 && l.x1 === 0 ? (
@@ -440,7 +1030,7 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
               <rect x={0} y={0} width={Math.max(0, sx(0))} height={size.h} />
               <line x1={sx(0)} x2={sx(0)} y1={0} y2={size.h} />
               <text x={sx(0) + 6} y={16}>
-                {tx.sketch.axis}
+                {t.axis}
               </text>
             </g>
           )}
@@ -451,18 +1041,60 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
               data-shape={s.id}
               data-op={s.op}
               data-selected={s.id === selected || undefined}
+              data-constrained={constrained(s) || undefined}
               className={styles.sketchShape}
             />
           ))}
           {preview && <path d={path(shapeContour(preview, CURVE))} className={styles.sketchPreview} />}
-          {poly.length > 0 && (
+          {chain.length > 0 && (
             <polyline
               className={styles.sketchPreview}
-              points={[...poly, ...(cursor ? [cursor] : [])].map(([x, y]) => `${sx(x)},${sy(y)}`).join(' ')}
+              points={[...chain, ...(seg ? [seg.p] : [])].map(([x, y]) => `${sx(x)},${sy(y)}`).join(' ')}
             />
           )}
-          {sel && tool === 'select' && <Handles shape={sel} sx={sx} sy={sy} />}
-          {sel && <DimLabel shape={sel} sx={sx} sy={sy} />}
+          {chain[0] && chain.length >= 3 && (
+            <circle
+              className={styles.closeTarget}
+              data-hot={seg?.closes === true || undefined}
+              cx={sx(chain[0][0])}
+              cy={sy(chain[0][1])}
+              r={CLOSE_PX - 2}
+            />
+          )}
+          {seg?.hv && lastPt && (
+            <text
+              className={styles.constraintGlyph}
+              x={(sx(lastPt[0]) + sx(seg.p[0])) / 2 + (seg.hv === 'v' ? 10 : 0)}
+              y={(sy(lastPt[1]) + sy(seg.p[1])) / 2 - (seg.hv === 'h' ? 8 : 0)}
+              aria-label={seg.hv === 'h' ? t.horizontal : t.vertical}
+            >
+              {seg.hv === 'h' ? '═' : '‖'}
+            </text>
+          )}
+          {dims.map((d) => {
+            const s = shapes.find((x) => x.id === d.shape);
+            if (!s) return null;
+            return (
+              <Dimension
+                key={d.id}
+                id={d.id}
+                shape={s}
+                dimKey={d.key}
+                sx={sx}
+                sy={sy}
+                selected={d.id === selectedDim}
+                editing={d.id === editDim?.id}
+              />
+            );
+          })}
+          {sel && tool === 'select' && <Handles shape={sel} sx={sx} sy={sy} onLocked={onHandleLocked} />}
+          {tool === 'dimension' &&
+            shapes.map((s) => (
+              <g key={s.id} className={styles.centerMark} data-center={s.id}>
+                <circle cx={sx(s.x)} cy={sy(s.y)} r={7} />
+                <path d={`M${sx(s.x) - 4},${sy(s.y)}h8M${sx(s.x)},${sy(s.y) - 4}v8`} />
+              </g>
+            ))}
           <g className={styles.sketchOrigin}>
             <circle cx={sx(0)} cy={sy(0)} r={3.5} />
           </g>
@@ -472,52 +1104,227 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
             </text>
           )}
         </svg>
-        {!shapes.length && <p className={styles.sketchEmpty}>{tx.sketch.empty}</p>}
+        {dynPos && dynFields.length > 0 && (
+          <div className={styles.dynInput} style={dynPos}>
+            {dynFields.map((f, i) => {
+              const idx = i as 0 | 1;
+              const active = dyn.field === idx;
+              return (
+                <label key={f.label} data-active={active || undefined}>
+                  <span>{f.label}</span>
+                  <input
+                    ref={active ? dynRef : undefined}
+                    inputMode="decimal"
+                    value={dyn.values[idx]}
+                    placeholder={formatNumber(f.live, 2)}
+                    aria-label={f.label}
+                    onFocus={() => {
+                      setDyn((d) => ({ ...d, field: idx }));
+                    }}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setDyn((d) => {
+                        const values: [string, string] = [...d.values];
+                        values[idx] = v;
+                        return { ...d, values };
+                      });
+                    }}
+                    onKeyDown={onDynKey}
+                  />
+                </label>
+              );
+            })}
+          </div>
+        )}
+        {editDim && editPos && (
+          <input
+            className={styles.dimEdit}
+            style={{ left: editPos[0], top: editPos[1] }}
+            aria-label={t.dimEdit}
+            value={editDim.text}
+            // Se abre al hacer clic en una cota: el foco va al valor para escribir de inmediato.
+            autoFocus
+            onFocus={(e) => {
+              e.target.select();
+            }}
+            onChange={(e) => {
+              setEditDim({ ...editDim, text: e.target.value });
+            }}
+            onBlur={applyEdit}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                applyEdit();
+              } else if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                setEditDim(null);
+              }
+            }}
+          />
+        )}
+        {!shapes.length && !drafting && <p className={styles.sketchEmpty}>{t.empty}</p>}
+        {plane && <span className={styles.planeTag}>{format(t.plane, { plane })}</span>}
       </div>
+      {menu && <MarkingMenu spec={menu} label={tx.menu.label} moreLabel={tx.menu.more} onClose={closeMenu} />}
     </div>
   );
 }
 
-function previewShape(drag: Extract<Drag, { kind: 'draw' }>): SketchShape | null {
-  const [x0, y0] = drag.start;
-  const [x1, y1] = drag.current;
-  const d = Math.hypot(x1 - x0, y1 - y0);
-  if (d < 0.01) return null;
-  if (drag.tool === 'rect')
-    return newShape('rect', {
-      id: 'preview',
-      x: (x0 + x1) / 2,
-      y: (y0 + y1) / 2,
-      w: Math.abs(x1 - x0),
-      h: Math.abs(y1 - y0),
-    });
-  if (drag.tool === 'circle' || drag.tool === 'polygon')
-    return newShape(drag.tool, { id: 'preview', x: x0, y: y0, r: d });
-  if (drag.tool === 'slot')
-    return newShape('slot', {
-      id: 'preview',
-      x: (x0 + x1) / 2,
-      y: (y0 + y1) / 2,
-      w: d,
-      r: d / 6,
-      rotation: (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI,
-    });
-  return null;
+const round3 = (v: number) => Math.round(v * 1000) / 1000;
+
+/** Posición (pantalla) del texto de una cota. */
+function dimLabelPos(
+  shape: SketchShape,
+  key: string,
+  sx: (v: number) => number,
+  sy: (v: number) => number,
+): [number, number] | null {
+  const g = dimGeom(shape, key);
+  if (!g) return null;
+  if (g.type === 'diameter') {
+    const a = rad(g.angle);
+    return [sx(g.c[0] + Math.cos(a) * g.r) + 18, sy(g.c[1] + Math.sin(a) * g.r) - 14];
+  }
+  const L = linearLayout(g, sx, sy);
+  return [(L.A[0] + L.B[0]) / 2, (L.A[1] + L.B[1]) / 2];
 }
 
-function local(shape: SketchShape, lx: number, ly: number): Vec2 {
-  const a = (shape.rotation * Math.PI) / 180;
-  return [shape.x + lx * Math.cos(a) - ly * Math.sin(a), shape.y + lx * Math.sin(a) + ly * Math.cos(a)];
+const OFFSET_PX = 26;
+
+/** Cota lineal en pantalla: extremos de la línea de cota (A, B) y de las líneas de referencia. */
+function linearLayout(
+  g: Extract<DimGeom, { type: 'linear' }>,
+  sx: (v: number) => number,
+  sy: (v: number) => number,
+) {
+  const sa: Vec2 = [sx(g.a[0]), sy(g.a[1])];
+  const sb: Vec2 = [sx(g.b[0]), sy(g.b[1])];
+  const nl = Math.hypot(g.n[0], g.n[1]) || 1;
+  const sn: Vec2 = [g.n[0] / nl, -g.n[1] / nl];
+  const z = Math.abs(sx(1) - sx(0));
+  const dot = (p: Vec2) => p[0] * sn[0] + p[1] * sn[1];
+  const base = Math.max(dot(sa), dot(sb)) + OFFSET_PX + g.clearance * z;
+  const A: Vec2 = [sa[0] + (base - dot(sa)) * sn[0], sa[1] + (base - dot(sa)) * sn[1]];
+  const B: Vec2 = [sb[0] + (base - dot(sb)) * sn[0], sb[1] + (base - dot(sb)) * sn[1]];
+  // Cotas horizontales o verticales: los extremos se alinean con el eje medido.
+  if (g.axis === 'x') {
+    A[1] = B[1] = Math.max(sa[1], sb[1]) + OFFSET_PX;
+    A[0] = sa[0];
+    B[0] = sb[0];
+  } else if (g.axis === 'y') {
+    A[0] = B[0] = Math.min(sa[0], sb[0]) - OFFSET_PX;
+    A[1] = sa[1];
+    B[1] = sb[1];
+  }
+  return { sa, sb, A, B, sn };
+}
+
+function Dimension({
+  id,
+  shape,
+  dimKey,
+  sx,
+  sy,
+  selected,
+  editing,
+}: {
+  readonly id: string;
+  readonly shape: SketchShape;
+  readonly dimKey: string;
+  readonly sx: (v: number) => number;
+  readonly sy: (v: number) => number;
+  readonly selected: boolean;
+  readonly editing: boolean;
+}) {
+  const g = dimGeom(shape, dimKey);
+  if (!g) return null;
+  const value = dimValue(shape, dimKey);
+  const text = `${dimKey === 'd' ? 'Ø ' : ''}${formatNumber(Math.abs(value), 2)}`;
+  const box = (cx: number, cy: number, angle: number) => (
+    <g transform={`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${angle.toFixed(1)})`}>
+      <rect x={-(text.length * 3.6 + 6)} y={-9} width={text.length * 7.2 + 12} height={18} rx={4} />
+      <text textAnchor="middle" dominantBaseline="central">
+        {text}
+      </text>
+    </g>
+  );
+  if (g.type === 'diameter') {
+    const a = rad(g.angle);
+    const p1: Vec2 = [sx(g.c[0] - Math.cos(a) * g.r), sy(g.c[1] - Math.sin(a) * g.r)];
+    const p2: Vec2 = [sx(g.c[0] + Math.cos(a) * g.r), sy(g.c[1] + Math.sin(a) * g.r)];
+    const lx = p2[0] + 18;
+    const ly = p2[1] - 14;
+    return (
+      <g
+        className={styles.dim}
+        data-dim={id}
+        data-selected={selected || undefined}
+        data-editing={editing || undefined}
+      >
+        <line
+          x1={p1[0]}
+          y1={p1[1]}
+          x2={p2[0]}
+          y2={p2[1]}
+          markerStart="url(#cad-arrow)"
+          markerEnd="url(#cad-arrow)"
+        />
+        <line x1={p2[0]} y1={p2[1]} x2={lx} y2={ly} />
+        {!editing && box(lx, ly, 0)}
+      </g>
+    );
+  }
+  const { sa, sb, A, B } = linearLayout(g, sx, sy);
+  const ext = (from: Vec2, to: Vec2) => {
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    const l = Math.hypot(dx, dy) || 1;
+    return (
+      <line
+        x1={from[0] + (dx / l) * 3}
+        y1={from[1] + (dy / l) * 3}
+        x2={to[0] + (dx / l) * 5}
+        y2={to[1] + (dy / l) * 5}
+        data-ext
+      />
+    );
+  };
+  let angle = deg(Math.atan2(B[1] - A[1], B[0] - A[0]));
+  if (angle > 90) angle -= 180;
+  if (angle <= -90) angle += 180;
+  return (
+    <g
+      className={styles.dim}
+      data-dim={id}
+      data-selected={selected || undefined}
+      data-editing={editing || undefined}
+    >
+      {ext(sa, A)}
+      {ext(sb, B)}
+      <line
+        x1={A[0]}
+        y1={A[1]}
+        x2={B[0]}
+        y2={B[1]}
+        markerStart="url(#cad-arrow)"
+        markerEnd="url(#cad-arrow)"
+      />
+      {!editing && box((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, angle)}
+    </g>
+  );
 }
 
 function Handles({
   shape,
   sx,
   sy,
+  onLocked,
 }: {
-  shape: SketchShape;
-  sx: (v: number) => number;
-  sy: (v: number) => number;
+  readonly shape: SketchShape;
+  readonly sx: (v: number) => number;
+  readonly sy: (v: number) => number;
+  readonly onLocked: (shape: SketchShape, handle: string) => void;
 }) {
   const hs: { key: string; p: Vec2 }[] = [];
   if (shape.type === 'rect') hs.push({ key: 'corner', p: local(shape, shape.w / 2, shape.h / 2) });
@@ -528,7 +1335,7 @@ function Handles({
     hs.push({ key: 'slotRadius', p: local(shape, 0, shape.r) });
   }
   if (shape.type === 'poly')
-    shape.points.forEach(([x, y], i) => hs.push({ key: `v${i}`, p: local(shape, x, y) }));
+    shape.points.forEach(([x, y], i) => hs.push({ key: `v${String(i)}`, p: local(shape, x, y) }));
   return (
     <g>
       {hs.map((h) => (
@@ -542,42 +1349,12 @@ function Handles({
           width={10}
           height={10}
           rx={2}
+          onPointerDown={() => {
+            onLocked(shape, h.key);
+          }}
         />
       ))}
     </g>
-  );
-}
-
-function DimLabel({
-  shape,
-  sx,
-  sy,
-}: {
-  shape: SketchShape;
-  sx: (v: number) => number;
-  sy: (v: number) => number;
-}) {
-  const f = (v: number) => formatNumber(v, 2);
-  const text =
-    shape.type === 'rect'
-      ? `${f(shape.w)} × ${f(shape.h)}`
-      : shape.type === 'circle'
-        ? `Ø ${f(shape.r * 2)}`
-        : shape.type === 'polygon'
-          ? `${shape.sides} × R ${f(shape.r)}`
-          : shape.type === 'slot'
-            ? `${f(shape.w)} · R ${f(shape.r)}`
-            : `${shape.points.length}`;
-  return (
-    <text
-      className={styles.sketchDim}
-      x={sx(shape.x)}
-      y={sy(shape.y)}
-      textAnchor="middle"
-      dominantBaseline="middle"
-    >
-      {text}
-    </text>
   );
 }
 
@@ -600,7 +1377,8 @@ export function SketchShapePanel({
   const set = (patch: Partial<SketchShape>, key: string) => {
     if (shape)
       onChange(
-        { shapes: profile.shapes.map((s) => (s.id === shape.id ? { ...s, ...patch } : s)) },
+        // Conserva las cotas: el panel cambia la geometría, no lo que está acotado.
+        { ...profile, shapes: profile.shapes.map((s) => (s.id === shape.id ? { ...s, ...patch } : s)) },
         `shape-${shape.id}-${key}`,
       );
   };
@@ -609,7 +1387,7 @@ export function SketchShapePanel({
       <PanelSection title={format(tx.sketch.count, { n: profile.shapes.length })}>
         <ul className={styles.shapeList}>
           {profile.shapes.map((s) => {
-            const Icon = TOOL_ICONS[s.type];
+            const Icon = SHAPE_ICONS[s.type];
             return (
               <li key={s.id}>
                 <button
@@ -724,7 +1502,7 @@ export function SketchShapePanel({
             )}
             {shape.type === 'slot' && (
               <NumberField
-                label={tx.sketch.length}
+                label={tx.sketch.centerLength}
                 value={shape.w}
                 min={0}
                 unit="mm"
@@ -752,7 +1530,8 @@ export function SketchShapePanel({
             type="button"
             className={styles.dangerButton}
             onClick={() => {
-              onChange({ shapes: profile.shapes.filter((s) => s.id !== shape.id) }, 'shape-remove');
+              const shapes = profile.shapes.filter((s) => s.id !== shape.id);
+              onChange({ shapes, dims: cleanDims(shapes, profile.dims ?? []) }, 'shape-remove');
               onSelect(null);
             }}
           >

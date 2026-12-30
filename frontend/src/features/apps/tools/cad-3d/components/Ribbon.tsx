@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  PencilRuler,
   ArrowLeftRight,
   ArrowUpFromLine,
   Box,
@@ -42,6 +43,7 @@ const MODES: readonly Mode[] = ['part', 'assembly', 'drawing', 'render'];
 export type ExportFormat = 'stl' | '3mf' | 'obj' | 'png' | 'json';
 
 export const FEATURE_ICONS: Readonly<Record<FeatureKind, LucideIcon>> = {
+  sketch: PencilRuler,
   box: Box,
   cylinder: Cylinder,
   cone: Cone,

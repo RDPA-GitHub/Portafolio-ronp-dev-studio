@@ -2365,3 +2365,468 @@
     transition: none;
   }
 }
+
+/* ---------- Flujo croquis → operación (estilo Inventor) ---------- */
+
+.treeItem:has(> .treeRow[data-child]) {
+  flex-wrap: wrap;
+}
+
+.treeRow[data-child] {
+  flex-basis: 100%;
+  min-height: 28px;
+  padding-left: 32px;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.treeRow[data-child] > svg:first-child {
+  width: 14px;
+  height: 14px;
+  color: var(--color-text-tertiary);
+}
+
+.dimStatus {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  color: var(--color-warning);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.dimStatus[data-full] {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
+}
+
+.finishButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-left: auto;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.finishButton:hover {
+  filter: brightness(1.08);
+}
+
+.finishButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sketchShape[data-constrained] {
+  stroke: color-mix(in srgb, var(--color-text-primary) 80%, var(--color-accent));
+}
+
+.closeTarget {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.closeTarget[data-hot] {
+  fill: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  stroke-width: 2.5;
+}
+
+.constraintGlyph {
+  fill: var(--color-warning);
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.dimArrow {
+  fill: var(--color-text-primary);
+}
+
+.dim line {
+  stroke: var(--color-text-primary);
+  stroke-width: 1;
+}
+
+.dim line[data-ext] {
+  stroke: color-mix(in srgb, var(--color-text-primary) 55%, transparent);
+}
+
+.dim rect {
+  fill: var(--color-surface);
+  stroke: color-mix(in srgb, var(--color-text-primary) 30%, transparent);
+  stroke-width: 1;
+  cursor: text;
+}
+
+.dim text {
+  fill: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.dim:hover rect,
+.dim[data-selected] rect {
+  fill: var(--color-accent-subtle);
+  stroke: var(--color-accent);
+}
+
+.dim[data-selected] line,
+.dim[data-editing] line {
+  stroke: var(--color-accent);
+}
+
+.centerMark {
+  cursor: pointer;
+}
+
+.centerMark circle {
+  fill: color-mix(in srgb, var(--color-surface) 80%, transparent);
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+.centerMark path {
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+.centerMark:hover circle {
+  fill: var(--color-accent-subtle);
+}
+
+.dynInput {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  /* Sigue al cursor: no debe tapar el lienzo (se escribe con el teclado y Tab cambia de campo). */
+  pointer-events: none;
+}
+
+.dynInput label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 7px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  font-size: 0.7rem;
+  color: var(--color-text-tertiary);
+}
+
+.dynInput label[data-active] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.dynInput input,
+.dimEdit {
+  width: 6.5ch;
+  min-height: 22px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  outline: none;
+}
+
+.dimEdit {
+  position: absolute;
+  z-index: 3;
+  width: 9ch;
+  min-height: 26px;
+  border: 2px solid var(--color-accent);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.planeTag {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  pointer-events: none;
+}
+
+.planePrompt,
+.nextStep,
+.miniToolbar {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-md);
+  font-size: 0.8rem;
+  transform: translateX(-50%);
+  animation: cad-fade 160ms ease-out;
+}
+
+.planePrompt > svg,
+.nextStep > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: #ff6a00;
+}
+
+.planePrompt > div:first-of-type {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.planePrompt > div:first-of-type span {
+  color: var(--color-text-tertiary);
+  font-size: 0.72rem;
+}
+
+.planeButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.planeButtons button[data-plane] {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, #ff6a00 45%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, #ff6a00 10%, transparent);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.planeButtons button[data-plane]:hover {
+  background: color-mix(in srgb, #ff6a00 22%, transparent);
+}
+
+.miniToolbar {
+  top: auto;
+  bottom: 16px;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.miniToolbar > :first-child {
+  width: 11rem;
+  min-width: 0;
+}
+
+.miniToolbar > button {
+  flex: none;
+}
+
+.miniToolbar button[data-ok] {
+  color: var(--color-success);
+}
+
+.miniToolbar button[data-cancel] {
+  color: var(--color-error);
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* Menú circular (clic derecho) */
+.markLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  cursor: default;
+}
+
+.markRing {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.markRing circle {
+  fill: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  stroke: color-mix(in srgb, var(--color-text-primary) 25%, transparent);
+  stroke-width: 1;
+}
+
+.markRing circle[data-dot] {
+  fill: var(--color-accent);
+  stroke: none;
+}
+
+.markRing line {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.markItem,
+.markList button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.markItem {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  animation: cad-fade 120ms ease-out;
+}
+
+.markItem[data-slot='e'],
+.markItem[data-slot='ne'],
+.markItem[data-slot='se'] {
+  transform: translate(-12%, -50%);
+}
+
+.markItem[data-slot='w'],
+.markItem[data-slot='nw'],
+.markItem[data-slot='sw'] {
+  transform: translate(-88%, -50%);
+}
+
+.markItem svg,
+.markList button svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--color-accent);
+}
+
+.markItem kbd,
+.markList button kbd {
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--color-state-hover);
+  color: var(--color-text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+}
+
+.markItem[data-hot],
+.markItem:hover:not(:disabled),
+.markItem:focus-visible,
+.markList button:hover:not(:disabled),
+.markList button:focus-visible {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+  outline: none;
+}
+
+.markItem[data-danger] svg,
+.markList button[data-danger] svg {
+  color: var(--color-error);
+}
+
+.markItem:disabled,
+.markList button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.markList {
+  position: absolute;
+  display: grid;
+  gap: 2px;
+  min-width: 190px;
+  padding: 4px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  transform: translateX(-50%);
+}
+
+.markList button {
+  justify-content: flex-start;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .planePrompt,
+  .nextStep {
+    top: 8px;
+    width: calc(100% - 16px);
+  }
+
+  .finishButton {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .markItem,
+  .planePrompt,
+  .nextStep,
+  .miniToolbar {
+    animation: none;
+  }
+}
+
+/* Panel de la operación: los selectores de tres opciones pasan a dos líneas si no caben. */
+[data-feature-dialog] .segmented[data-full] {
+  flex-wrap: wrap;
+  border-radius: 14px;
+}
+
+[data-feature-dialog] .segmented[data-full] button {
+  flex: 1 1 auto;
+}

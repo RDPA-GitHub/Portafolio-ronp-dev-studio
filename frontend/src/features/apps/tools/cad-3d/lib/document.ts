@@ -26,6 +26,7 @@ import {
   type Vec2,
   type Vec3,
 } from './model';
+import { cleanDims } from './sketch';
 
 /*
  * Lectura defensiva de un documento (del historial, de un archivo .json o de una versión anterior):
@@ -77,13 +78,21 @@ function parseShape(raw: unknown, used: Set<string>): SketchShape | null {
 }
 
 function parseProfile(raw: unknown, used: Set<string>): Profile {
-  const shapes = isObj(raw) && Array.isArray(raw.shapes) ? raw.shapes : [];
-  return {
-    shapes: shapes
-      .slice(0, LIMITS.shapes)
-      .map((s) => parseShape(s, used))
-      .filter((s): s is SketchShape => s !== null),
-  };
+  const rawShapes = isObj(raw) && Array.isArray(raw.shapes) ? raw.shapes : [];
+  const shapes = rawShapes
+    .slice(0, LIMITS.shapes)
+    .map((s) => parseShape(s, used))
+    .filter((s): s is SketchShape => s !== null);
+  const rawDims = isObj(raw) && Array.isArray(raw.dims) ? raw.dims : [];
+  const dims = cleanDims(
+    shapes,
+    rawDims
+      .slice(0, LIMITS.dims)
+      .filter(isObj)
+      .filter((d) => typeof d.shape === 'string' && typeof d.key === 'string')
+      .map((d) => ({ id: id(d.id, 'd', used), shape: String(d.shape), key: String(d.key).slice(0, 12) })),
+  );
+  return dims.length ? { shapes, dims } : { shapes };
 }
 
 function parseFeature(raw: unknown, used: Set<string>): Feature | null {
@@ -111,6 +120,7 @@ function parseFeature(raw: unknown, used: Set<string>): Feature | null {
     position: vec3(raw.position),
     rotation: vec3(raw.rotation),
     ...(spec.profile ? { profile: parseProfile(raw.profile, used) } : {}),
+    ...(spec.profile && isObj(raw.sketch) ? { sketch: { name: str(raw.sketch.name, 'Sketch') } } : {}),
   };
 }
 

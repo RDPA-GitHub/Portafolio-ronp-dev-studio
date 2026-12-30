@@ -5,14 +5,20 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  ConeGeometry,
+  CylinderGeometry,
   DirectionalLight,
+  DoubleSide,
+  EdgesGeometry,
   Euler,
   GridHelper,
   Float32BufferAttribute,
   Group,
   HemisphereLight,
   LineBasicMaterial,
+  LineLoop,
   LineSegments,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshDepthMaterial,
@@ -46,7 +52,8 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { PartMesh } from './kernel';
-import type { Axis, Instance, Vec3 } from './model';
+import type { Axis, Instance, Vec2, Vec3 } from './model';
+import type { OriginPlane } from './planes';
 
 /*
  * Vista 3D (three.js) con el comportamiento de un CAD:
@@ -98,6 +105,30 @@ export interface PickResult {
   readonly partId: string;
   readonly featureId: string | null;
   readonly instanceId: string | null;
+  /** Punto y normal (en el mundo) de la cara tocada: sirven para croquizar sobre ella. */
+  readonly point?: Vec3;
+  readonly normal?: Vec3;
+}
+
+/** Croquis dibujado en la vista 3D (líneas sobre su plano). */
+export interface SketchOverlay {
+  readonly id: string;
+  readonly position: Vec3;
+  readonly rotation: Vec3;
+  readonly loops: readonly (readonly Vec2[])[];
+  readonly active: boolean;
+}
+
+/** Plano elegido para un croquis nuevo: uno de origen o una cara de la pieza. */
+export type PlanePick =
+  | { readonly kind: 'origin'; readonly plane: OriginPlane }
+  | { readonly kind: 'face'; readonly point: Vec3; readonly normal: Vec3 };
+
+/** Flecha de la extrusión: se arrastra a lo largo de la normal del croquis para cambiar la distancia. */
+export interface Manipulator {
+  readonly origin: Vec3;
+  readonly direction: Vec3;
+  readonly length: number;
 }
 
 export interface ViewerCallbacks {
@@ -105,6 +136,11 @@ export interface ViewerCallbacks {
   onMeasure(points: readonly Vec3[]): void;
   /** Matriz de vista (para orientar el cubo de vistas), en cada cuadro dibujado. */
   onCamera(view: readonly number[]): void;
+  /** Clic derecho sin arrastrar (el arrastre con el botón derecho desplaza la vista). */
+  onContext?(hit: PickResult | null, x: number, y: number): void;
+  onPlane?(pick: PlanePick): void;
+  /** Distancia nueva de la flecha; `done` al soltar. */
+  onManipulate?(length: number, done: boolean): void;
 }
 
 export const VIEW_DIRECTIONS: Readonly<Record<ViewName, Vec3>> = {
@@ -141,6 +177,24 @@ interface Tween {
 const DEG = Math.PI / 180;
 const SELECT = new Color('#1e88ff');
 const HOVER = new Color('#ff9a1f');
+const SKETCH = new Color('#0b7a75');
+const SKETCH_ACTIVE = new Color('#1e88ff');
+/** Flecha de la extrusión: naranja, para destacar sobre la pieza (azul por defecto). */
+const MANIP = new Color('#ff7a1a');
+const PLANE = new Color('#f59e0b');
+
+function disposeTree(group: Group): void {
+  for (const child of [...group.children]) {
+    group.remove(child);
+    child.traverse((o) => {
+      if (o instanceof Mesh || o instanceof LineSegments || o instanceof LineLoop) {
+        (o.geometry as BufferGeometry).dispose();
+        const mat = o.material as Material | Material[];
+        for (const m of Array.isArray(mat) ? mat : [mat]) m.dispose();
+      }
+    });
+  }
+}
 
 export function webglAvailable(): boolean {
   try {
@@ -169,6 +223,14 @@ export class CadViewer {
   private readonly controls: OrbitControls;
   private readonly model = new Group();
   private readonly overlay = new Group();
+  private readonly sketchLayer = new Group();
+  private readonly planeLayer = new Group();
+  private readonly manipLayer = new Group();
+  private planePicking = false;
+  private hoverPlane: OriginPlane | null = null;
+  private manip: Manipulator | null = null;
+  /** Arrastre de la flecha: `offset` = dónde se tomó respecto de la punta (sin saltos al empezar). */
+  private manipDrag: { pointerId: number; length: number; offset: number } | null = null;
   private readonly hemi = new HemisphereLight(0xffffff, 0x8a96a3, 1.15);
   private readonly key = new DirectionalLight(0xffffff, 1.5);
   private readonly sun = new DirectionalLight(0xffffff, 2.2);
@@ -246,7 +308,18 @@ export class CadViewer {
     this.ortho.position.copy(this.perspective.position);
     this.perspective.add(this.key);
     this.key.position.set(0.4, 0.6, 1);
-    this.scene.add(this.perspective, this.ortho, this.hemi, this.sun, this.model, this.overlay, this.ground);
+    this.scene.add(
+      this.perspective,
+      this.ortho,
+      this.hemi,
+      this.sun,
+      this.model,
+      this.overlay,
+      this.sketchLayer,
+      this.planeLayer,
+      this.manipLayer,
+      this.ground,
+    );
     this.ortho.add(this.key.clone());
     this.sun.visible = false;
     this.sun.castShadow = true;
@@ -269,7 +342,8 @@ export class CadViewer {
       this.tween = null;
     });
 
-    canvas.addEventListener('pointerdown', this.onPointerDown);
+    // En captura: así la flecha de la extrusión se toma antes de que la órbita empiece a girar.
+    canvas.addEventListener('pointerdown', this.onPointerDown, { capture: true });
     canvas.addEventListener('pointerup', this.onPointerUp);
     canvas.addEventListener('pointermove', this.onPointerMove);
     canvas.addEventListener('pointerleave', this.onPointerLeave);
@@ -465,6 +539,153 @@ export class CadViewer {
     this.simTime = 0;
     this.applyMotion();
     this.requestRender();
+  }
+
+  /* ── Croquis, planos y flecha de extrusión ───────────────────────────────────────────── */
+
+  /** Croquis visibles en 3D: líneas siempre por delante del modelo, como en un CAD. */
+  setSketches(list: readonly SketchOverlay[]): void {
+    disposeTree(this.sketchLayer);
+    for (const sk of list) {
+      const m = new Matrix4().compose(
+        new Vector3(...sk.position),
+        new Quaternion().setFromEuler(eulerOf(sk.rotation)),
+        new Vector3(1, 1, 1),
+      );
+      for (const loop of sk.loops) {
+        if (loop.length < 2) continue;
+        const geo = new BufferGeometry();
+        geo.setAttribute(
+          'position',
+          new Float32BufferAttribute(
+            loop.flatMap(([x, y]) => [x, y, 0]),
+            3,
+          ),
+        );
+        const line = new LineLoop(
+          geo,
+          new LineBasicMaterial({
+            color: sk.active ? SKETCH_ACTIVE : SKETCH,
+            depthTest: false,
+            transparent: true,
+            opacity: sk.active ? 1 : 0.85,
+          }),
+        );
+        line.applyMatrix4(m);
+        line.renderOrder = 8;
+        line.raycast = noRaycast;
+        this.sketchLayer.add(line);
+      }
+    }
+    this.needsCompile = true;
+    this.requestRender();
+  }
+
+  /** Modo «elige un plano»: muestra los planos de origen y acepta también caras de la pieza. */
+  setPlanePick(on: boolean): void {
+    if (on === this.planePicking) return;
+    this.planePicking = on;
+    this.hoverPlane = null;
+    disposeTree(this.planeLayer);
+    if (on) {
+      const box = this.modelBox();
+      const span = box ? box.getSize(new Vector3()).length() * 0.75 : 80;
+      const size = Math.max(40, niceStep(span / 2) * 2);
+      const planes: [OriginPlane, (m: Mesh) => void][] = [
+        ['xy', () => undefined],
+        ['xz', (mesh) => mesh.rotateX(Math.PI / 2)],
+        ['yz', (mesh) => mesh.rotateY(Math.PI / 2)],
+      ];
+      for (const [plane, orient] of planes) {
+        const geo = new PlaneGeometry(size, size);
+        const mesh = new Mesh(
+          geo,
+          new MeshBasicMaterial({
+            color: PLANE,
+            transparent: true,
+            opacity: 0.1,
+            side: DoubleSide,
+            depthWrite: false,
+          }),
+        );
+        orient(mesh);
+        mesh.userData.plane = plane;
+        mesh.renderOrder = 6;
+        const edge = new LineSegments(
+          new EdgesGeometry(geo),
+          new LineBasicMaterial({ color: PLANE, transparent: true, opacity: 0.8 }),
+        );
+        edge.raycast = noRaycast;
+        mesh.add(edge);
+        this.planeLayer.add(mesh);
+      }
+    }
+    this.renderer.domElement.style.cursor = on ? 'crosshair' : '';
+    this.needsCompile = true;
+    this.requestRender();
+  }
+
+  setManipulator(manip: Manipulator | null): void {
+    this.manip = manip;
+    if (this.manipDrag) return; // durante el arrastre la flecha ya sigue al puntero
+    this.drawManipulator();
+  }
+
+  private drawManipulator(length?: number): void {
+    disposeTree(this.manipLayer);
+    const m = this.manip;
+    if (!m) {
+      this.requestRender();
+      return;
+    }
+    const box = this.modelBox();
+    const scale = Math.max(box ? box.getSize(new Vector3()).length() * 0.05 : 3, 1.5);
+    const dir = new Vector3(...m.direction).normalize();
+    const origin = new Vector3(...m.origin);
+    const len = length ?? m.length;
+    const tip = origin.clone().addScaledVector(dir, len);
+    const shaftGeo = new BufferGeometry();
+    shaftGeo.setAttribute('position', new Float32BufferAttribute([...origin.toArray(), ...tip.toArray()], 3));
+    const shaft = new LineSegments(
+      shaftGeo,
+      new LineBasicMaterial({ color: MANIP, depthTest: false, transparent: true }),
+    );
+    shaft.raycast = noRaycast;
+    shaft.renderOrder = 9;
+    const head = new Mesh(
+      new ConeGeometry(scale * 0.45, scale * 1.4, 20),
+      new MeshBasicMaterial({ color: MANIP, depthTest: false, transparent: true }),
+    );
+    // El cono de three apunta a +Y y está centrado: se orienta con la extrusión y su base queda en la cara.
+    const out = dir.clone().multiplyScalar(Math.sign(len) || 1);
+    head.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), out);
+    head.position.copy(tip).addScaledVector(out, scale * 0.7);
+    head.renderOrder = 10;
+    // Zona de agarre más grande e invisible.
+    const grip = new Mesh(
+      new CylinderGeometry(scale * 1.2, scale * 1.2, scale * 2.6, 12),
+      new MeshBasicMaterial({ visible: false }),
+    );
+    grip.userData.grip = true;
+    head.add(grip);
+    this.manipLayer.add(shaft, head);
+    this.needsCompile = true;
+    this.requestRender();
+  }
+
+  /** Distancia a lo largo del eje de la flecha del punto del eje más cercano al rayo del puntero. */
+  private axisParam(event: PointerEvent): number | null {
+    const m = this.manip;
+    if (!m) return null;
+    this.setPointer(event);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const r = this.raycaster.ray;
+    const d = new Vector3(...m.direction).normalize();
+    const w0 = new Vector3(...m.origin).sub(r.origin);
+    const b = d.dot(r.direction);
+    const denom = 1 - b * b;
+    if (denom < 1e-6) return null; // mirando justo a lo largo del eje
+    return (b * r.direction.dot(w0) - d.dot(w0)) / denom;
   }
 
   /* ── Cámara ──────────────────────────────────────────────────────────────────────────── */
@@ -676,13 +897,16 @@ export class CadViewer {
     cancelAnimationFrame(this.frame);
     this.resize.disconnect();
     const canvas = this.renderer.domElement;
-    canvas.removeEventListener('pointerdown', this.onPointerDown);
+    canvas.removeEventListener('pointerdown', this.onPointerDown, { capture: true });
     canvas.removeEventListener('pointerup', this.onPointerUp);
     canvas.removeEventListener('pointermove', this.onPointerMove);
     canvas.removeEventListener('pointerleave', this.onPointerLeave);
     canvas.removeEventListener('webglcontextlost', this.onContextLost);
     this.controls.dispose();
     this.clearModel();
+    disposeTree(this.sketchLayer);
+    disposeTree(this.planeLayer);
+    disposeTree(this.manipLayer);
     for (const g of this.geometries.values()) {
       g.geometry.dispose();
       g.edges.dispose();
@@ -1119,12 +1343,16 @@ export class CadViewer {
 
   /* ── Internos: interacción ───────────────────────────────────────────────────────────── */
 
-  private pick(event: PointerEvent): { hit: PickResult; point: Vector3 } | null {
+  private setPointer(event: PointerEvent): void {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.set(
       ((event.clientX - rect.left) / rect.width) * 2 - 1,
       -((event.clientY - rect.top) / rect.height) * 2 + 1,
     );
+  }
+
+  private pick(event: PointerEvent): { hit: PickResult; point: Vector3; distance: number } | null {
+    this.setPointer(event);
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const targets: Object3D[] = [];
     this.model.traverse((o) => {
@@ -1137,19 +1365,91 @@ export class CadViewer {
     const g = this.geometries.get(data.partId);
     const fi = g?.mesh.triFeature[first.faceIndex];
     const featureId = fi !== undefined && fi !== 0xffff ? (g?.mesh.featureIds[fi] ?? null) : null;
-    return { hit: { partId: data.partId, featureId, instanceId: data.instanceId }, point: first.point };
+    const n = first.face
+      ? first.face.normal.clone().transformDirection(first.object.matrixWorld)
+      : new Vector3(0, 0, 1);
+    const round = (v: number) => Math.round(v * 1e4) / 1e4;
+    return {
+      hit: {
+        partId: data.partId,
+        featureId,
+        instanceId: data.instanceId,
+        point: [round(first.point.x), round(first.point.y), round(first.point.z)],
+        normal: [round(n.x), round(n.y), round(n.z)],
+      },
+      point: first.point,
+      distance: first.distance,
+    };
+  }
+
+  /** Plano de origen bajo el puntero (en modo «elige un plano»). */
+  private pickPlane(event: PointerEvent): { plane: OriginPlane; distance: number } | null {
+    this.setPointer(event);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const hits = this.raycaster.intersectObjects(this.planeLayer.children, false);
+    const first = hits[0];
+    return first ? { plane: first.object.userData.plane as OriginPlane, distance: first.distance } : null;
+  }
+
+  private setHoverPlane(plane: OriginPlane | null): void {
+    if (plane === this.hoverPlane) return;
+    this.hoverPlane = plane;
+    for (const child of this.planeLayer.children) {
+      if (!(child instanceof Mesh)) continue;
+      (child.material as MeshBasicMaterial).opacity = child.userData.plane === plane ? 0.32 : 0.1;
+    }
+    this.requestRender();
   }
 
   private readonly onPointerDown = (event: PointerEvent) => {
     this.downAt = { x: event.clientX, y: event.clientY, t: performance.now() };
+    if (event.button !== 0 || !this.manip) return;
+    // ¿Se tomó la flecha de la extrusión?
+    this.setPointer(event);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const grips: Object3D[] = [];
+    this.manipLayer.traverse((o) => {
+      if (o instanceof Mesh) grips.push(o);
+    });
+    if (!this.raycaster.intersectObjects(grips, false).length) return;
+    const at = this.axisParam(event);
+    this.manipDrag = {
+      pointerId: event.pointerId,
+      length: this.manip.length,
+      offset: at === null ? 0 : at - this.manip.length,
+    };
+    this.controls.enabled = false;
+    this.renderer.domElement.setPointerCapture(event.pointerId);
+    event.stopImmediatePropagation();
   };
 
   private readonly onPointerUp = (event: PointerEvent) => {
     const down = this.downAt;
     this.downAt = null;
-    if (!down || event.button !== 0) return;
-    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5 || performance.now() - down.t > 600)
+    if (this.manipDrag) {
+      const length = this.manipDrag.length;
+      this.manipDrag = null;
+      this.controls.enabled = true;
+      this.callbacks.onManipulate?.(length, true);
+      this.drawManipulator();
       return;
+    }
+    if (!down) return;
+    const still = Math.hypot(event.clientX - down.x, event.clientY - down.y) <= 5;
+    if (event.button === 2) {
+      if (still) this.callbacks.onContext?.(this.pick(event)?.hit ?? null, event.clientX, event.clientY);
+      return;
+    }
+    if (event.button !== 0) return;
+    if (!still || performance.now() - down.t > 600) return;
+    if (this.planePicking) {
+      const plane = this.pickPlane(event);
+      const face = this.pick(event);
+      if (face?.hit.point && face.hit.normal && (!plane || face.distance <= plane.distance))
+        this.callbacks.onPlane?.({ kind: 'face', point: face.hit.point, normal: face.hit.normal });
+      else if (plane) this.callbacks.onPlane?.({ kind: 'origin', plane: plane.plane });
+      return;
+    }
     const found = this.pick(event);
     if (this.measuring) {
       if (!found) return;
@@ -1163,6 +1463,17 @@ export class CadViewer {
   };
 
   private readonly onPointerMove = (event: PointerEvent) => {
+    if (this.manipDrag) {
+      const t = this.axisParam(event);
+      if (t === null) return;
+      // Pasos de 0,5 mm (como el ajuste a la rejilla), nunca por debajo de 0,1 mm.
+      const length = Math.max(0.1, Math.round((t - this.manipDrag.offset) * 2) / 2);
+      if (length === this.manipDrag.length) return;
+      this.manipDrag.length = length;
+      this.drawManipulator(length);
+      this.callbacks.onManipulate?.(length, false);
+      return;
+    }
     if (event.buttons !== 0 || this.hoverQueued || this.measuring) return;
     this.hoverQueued = true;
     requestAnimationFrame(() => {
@@ -1171,12 +1482,16 @@ export class CadViewer {
       const tris = [...this.geometries.values()].reduce((n, g) => n + g.mesh.stats.triangles, 0);
       if (tris > 400_000) return; // modelos enormes: sin preselección para no perder fluidez
       const found = this.pick(event);
+      if (this.planePicking) {
+        const plane = this.pickPlane(event);
+        this.setHoverPlane(plane && (!found || plane.distance < found.distance) ? plane.plane : null);
+      }
       const feature = this.spec?.mode === 'part' ? (found?.hit.featureId ?? null) : null;
       const instance = this.spec?.mode === 'assembly' ? (found?.hit.instanceId ?? null) : null;
       if (feature === this.hoverFeature && instance === this.hoverInstance) return;
       this.hoverFeature = feature;
       this.hoverInstance = instance;
-      this.renderer.domElement.style.cursor = found ? 'pointer' : '';
+      this.renderer.domElement.style.cursor = this.planePicking ? 'crosshair' : found ? 'pointer' : '';
       this.repaintAll();
     });
   };

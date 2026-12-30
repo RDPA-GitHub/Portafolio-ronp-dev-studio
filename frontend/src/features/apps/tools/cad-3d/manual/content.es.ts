@@ -313,8 +313,15 @@ export const MANUAL_ES: ManualContent = {
               kind: 'torus',
               text: 'Anillo de sección circular. Con Cortar sirve para hacer ranuras, por ejemplo para juntas tóricas.',
             },
-            { kind: 'extrude', text: 'Dibuja un perfil en el croquis y dale profundidad.' },
-            { kind: 'revolve', text: 'Gira un perfil alrededor de un eje: ejes, poleas, vasos.' },
+            {
+              kind: 'sketch',
+              text: 'Perfil 2D acotado sobre un plano de origen o una cara; lo consumen la extrusión y la revolución.',
+            },
+            {
+              kind: 'extrude',
+              text: 'Da profundidad a un croquis: une, corta o interseca, a una distancia o a través de todo.',
+            },
+            { kind: 'revolve', text: 'Gira un croquis alrededor de su eje: ejes, poleas, vasos.' },
             {
               kind: 'hole',
               text: 'Taladros métricos M2–M12, pasantes o ciegos, con alojamiento para la cabeza.',
@@ -335,6 +342,8 @@ export const MANUAL_ES: ManualContent = {
             '**Reordenar**: **Subir en el árbol** y **Bajar en el árbol** al pie del panel. El orden importa: un taladro solo corta lo que existe antes que él.',
             '**Duplicar** y **Eliminar** (también con la tecla [[Supr]]).',
             '**Renombrar**: cambia el nombre en el campo superior del panel.',
+            '**Croquis anidados**: cada extrusión o revolución muestra debajo el croquis del que nace. Doble clic en la operación la edita; doble clic en el croquis cambia sus cotas.',
+            '**Clic derecho** en una fila abre el menú de esa operación (ver «Menú del clic derecho»).',
           ],
         },
         { type: 'h', text: 'Campos de medida' },
@@ -364,71 +373,160 @@ export const MANUAL_ES: ManualContent = {
       id: 'croquis',
       icon: 'sketch',
       title: 'Croquis, extrusión y revolución',
-      lead: 'Dibuja perfiles 2D y conviértelos en sólidos.',
+      lead: 'Como en los CAD mecánicos: primero el croquis con sus medidas, después la operación.',
       blocks: [
+        {
+          type: 'p',
+          text: 'Las piezas se construyen en tres pasos: **eliges un plano**, **dibujas y acotas** el perfil (las cotas mandan sobre la geometría) y luego lo conviertes en sólido con una **Extrusión** o una **Revolución**. El croquis queda guardado dentro de la operación: puedes volver a él cuando quieras.',
+        },
+        { type: 'h', text: '1. Elegir el plano' },
+        {
+          type: 'figure',
+          img: 'plano-croquis',
+          alt: 'Vista 3D con los tres planos de origen resaltados en naranja y el aviso para elegir uno.',
+          caption:
+            'Al crear un croquis se muestran los planos de origen: elige uno o haz clic en una cara plana.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Pulsa **Croquis 2D** en la barra de comandos (o la tecla [[S]]).',
+            'Elige **XY · superior**, **XZ · frontal** o **YZ · derecho**, en el aviso o haciendo clic sobre el plano naranja en la vista.',
+            'Para dibujar sobre la pieza, haz clic en una **cara plana**: el croquis se apoya en ella (también con clic derecho → **Croquis en esta cara**).',
+          ],
+        },
+        { type: 'h', text: '2. Dibujar con medidas' },
         {
           type: 'figure',
           img: 'croquis',
-          alt: 'Editor de croquis con un perfil triangular sobre la rejilla y la barra de herramientas de dibujo.',
-          caption: 'El editor de croquis reemplaza la vista 3D mientras dibujas.',
+          alt: 'Croquis con un rectángulo de 80 × 50 acotado y un círculo de Ø 20 que resta, con el estado «Faltan 2 cotas».',
+          caption:
+            'Cada medida escrita queda como cota. El estado indica cuántas medidas faltan para que el croquis esté totalmente acotado.',
         },
-        { type: 'h', text: 'Abrir el croquis' },
-        {
-          type: 'list',
-          items: [
-            'Al agregar una **Extrusión** o una **Revolución**, el croquis se abre solo.',
-            'Para editarlo después: doble clic en la operación del árbol, o **Editar croquis** en el panel.',
-            '**Salir del croquis** (o [[Esc]]) vuelve a la vista 3D con el sólido actualizado.',
-          ],
-        },
-        { type: 'h', text: 'Herramientas de dibujo' },
         {
           type: 'table',
           head: ['Herramienta', 'Cómo se usa'],
           rows: [
             [
-              'Seleccionar y mover',
-              'Arrastra una figura para moverla; usa sus tiradores para cambiar su tamaño.',
+              'Línea [[L]]',
+              'Clic en cada vértice; escribe la longitud (Tab: ángulo) y [[Enter]]. Clic en el primer punto para cerrar. Se ajusta sola a horizontal o vertical (═ / ‖).',
             ],
-            ['Rectángulo', 'Arrastra de esquina a esquina. Puede tener radio de esquina.'],
-            ['Círculo', 'Arrastra desde el centro.'],
-            ['Polígono regular', 'Arrastra desde el centro; elige el número de lados en el panel.'],
-            ['Ranura', 'Forma de cápsula: dos semicírculos unidos.'],
             [
-              'Polilínea',
-              'Clic para cada vértice; doble clic o [[Enter]] para cerrar; [[Esc]] para cancelar.',
+              'Rectángulo [[R]]',
+              'Clic en una esquina y clic en la opuesta, o escribe ancho, [[Tab]], alto y [[Enter]].',
             ],
+            ['Círculo [[C]]', 'Clic en el centro y clic para el tamaño, o escribe el diámetro y [[Enter]].'],
+            ['Ranura y polígono', 'Igual: dos clics o las medidas escritas.'],
+            [
+              'Cota [[D]]',
+              'Clic en un lado, un círculo o el centro (+) de una figura para acotarlo; escribe el valor y [[Enter]].',
+            ],
+            ['Seleccionar', 'Arrastra figuras o tiradores; las medidas acotadas quedan fijas.'],
           ],
         },
         {
           type: 'list',
           items: [
+            'Mientras dibujas aparece la **entrada dinámica** junto al cursor: basta con teclear el número, [[Tab]] cambia de campo y [[Esc]] cancela.',
+            '**Doble clic en una cota** para cambiar su valor: la figura se ajusta a la medida nueva.',
             'Cada figura puede **Sumar** o **Restar** al perfil: un círculo que resta dentro de un rectángulo deja una ventana.',
-            'El panel muestra las medidas exactas de la figura seleccionada: centro, ancho, alto, radio, lados y rotación.',
-            '**Ajustar a la rejilla** hace que los puntos caigan en la rejilla, que se adapta al acercar o alejar.',
-            'La rueda acerca; arrastra con el botón derecho para desplazar el lienzo. **Encuadrar el croquis** centra todo.',
-            '[[Supr]] borra la figura seleccionada.',
-          ],
-        },
-        { type: 'h', text: 'Extrusión' },
-        {
-          type: 'table',
-          head: ['Parámetro', 'Efecto'],
-          rows: [
-            ['Profundidad', 'Cuánto crece el perfil, en mm.'],
-            ['Simétrica al plano del croquis', 'Crece la mitad hacia cada lado.'],
-            ['Escala de la cara superior', 'Menos de 100 % hace una forma cónica; más de 100 % la abre.'],
-            ['Torsión', 'Gira el perfil mientras crece: hélices, perillas, jarrones.'],
+            'El estado **Totalmente acotado** (verde) o **Faltan N cotas** (ámbar) ayuda a no dejar medidas al azar.',
+            'La rueda acerca; arrastra con el botón derecho para desplazar el lienzo. Un clic derecho sin arrastrar abre el menú de herramientas.',
           ],
         },
         {
           type: 'tip',
-          text: 'El croquis se dibuja en el plano horizontal. Para extruir desde otro plano usa **Ubicación → Rotación**: por ejemplo X = 90° levanta el perfil al plano frontal.',
+          text: 'Cuando termines, pulsa **Terminar croquis**. Aparece un aviso con el paso siguiente: **Extruir** ([[E]]) o **Revolución** ([[R]]). Un croquis vacío se descarta solo.',
         },
-        { type: 'h', text: 'Revolución' },
+        { type: 'h', text: '3. Extruir' },
+        {
+          type: 'figure',
+          img: 'extrusion',
+          alt: 'Vista previa de la extrusión con la flecha naranja de distancia y el panel de propiedades a la derecha.',
+          caption:
+            'El panel de la extrusión con vista previa en vivo. Arrastra la flecha naranja para cambiar la distancia.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Pulsa **Extrusión** ([[E]]). Si hay un croquis terminado se usa como **Perfil**; si no, se te pide crear uno primero.',
+            'En **Comportamiento** elige la **Dirección** (Normal, Invertida o Simétrica) y la **Extensión**: una **Distancia** o **A través de todo**.',
+            'Escribe la distancia o **arrastra la flecha** en la vista: avanza en pasos de 0,5 mm.',
+            'En **Salida** elige **Unión** (suma material), **Corte** (quita) o **Intersección** (conserva la parte común). Al pasar a Corte, la dirección se orienta sola hacia la pieza.',
+            'Pulsa **Aceptar** ([[Enter]]) o **Cancelar** ([[Esc]]). Nada entra al historial hasta aceptar.',
+          ],
+        },
         {
           type: 'p',
-          text: 'Dibuja el contorno a un lado del **eje de revolución** que marca el croquis: la figura gira alrededor de ese eje. Con **Ángulo** = 360° obtienes una pieza completa; con menos, un sector.',
+          text: 'En el árbol, la operación aparece con su croquis anidado debajo, como en Inventor. **Doble clic** en la operación vuelve a abrir este panel; doble clic en el croquis lo abre para cambiar sus cotas.',
+        },
+        {
+          type: 'table',
+          head: ['Opción avanzada', 'Efecto'],
+          rows: [
+            ['Escala de la cara superior', 'Menos de 100 % hace una forma cónica; más de 100 % la abre.'],
+            ['Torsión', 'Gira el perfil mientras crece: hélices, perillas, jarrones.'],
+          ],
+        },
+        { type: 'h', text: '4. Revolución' },
+        {
+          type: 'p',
+          text: 'Dibuja el contorno a un lado del **eje vertical del croquis** y pulsa **Revolución** ([[R]]): la figura gira alrededor de ese eje. Con **Completa (360°)** obtienes una pieza cerrada; con menos, un sector, que puedes invertir con **Dirección**.',
+        },
+      ],
+    },
+    {
+      id: 'menu-contextual',
+      icon: 'menu',
+      title: 'Menú del clic derecho',
+      lead: 'Los comandos que necesitas en cada momento, alrededor del cursor.',
+      blocks: [
+        {
+          type: 'figure',
+          img: 'menu',
+          alt: 'Menú circular abierto durante una extrusión con Aceptar, Unión, Invertir dirección, Corte, Cancelar, Intersección y Simétrica.',
+          caption:
+            'Durante una extrusión, el clic derecho ofrece Aceptar, Cancelar y las opciones de salida y dirección.',
+        },
+        {
+          type: 'p',
+          text: 'Un **clic derecho sin arrastrar** abre un menú circular con hasta ocho comandos alrededor del cursor, y una lista con el resto. No hace falta acertar al botón: mueve el mouse hacia el comando y haz clic. Arrastrar con el botón derecho sigue desplazando la vista.',
+        },
+        {
+          type: 'table',
+          head: ['Dónde', 'Qué ofrece'],
+          rows: [
+            [
+              'En el vacío',
+              'Croquis 2D, Extrusión, Revolución, Taladro, Ajustar a la vista, Patrón lineal, Deshacer y Vista inicial; en la lista, Rehacer, Patrón circular y Simetría.',
+            ],
+            [
+              'Sobre una cara de la pieza',
+              'Croquis en esta cara, Editar la operación, Editar croquis, Duplicar, Suprimir y Eliminar.',
+            ],
+            [
+              'Sobre un croquis',
+              'Extruir y Revolución con ese perfil, además de editar, duplicar o eliminar.',
+            ],
+            [
+              'Durante una extrusión',
+              'Aceptar, Cancelar, Unión, Corte, Intersección, Invertir dirección y Simétrica.',
+            ],
+            ['Al elegir el plano', 'XY, XZ, YZ y Cancelar.'],
+            [
+              'En el editor de croquis',
+              'Las herramientas de dibujo, Terminar croquis y, en la lista, Sumar/Restar, Eliminar y Encuadrar.',
+            ],
+            ['En el árbol', 'Las mismas opciones que sobre la operación en la vista 3D.'],
+          ],
+        },
+        {
+          type: 'keys',
+          rows: [
+            ['[[←]] [[→]] [[↑]] [[↓]]', 'Recorrer los comandos'],
+            ['[[Enter]]', 'Ejecutar el comando con foco'],
+            ['[[Esc]]', 'Cerrar el menú'],
+          ],
         },
       ],
     },
@@ -698,6 +796,18 @@ export const MANUAL_ES: ManualContent = {
             ['[[Esc]]', 'Quitar la selección'],
           ],
         },
+        { type: 'h', text: 'Modelado (como en Inventor)' },
+        {
+          type: 'keys',
+          rows: [
+            ['[[S]]', 'Croquis 2D'],
+            ['[[E]]', 'Extrusión'],
+            ['[[R]]', 'Revolución'],
+            ['[[H]]', 'Taladro'],
+            ['[[Enter]] / [[Esc]]', 'Aceptar / cancelar la extrusión o revolución en curso'],
+            ['Clic derecho', 'Menú con los comandos del momento'],
+          ],
+        },
         { type: 'h', text: 'Vista 3D' },
         {
           type: 'keys',
@@ -711,9 +821,12 @@ export const MANUAL_ES: ManualContent = {
         {
           type: 'keys',
           rows: [
-            ['[[Enter]]', 'Cerrar la polilínea'],
-            ['[[Supr]]', 'Eliminar la figura seleccionada'],
-            ['[[Esc]]', 'Cancelar el dibujo o salir del croquis'],
+            ['[[L]] · [[R]] · [[C]] · [[D]]', 'Línea, Rectángulo, Círculo, Cota'],
+            ['Escribir un número', 'Va a la entrada dinámica mientras dibujas'],
+            ['[[Tab]]', 'Cambiar de campo (ancho/alto, longitud/ángulo)'],
+            ['[[Enter]]', 'Confirmar la medida o cerrar la línea'],
+            ['[[Supr]]', 'Eliminar la figura o la cota seleccionada'],
+            ['[[Esc]]', 'Cancelar el dibujo (para salir, **Terminar croquis**)'],
           ],
         },
         { type: 'h', text: 'Campos de medida' },

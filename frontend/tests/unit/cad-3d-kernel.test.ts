@@ -8,6 +8,7 @@ import {
   type Feature,
   type Part,
 } from '../../src/features/apps/tools/cad-3d/lib/model';
+import { originPlacement, placementOnPlane } from '../../src/features/apps/tools/cad-3d/lib/planes';
 import { gearContour, signedArea } from '../../src/features/apps/tools/cad-3d/lib/sketch';
 
 let wasm: ManifoldToplevel;
@@ -148,6 +149,50 @@ describe('CAD 3D · núcleo geométrico (Manifold)', () => {
       Math.PI * r * r * (a + b + c) +
       (4 / 3) * Math.PI * r ** 3;
     expect(Math.abs(vr - exact) / exact).toBeLessThan(0.003);
+    k.dispose();
+  });
+
+  it('croquis sobre XZ, extrusión invertida, corte pasante y revolución desde un croquis', () => {
+    const k = new CadKernel(wasm);
+    const rect = (patch = {}) => newShape('rect', { w: 40, h: 20, ...patch });
+    const bb = (features: Feature[]) => k.partMesh(part(features), 'normal').stats.bbox!;
+    // Plano XZ (normal −Y): el perfil queda en X·Z y la extrusión avanza hacia −Y.
+    const onXz = newFeature('extrude', 'E', {
+      ...originPlacement('xz'),
+      sketch: { name: 'Croquis 1' },
+      params: { depth: 10 },
+      profile: { shapes: [rect()] },
+    });
+    let b = bb([onXz]);
+    expect(b.min.map((v) => Math.round(v))).toEqual([-20, -10, -10]);
+    expect(b.max.map((v) => Math.round(v))).toEqual([20, 0, 10]);
+    // Invertida: hacia +Y; simétrica: mitad a cada lado.
+    b = bb([{ ...onXz, params: { ...onXz.params, flip: true } }]);
+    expect([Math.round(b.min[1]), Math.round(b.max[1])]).toEqual([0, 10]);
+    b = bb([{ ...onXz, params: { ...onXz.params, symmetric: true } }]);
+    expect([Math.round(b.min[1]), Math.round(b.max[1])]).toEqual([-5, 5]);
+
+    // «A través de todo» corta la caja entera aunque la distancia sea corta.
+    const through = newFeature('extrude', 'Corte', {
+      ...placementOnPlane([0, 0, 20], [0, 0, 1]),
+      op: 'cut',
+      sketch: { name: 'Croquis 2' },
+      params: { depth: 1, extent: 'through', flip: true },
+      profile: { shapes: [newShape('circle', { r: 5 })] },
+    });
+    const v = k.partMesh(part([box(), through]), 'high').stats.volume;
+    expect(Math.abs(v - (24000 - Math.PI * 25 * 20)) / 24000).toBeLessThan(0.002);
+
+    // Revolución de un croquis XY: gira alrededor del eje Y del croquis (anillo en el plano XZ).
+    const rev = newFeature('revolve', 'R', {
+      sketch: { name: 'Croquis 3' },
+      params: { angle: 360 },
+      profile: { shapes: [newShape('rect', { x: 15, y: 0, w: 10, h: 10 })] },
+    });
+    b = bb([rev]);
+    expect([Math.round(b.min[1]), Math.round(b.max[1])]).toEqual([-5, 5]);
+    expect(Math.round(b.max[0])).toBe(20);
+    expect(Math.round(b.max[2])).toBe(20);
     k.dispose();
   });
 

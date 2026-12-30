@@ -20,6 +20,7 @@ export type BoolOp = 'add' | 'cut' | 'intersect';
 export const BOOL_OPS: readonly BoolOp[] = ['add', 'cut', 'intersect'];
 
 export type FeatureKind =
+  | 'sketch'
   | 'box'
   | 'cylinder'
   | 'cone'
@@ -62,6 +63,8 @@ export interface FeatureSpec {
   readonly profile?: true;
   /** Posición y rotación propias (los patrones y la simetría no las usan). */
   readonly placed: boolean;
+  /** Geometría de construcción (croquis sin consumir): no genera sólido. */
+  readonly construction?: true;
 }
 
 export const HOLE_SIZES = ['M2', 'M2.5', 'M3', 'M4', 'M5', 'M6', 'M8', 'M10', 'M12', 'custom'] as const;
@@ -70,6 +73,10 @@ export const DIRECTIONS = ['-z', '+z', '-x', '+x', '-y', '+y'] as const;
 export const AXES = ['x', 'y', 'z'] as const;
 export type Axis = (typeof AXES)[number];
 export const PLANES = ['yz', 'xz', 'xy'] as const;
+/** Extensión de una extrusión: distancia fija o «a través de todo» (solo para cortar o intersecar). */
+export const EXTENTS = ['distance', 'through'] as const;
+/** Profundidad equivalente a «a través de todo» (mayor que cualquier pieza admitida). */
+export const THROUGH_ALL = 10_000;
 
 /**
  * Agujeros pasantes métricos (ISO 273, ajuste medio) y alojamientos aproximados para tornillos
@@ -121,6 +128,16 @@ const MAX_LEN = 2000;
 const SOLID_OPS: readonly BoolOp[] = ['add', 'cut', 'intersect'];
 
 export const FEATURE_SPECS: Readonly<Record<FeatureKind, FeatureSpec>> = {
+  // Croquis 2D sin consumir (como en Inventor): un plano con figuras y cotas que luego usa una extrusión.
+  sketch: {
+    group: 'sketch',
+    params: [],
+    defaults: {},
+    ops: [],
+    profile: true,
+    placed: true,
+    construction: true,
+  },
   box: {
     group: 'solid',
     params: [
@@ -184,20 +201,22 @@ export const FEATURE_SPECS: Readonly<Record<FeatureKind, FeatureSpec>> = {
   extrude: {
     group: 'sketch',
     params: [
+      select('extent', EXTENTS),
       len('depth', 0.05, MAX_LEN),
       bool('symmetric'),
+      bool('flip'),
       { key: 'topScale', kind: 'percent', min: 0, max: 400, step: 5 },
       ang('twist', -720, 720, 5),
     ],
-    defaults: { depth: 10, symmetric: false, topScale: 100, twist: 0 },
+    defaults: { extent: 'distance', depth: 10, symmetric: false, flip: false, topScale: 100, twist: 0 },
     ops: SOLID_OPS,
     profile: true,
     placed: true,
   },
   revolve: {
     group: 'sketch',
-    params: [ang('angle', 1, 360, 1)],
-    defaults: { angle: 360 },
+    params: [ang('angle', 1, 360, 1), bool('flip')],
+    defaults: { angle: 360, flip: false },
     ops: SOLID_OPS,
     profile: true,
     placed: true,
@@ -304,8 +323,29 @@ export interface SketchShape {
   readonly points: readonly Vec2[];
 }
 
+/**
+ * Cota del croquis (como las cotas «que mandan» de Inventor): muestra una medida de una figura y,
+ * al editarla, cambia la geometría. Una medida acotada queda fija al arrastrar con el ratón.
+ *   w, h   ancho y alto del rectángulo · distancia entre centros de la ranura (w)
+ *   d      diámetro del círculo o del polígono (circunscrito)
+ *   width  ancho de la ranura (2·r)
+ *   x, y   posición respecto del origen del croquis
+ *   seg{i} longitud del tramo i de una polilínea
+ */
+export interface SketchDim {
+  readonly id: string;
+  readonly shape: string;
+  readonly key: string;
+}
+
 export interface Profile {
   readonly shapes: readonly SketchShape[];
+  readonly dims?: readonly SketchDim[];
+}
+
+/** Croquis consumido por una operación (se muestra anidado en el árbol, como en Inventor). */
+export interface SketchRef {
+  readonly name: string;
 }
 
 /* ── Piezas, operaciones y ensamblaje ───────────────────────────────────────────────────── */
@@ -320,6 +360,11 @@ export interface Feature {
   readonly position: Vec3;
   readonly rotation: Vec3;
   readonly profile?: Profile;
+  /**
+   * Croquis de origen. Si está, el perfil se dibujó sobre el plano de la operación (posición y rotación);
+   * en una revolución el eje es el eje Y del croquis.
+   */
+  readonly sketch?: SketchRef;
 }
 
 export type MaterialId =
@@ -416,6 +461,7 @@ export const LIMITS = {
   features: 160,
   instances: 64,
   shapes: 64,
+  dims: 256,
   points: 256,
   text: 60,
 } as const;
@@ -459,6 +505,7 @@ export function newShape(type: ShapeType, patch: Partial<SketchShape> = {}): Ske
 }
 
 export function defaultProfile(kind: FeatureKind): Profile {
+  if (kind === 'sketch') return { shapes: [] };
   if (kind === 'revolve') {
     // Perfil de revolución: X = radio, Y = altura (el eje es Y del croquis → Z de la pieza).
     return {
@@ -570,7 +617,12 @@ export function num(value: ParamValue | undefined, fallback: number): number {
 
 /** Operaciones anteriores que un patrón o una simetría pueden repetir. */
 export function patternSources(features: readonly Feature[], index: number): Feature[] {
-  return features.slice(0, index).filter((f) => !f.suppressed);
+  return features.slice(0, index).filter((f) => !f.suppressed && !FEATURE_SPECS[f.kind].construction);
+}
+
+/** Croquis sin consumir de una pieza (los que una extrusión o una revolución pueden usar). */
+export function openSketches(features: readonly Feature[]): Feature[] {
+  return features.filter((f) => f.kind === 'sketch' && !f.suppressed);
 }
 
 /** Recorre el árbol y devuelve las operaciones que dependen (directa o indirectamente) de una. */

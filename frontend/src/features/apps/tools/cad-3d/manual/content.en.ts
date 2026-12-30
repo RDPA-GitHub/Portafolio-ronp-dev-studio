@@ -313,8 +313,15 @@ export const MANUAL_EN: ManualContent = {
               kind: 'torus',
               text: 'Ring with a round cross-section. Set to Cut it makes grooves, for example for O-rings.',
             },
-            { kind: 'extrude', text: 'Draw a profile in the sketch and give it depth.' },
-            { kind: 'revolve', text: 'Spin a profile around an axis: shafts, pulleys, cups.' },
+            {
+              kind: 'sketch',
+              text: 'Dimensioned 2D profile on an origin plane or a face; extrude and revolve consume it.',
+            },
+            {
+              kind: 'extrude',
+              text: 'Gives a sketch depth: join, cut or intersect, to a distance or through all.',
+            },
+            { kind: 'revolve', text: 'Spins a sketch around its axis: shafts, pulleys, cups.' },
             { kind: 'hole', text: 'Metric holes M2–M12, through or blind, with a head recess.' },
             { kind: 'gear', text: 'Involute spur gear by module and number of teeth.' },
             { kind: 'linearPattern', text: 'Repeat a feature in one or two directions.' },
@@ -332,6 +339,8 @@ export const MANUAL_EN: ManualContent = {
             '**Reorder**: **Move up the tree** and **Move down the tree** at the bottom of the panel. Order matters: a hole only cuts what exists before it.',
             '**Duplicate** and **Delete** (also with the [[Delete]] key).',
             '**Rename**: change the name in the field at the top of the panel.',
+            '**Nested sketches**: each extrude or revolve shows the sketch it comes from underneath. Double-click the feature to edit it; double-click the sketch to change its dimensions.',
+            '**Right-click** a row to open the menu for that feature (see “Right-click menu”).',
           ],
         },
         { type: 'h', text: 'Dimension fields' },
@@ -361,65 +370,154 @@ export const MANUAL_EN: ManualContent = {
       id: 'croquis',
       icon: 'sketch',
       title: 'Sketches, extrude and revolve',
-      lead: 'Draw 2D profiles and turn them into solids.',
+      lead: 'As in mechanical CAD: first the sketch with its dimensions, then the feature.',
       blocks: [
+        {
+          type: 'p',
+          text: 'Parts are built in three steps: **pick a plane**, **draw and dimension** the profile (dimensions drive the geometry), then turn it into a solid with an **Extrude** or a **Revolve**. The sketch is kept inside the feature, so you can go back to it at any time.',
+        },
+        { type: 'h', text: '1. Pick the plane' },
+        {
+          type: 'figure',
+          img: 'plano-croquis',
+          alt: '3D view with the three origin planes highlighted in orange and the prompt to pick one.',
+          caption: 'When you create a sketch, the origin planes appear: pick one or click a flat face.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Press **2D sketch** on the command bar (or the [[S]] key).',
+            'Pick **XY · top**, **XZ · front** or **YZ · right**, in the prompt or by clicking the orange plane in the view.',
+            'To draw on the part, click a **flat face**: the sketch sits on it (also right-click → **Sketch on this face**).',
+          ],
+        },
+        { type: 'h', text: '2. Draw with dimensions' },
         {
           type: 'figure',
           img: 'croquis',
-          alt: 'Sketch editor with a triangular profile on the grid and the drawing toolbar.',
-          caption: 'The sketch editor replaces the 3D view while you draw.',
+          alt: 'Sketch with a dimensioned 80 × 50 rectangle and a Ø 20 subtracting circle, showing “2 dimensions missing”.',
+          caption:
+            'Every value you type becomes a dimension. The status shows how many are missing for a fully dimensioned sketch.',
         },
-        { type: 'h', text: 'Opening the sketch' },
-        {
-          type: 'list',
-          items: [
-            'When you add an **Extrude** or a **Revolve**, the sketch opens on its own.',
-            'To edit it later: double-click the feature in the tree, or press **Edit sketch** in the panel.',
-            '**Exit sketch** (or [[Esc]]) returns to the 3D view with the solid updated.',
-          ],
-        },
-        { type: 'h', text: 'Drawing tools' },
         {
           type: 'table',
           head: ['Tool', 'How to use it'],
           rows: [
-            ['Select and move', 'Drag a shape to move it; use its handles to resize it.'],
-            ['Rectangle', 'Drag from corner to corner. It can have a corner radius.'],
-            ['Circle', 'Drag from the center.'],
-            ['Regular polygon', 'Drag from the center; set the number of sides in the panel.'],
-            ['Slot', 'A capsule: two half circles joined together.'],
-            ['Polyline', 'Click for each vertex; double-click or [[Enter]] to close; [[Esc]] to cancel.'],
+            [
+              'Line [[L]]',
+              'Click each vertex; type the length (Tab: angle) and [[Enter]]. Click the first point to close. It snaps to horizontal or vertical (═ / ‖).',
+            ],
+            [
+              'Rectangle [[R]]',
+              'Click one corner, then the opposite one, or type width, [[Tab]], height and [[Enter]].',
+            ],
+            [
+              'Circle [[C]]',
+              'Click the center, then click for the size, or type the diameter and [[Enter]].',
+            ],
+            ['Slot and polygon', 'The same: two clicks or typed values.'],
+            [
+              'Dimension [[D]]',
+              'Click an edge, a circle or the center (+) of a shape to dimension it; type the value and [[Enter]].',
+            ],
+            ['Select', 'Drag shapes or handles; dimensioned values stay fixed.'],
           ],
         },
         {
           type: 'list',
           items: [
+            'While drawing, the **dynamic input** appears next to the cursor: just type the number, [[Tab]] switches field and [[Esc]] cancels.',
+            '**Double-click a dimension** to change its value: the shape follows the new size.',
             'Each shape can **Add** to or **Subtract** from the profile: a subtracting circle inside a rectangle leaves a window.',
-            'The panel shows the exact dimensions of the selected shape: center, width, height, radius, sides and rotation.',
-            '**Snap to grid** makes points land on the grid, which adapts as you zoom.',
-            'The wheel zooms; drag with the right button to pan the canvas. **Frame the sketch** centers everything.',
-            '[[Delete]] removes the selected shape.',
-          ],
-        },
-        { type: 'h', text: 'Extrude' },
-        {
-          type: 'table',
-          head: ['Parameter', 'Effect'],
-          rows: [
-            ['Depth', 'How far the profile grows, in mm.'],
-            ['Mid-plane (symmetric)', 'Grows half to each side.'],
-            ['Top face scale', 'Below 100 % gives a tapered shape; above 100 % flares it out.'],
-            ['Twist', 'Turns the profile as it grows: helices, knobs, vases.'],
+            'The **Fully dimensioned** (green) or **N dimensions missing** (amber) status helps you not leave sizes to chance.',
+            'The wheel zooms; drag with the right button to pan the canvas. A right-click without dragging opens the tool menu.',
           ],
         },
         {
           type: 'tip',
-          text: 'The sketch is drawn on the horizontal plane. To extrude from another plane use **Placement → Rotation**: for example X = 90° stands the profile up on the front plane.',
+          text: 'When you are done, press **Finish sketch**. A notice shows the next step: **Extrude** ([[E]]) or **Revolve** ([[R]]). An empty sketch is discarded automatically.',
         },
-        { type: 'h', text: 'Revolve' },
+        { type: 'h', text: '3. Extrude' },
+        {
+          type: 'figure',
+          img: 'extrusion',
+          alt: 'Extrude preview with the orange distance arrow and the properties panel on the right.',
+          caption: 'The extrude panel with a live preview. Drag the orange arrow to change the distance.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Press **Extrude** ([[E]]). A finished sketch is used as the **Profile**; if there is none, you are asked to create one first.',
+            'Under **Behavior**, choose the **Direction** (Default, Flipped or Symmetric) and the **Extents**: a **Distance** or **Through all**.',
+            'Type the distance or **drag the arrow** in the view: it moves in 0.5 mm steps.',
+            'Under **Output**, choose **Join** (adds material), **Cut** (removes it) or **Intersect** (keeps the common part). When you switch to Cut, the direction turns towards the part by itself.',
+            'Press **OK** ([[Enter]]) or **Cancel** ([[Esc]]). Nothing enters the history until you accept.',
+          ],
+        },
         {
           type: 'p',
-          text: 'Draw the outline on one side of the **Revolve axis** shown in the sketch: the shape spins around that axis. **Angle** = 360° gives a full part; less gives a sector.',
+          text: 'In the tree, the feature shows its sketch nested underneath, as in Inventor. **Double-click** the feature to reopen this panel; double-click the sketch to change its dimensions.',
+        },
+        {
+          type: 'table',
+          head: ['Advanced option', 'Effect'],
+          rows: [
+            ['Top face scale', 'Below 100 % makes a tapered shape; above 100 % flares it out.'],
+            ['Twist', 'Rotates the profile as it grows: helices, knobs, vases.'],
+          ],
+        },
+        { type: 'h', text: '4. Revolve' },
+        {
+          type: 'p',
+          text: 'Draw the outline on one side of the **vertical axis of the sketch** and press **Revolve** ([[R]]): the shape spins around that axis. **Full (360°)** gives a closed part; less gives a sector, which you can flip with **Direction**.',
+        },
+      ],
+    },
+    {
+      id: 'menu-contextual',
+      icon: 'menu',
+      title: 'Right-click menu',
+      lead: 'The commands you need at each moment, around the cursor.',
+      blocks: [
+        {
+          type: 'figure',
+          img: 'menu',
+          alt: 'Marking menu open during an extrude with OK, Join, Flip direction, Cut, Cancel, Intersect and Symmetric.',
+          caption: 'During an extrude, right-click offers OK, Cancel and the output and direction options.',
+        },
+        {
+          type: 'p',
+          text: 'A **right-click without dragging** opens a marking menu with up to eight commands around the cursor and a list with the rest. You do not need to hit the button: move the mouse towards the command and click. Dragging with the right button still pans the view.',
+        },
+        {
+          type: 'table',
+          head: ['Where', 'What it offers'],
+          rows: [
+            [
+              'On empty space',
+              '2D sketch, Extrude, Revolve, Hole, Zoom to fit, Linear pattern, Undo and Home view; in the list, Redo, Circular pattern and Mirror.',
+            ],
+            [
+              'On a face of the part',
+              'Sketch on this face, Edit the feature, Edit sketch, Duplicate, Suppress and Delete.',
+            ],
+            ['On a sketch', 'Extrude and Revolve with that profile, plus edit, duplicate or delete.'],
+            ['During an extrude', 'OK, Cancel, Join, Cut, Intersect, Flip direction and Symmetric.'],
+            ['While picking the plane', 'XY, XZ, YZ and Cancel.'],
+            [
+              'In the sketch editor',
+              'The drawing tools, Finish sketch and, in the list, Add/Subtract, Delete and Frame.',
+            ],
+            ['In the tree', 'The same options as on the feature in the 3D view.'],
+          ],
+        },
+        {
+          type: 'keys',
+          rows: [
+            ['[[←]] [[→]] [[↑]] [[↓]]', 'Move between commands'],
+            ['[[Enter]]', 'Run the focused command'],
+            ['[[Esc]]', 'Close the menu'],
+          ],
         },
       ],
     },
@@ -689,6 +787,18 @@ export const MANUAL_EN: ManualContent = {
             ['[[Esc]]', 'Clear the selection'],
           ],
         },
+        { type: 'h', text: 'Modeling (as in Inventor)' },
+        {
+          type: 'keys',
+          rows: [
+            ['[[S]]', '2D sketch'],
+            ['[[E]]', 'Extrude'],
+            ['[[R]]', 'Revolve'],
+            ['[[H]]', 'Hole'],
+            ['[[Enter]] / [[Esc]]', 'Accept / cancel the extrude or revolve in progress'],
+            ['Right-click', 'Menu with the commands for the moment'],
+          ],
+        },
         { type: 'h', text: '3D view' },
         {
           type: 'keys',
@@ -702,9 +812,12 @@ export const MANUAL_EN: ManualContent = {
         {
           type: 'keys',
           rows: [
-            ['[[Enter]]', 'Close the polyline'],
-            ['[[Delete]]', 'Delete the selected shape'],
-            ['[[Esc]]', 'Cancel drawing or exit the sketch'],
+            ['[[L]] · [[R]] · [[C]] · [[D]]', 'Line, Rectangle, Circle, Dimension'],
+            ['Typing a number', 'Goes to the dynamic input while drawing'],
+            ['[[Tab]]', 'Switch field (width/height, length/angle)'],
+            ['[[Enter]]', 'Confirm the value or close the line'],
+            ['[[Delete]]', 'Delete the selected shape or dimension'],
+            ['[[Esc]]', 'Cancel drawing (to leave, **Finish sketch**)'],
           ],
         },
         { type: 'h', text: 'Dimension fields' },

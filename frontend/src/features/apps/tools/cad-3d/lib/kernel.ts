@@ -1,6 +1,7 @@
 import type { CircularQuality, CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
 import {
   FEATURE_SPECS,
+  THROUGH_ALL,
   holeDims,
   num,
   type Axis,
@@ -213,7 +214,8 @@ export class CadKernel {
     part.features.forEach((feature, index) => {
       const key = this.featureKey(feature, byId, featureKeys, quality);
       featureKeys.set(feature.id, key);
-      if (feature.suppressed) return;
+      // Los croquis sin consumir son geometría de construcción: no cambian el sólido ni la caché.
+      if (feature.suppressed || FEATURE_SPECS[feature.kind].construction) return;
       chain = hash(chain + '|' + key);
       const stepKey = 'step:' + chain;
       let step = this.get(stepKey) as StepEntry | undefined;
@@ -242,7 +244,9 @@ export class CadKernel {
       params: f.params,
       position: f.position,
       rotation: f.rotation,
-      profile: f.profile,
+      // Las cotas no cambian la geometría (ya están aplicadas a las figuras).
+      shapes: f.profile?.shapes,
+      onSketch: f.sketch !== undefined,
     };
     const src = typeof f.params.source === 'string' ? f.params.source : '';
     const srcKey = src && byId.has(src) ? (keys.get(src) ?? 'pending') : '';
@@ -369,16 +373,24 @@ export class CadKernel {
       }
       case 'extrude': {
         const cs = this.profile(f.profile, curve);
-        const depth = pos(num(p.depth, 10));
+        // «A través de todo» solo tiene sentido al cortar o intersecar (al unir crearía un bloque enorme).
+        const through = p.extent === 'through' && f.op !== 'add';
+        const depth = through ? THROUGH_ALL : pos(num(p.depth, 10));
         const twist = num(p.twist, 0);
         const scale = Math.max(0, num(p.topScale, 100)) / 100;
         const divisions = twist ? Math.min(180, Math.ceil(Math.abs(twist) / 5)) : 0;
-        return this.track(cs.extrude(depth, divisions, twist, scale, p.symmetric === true));
+        const symmetric = p.symmetric === true;
+        const solid = this.track(cs.extrude(depth, divisions, twist, scale, symmetric));
+        // Dirección invertida: hacia −Z del croquis (la cara del croquis queda arriba).
+        return p.flip === true && !symmetric ? this.track(solid.translate([0, 0, -depth])) : solid;
       }
       case 'revolve': {
         const cs = this.profile(f.profile, curve);
         const angle = Math.min(360, Math.max(1, num(p.angle, 360)));
-        return this.track(cs.revolve(cq, angle));
+        let solid = this.track(cs.revolve(cq, angle));
+        if (p.flip === true && angle < 360) solid = this.track(solid.mirror([0, 1, 0]));
+        // Croquis sobre un plano: el eje Y del croquis es el eje de giro y el perfil queda en su plano.
+        return f.sketch ? this.track(solid.rotate([-90, 0, 0])) : solid;
       }
       case 'hole': {
         const { d, headD, headDepth } = holeDims(p);

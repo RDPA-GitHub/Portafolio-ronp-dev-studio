@@ -1,5 +1,5 @@
-import type { Params, SketchShape, Vec2 } from './model';
-import { num } from './model';
+import type { Params, Profile, SketchDim, SketchShape, Vec2 } from './model';
+import { newId, num } from './model';
 
 /*
  * Geometría 2D sin dependencias: contornos de las figuras del croquis y del engranaje.
@@ -183,4 +183,132 @@ export function gearContour(params: Params, flankPoints = 8): Contour {
     if (rf < rStart) out.push([rf * Math.cos(c + rootHalf), rf * Math.sin(c + rootHalf)]);
   }
   return ensureCcw(out);
+}
+
+/* ── Cotas del croquis (medidas que mandan sobre la geometría) ─────────────────────────── */
+
+/** Medidas que se pueden acotar en una figura, en el orden en que se piden. */
+export function dimKeys(shape: SketchShape): string[] {
+  const pos = ['x', 'y'];
+  switch (shape.type) {
+    case 'rect':
+      return ['w', 'h', ...pos];
+    case 'circle':
+    case 'polygon':
+      return ['d', ...pos];
+    case 'slot':
+      return ['w', 'width', ...pos];
+    case 'poly':
+      return [...shape.points.map((_, i) => `seg${String(i)}`), ...pos];
+  }
+}
+
+const segIndex = (key: string): number => (key.startsWith('seg') ? Number(key.slice(3)) : -1);
+
+/** Valor actual de una medida (mm). */
+export function dimValue(shape: SketchShape, key: string): number {
+  switch (key) {
+    case 'w':
+      return shape.w;
+    case 'h':
+      return shape.h;
+    case 'd':
+      return shape.r * 2;
+    case 'width':
+      return shape.r * 2;
+    case 'x':
+      return shape.x;
+    case 'y':
+      return shape.y;
+  }
+  const i = segIndex(key);
+  const pts = shape.points;
+  const a = pts[i];
+  const b = pts[(i + 1) % pts.length];
+  return a && b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0;
+}
+
+/** Aplica una medida nueva y devuelve la figura modificada (sin tocar las demás medidas). */
+export function applyDim(shape: SketchShape, key: string, value: number): SketchShape {
+  const v = Number.isFinite(value) ? value : dimValue(shape, key);
+  const size = Math.max(0.01, Math.abs(v));
+  switch (key) {
+    case 'w':
+      return { ...shape, w: shape.type === 'slot' ? Math.max(0, Math.abs(v)) : size };
+    case 'h':
+      return { ...shape, h: size };
+    case 'd':
+    case 'width':
+      return { ...shape, r: size / 2 };
+    case 'x':
+      return { ...shape, x: v };
+    case 'y':
+      return { ...shape, y: v };
+  }
+  const i = segIndex(key);
+  const pts = shape.points;
+  const n = pts.length;
+  const a = pts[i];
+  const b = pts[(i + 1) % n];
+  if (!a || !b || i < 0) return shape;
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [ux, uy] = len > 1e-9 ? [(b[0] - a[0]) / len, (b[1] - a[1]) / len] : [1, 0];
+  const dx = ux * size - (b[0] - a[0]);
+  const dy = uy * size - (b[1] - a[1]);
+  // Estira el tramo moviendo su vértice final y arrastra los siguientes (como una cadena),
+  // salvo el primero, que es el punto de partida de la polilínea.
+  const next = pts.map((p, k): Vec2 => (k > i || (i === n - 1 && k === 0) ? [p[0] + dx, p[1] + dy] : p));
+  if (i === n - 1) {
+    // Último tramo (cierra hacia el vértice 0): mover el 0 desplaza el origen de la figura.
+    const [ox, oy] = next[0] ?? [0, 0];
+    return {
+      ...shape,
+      x: shape.x + ox,
+      y: shape.y + oy,
+      points: next.map(([px, py]) => [px - ox, py - oy]),
+    };
+  }
+  return { ...shape, points: next };
+}
+
+/** Medidas de cada figura que aún no tienen cota (el croquis está «totalmente acotado» con 0). */
+export function missingDims(shapes: readonly SketchShape[], dims: readonly SketchDim[]): number {
+  let missing = 0;
+  for (const s of shapes) {
+    const have = new Set(dims.filter((d) => d.shape === s.id).map((d) => d.key));
+    missing += dimKeys(s).filter((k) => !have.has(k)).length;
+  }
+  return missing;
+}
+
+/** Quita las cotas de figuras que ya no existen o de medidas que la figura ya no tiene. */
+export function cleanDims(shapes: readonly SketchShape[], dims: readonly SketchDim[]): SketchDim[] {
+  const byId = new Map(shapes.map((s) => [s.id, s]));
+  const seen = new Set<string>();
+  return dims.filter((d) => {
+    const s = byId.get(d.shape);
+    const k = `${d.shape}:${d.key}`;
+    if (!s || seen.has(k) || !dimKeys(s).includes(d.key)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/** Contornos del croquis (figuras que suman) y su centro, para colocar la flecha de la extrusión. */
+export function profileBounds(
+  shapes: readonly SketchShape[],
+  q: CurveQuality = DEFAULT_CURVE,
+): Bounds2 | null {
+  return contourBounds(shapes.map((s) => shapeContour(s, q)));
+}
+
+/** Copia de un perfil con ids nuevos (al duplicar una operación), conservando sus cotas. */
+export function cloneProfile(profile: Profile): Profile {
+  const ids = new Map(profile.shapes.map((s) => [s.id, newId('s')]));
+  const shapes = profile.shapes.map((s) => ({ ...s, id: ids.get(s.id) ?? newId('s') }));
+  const dims = (profile.dims ?? []).flatMap((d) => {
+    const shape = ids.get(d.shape);
+    return shape ? [{ ...d, id: newId('d'), shape }] : [];
+  });
+  return dims.length ? { shapes, dims } : { shapes };
 }

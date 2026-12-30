@@ -23,10 +23,13 @@ import {
   webglAvailable,
   type Appearance,
   type DisplayStyle,
+  type Manipulator,
   type PickResult,
+  type PlanePick,
   type RenderSettings,
   type SceneSpec,
   type SectionState,
+  type SketchOverlay,
   type ViewName,
 } from '../lib/viewer';
 import type { CadTexts } from '../texts';
@@ -53,7 +56,17 @@ interface Props {
   readonly onPick: (hit: PickResult | null) => void;
   readonly onViewer: (viewer: CadViewer | null) => void;
   readonly overlay?: ReactNode;
+  /** Croquis que se ven en 3D. */
+  readonly sketches?: readonly SketchOverlay[];
+  /** Modo «elige un plano» para un croquis nuevo. */
+  readonly planePick?: boolean;
+  readonly manipulator?: Manipulator | null;
+  readonly onPlane?: (pick: PlanePick) => void;
+  readonly onContext?: (hit: PickResult | null, x: number, y: number) => void;
+  readonly onManipulate?: (length: number, done: boolean) => void;
 }
+
+const NO_SKETCHES: readonly SketchOverlay[] = [];
 
 const VIEWS: readonly ViewName[] = ['front', 'top', 'right', 'back', 'bottom', 'left', 'iso'];
 const STYLES: readonly DisplayStyle[] = ['shadedEdges', 'shaded', 'wireframe', 'xray'];
@@ -96,9 +109,15 @@ export function Viewport(props: Props) {
   const [showBusy, setShowBusy] = useState(false);
   const pickRef = useRef(props.onPick);
   const onViewerRef = useRef(props.onViewer);
+  const planeRef = useRef(props.onPlane);
+  const contextRef = useRef(props.onContext);
+  const manipRef = useRef(props.onManipulate);
   useLayoutEffect(() => {
     pickRef.current = props.onPick;
     onViewerRef.current = props.onViewer;
+    planeRef.current = props.onPlane;
+    contextRef.current = props.onContext;
+    manipRef.current = props.onManipulate;
   });
 
   // Crear / destruir el visor.
@@ -107,6 +126,15 @@ export function Viewport(props: Props) {
     const v = new CadViewer(host.current, {
       onPick: (hit) => {
         pickRef.current(hit);
+      },
+      onPlane: (pick) => {
+        planeRef.current?.(pick);
+      },
+      onContext: (hit, x, y) => {
+        contextRef.current?.(hit, x, y);
+      },
+      onManipulate: (length, done) => {
+        manipRef.current?.(length, done);
       },
       onMeasure: (points) => {
         setMeasure(points);
@@ -139,6 +167,11 @@ export function Viewport(props: Props) {
     [selectedFeature, selectedInstance],
   );
   useEffect(() => viewer.current?.setRender(render), [render]);
+  const sketches = props.sketches ?? NO_SKETCHES;
+  useEffect(() => viewer.current?.setSketches(sketches), [sketches]);
+  useEffect(() => viewer.current?.setPlanePick(props.planePick === true), [props.planePick]);
+  const manipulator = props.manipulator ?? null;
+  useEffect(() => viewer.current?.setManipulator(manipulator), [manipulator]);
   useEffect(() => viewer.current?.setTheme(dark), [dark]);
   useEffect(() => viewer.current?.setStyle(style), [style]);
   useEffect(() => viewer.current?.setProjection(projection), [projection]);

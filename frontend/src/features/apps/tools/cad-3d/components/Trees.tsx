@@ -1,5 +1,5 @@
 import { AlertTriangle, Axis3d, Copy, Eye, EyeOff, Minus, Plus, SquaresIntersect, Trash } from 'lucide-react';
-import { useId, type KeyboardEvent } from 'react';
+import { useId, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import type { FeatureIssue } from '../lib/kernel';
 import { FEATURE_SPECS, type Feature, type Instance, type Part } from '../lib/model';
 import type { CadTexts } from '../texts';
@@ -37,6 +37,17 @@ interface FeatureTreeProps {
   readonly onSelect: (id: string | null) => void;
   readonly onToggleSuppress: (id: string) => void;
   readonly onEditSketch: (id: string) => void;
+  /** Doble clic en una extrusión o revolución: abre su panel (como «Editar extrusión»). */
+  readonly onEditFeature: (id: string) => void;
+  /** Clic derecho (o tecla de menú) en una fila: menú circular de la operación. */
+  readonly onContext: (id: string, x: number, y: number) => void;
+}
+
+/** Coordenadas del menú: las del puntero, o la fila si se abrió con el teclado. */
+function menuPoint(e: ReactMouseEvent<HTMLElement>): [number, number] {
+  if (e.clientX || e.clientY) return [e.clientX, e.clientY];
+  const r = e.currentTarget.getBoundingClientRect();
+  return [r.left + r.width / 2, r.top + r.height / 2];
 }
 
 export function FeatureTree(p: FeatureTreeProps) {
@@ -152,6 +163,8 @@ function FeatureRow({
   onSelect,
   onToggleSuppress,
   onEditSketch,
+  onEditFeature,
+  onContext,
 }: {
   readonly tx: CadTexts;
   readonly feature: Feature;
@@ -161,12 +174,22 @@ function FeatureRow({
   readonly onSelect: (id: string | null) => void;
   readonly onToggleSuppress: (id: string) => void;
   readonly onEditSketch: (id: string) => void;
+  readonly onEditFeature: (id: string) => void;
+  readonly onContext: (id: string, x: number, y: number) => void;
 }) {
   const Icon = FEATURE_ICONS[f.kind];
-  const pattern = FEATURE_SPECS[f.kind].group === 'pattern';
+  const spec = FEATURE_SPECS[f.kind];
+  const pattern = spec.group === 'pattern';
   const Op = OP_ICON[f.op];
+  const SketchIcon = FEATURE_ICONS.sketch;
+  const operation = f.kind === 'extrude' || f.kind === 'revolve';
   return (
-    <li className={styles.treeItem} data-suppressed={f.suppressed || undefined} data-issue={issue}>
+    <li
+      className={styles.treeItem}
+      data-suppressed={f.suppressed || undefined}
+      data-issue={issue}
+      data-kind={f.kind}
+    >
       <button
         type="button"
         data-row
@@ -176,7 +199,14 @@ function FeatureRow({
           onSelect(f.id);
         }}
         onDoubleClick={() => {
-          if (FEATURE_SPECS[f.kind].profile) onEditSketch(f.id);
+          // Como en Inventor: doble clic en la operación la edita; en un croquis, abre el croquis.
+          if (operation) onEditFeature(f.id);
+          else if (spec.profile) onEditSketch(f.id);
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          const [x, y] = menuPoint(e);
+          onContext(f.id, x, y);
         }}
         title={issue ? tx.issues[issue] : undefined}
       >
@@ -185,7 +215,7 @@ function FeatureRow({
           {f.name}
           {f.suppressed && <span className={styles.srOnly}> ({tx.tree.suppressed})</span>}
         </span>
-        {!pattern && (
+        {!pattern && !spec.construction && (
           <span className={styles.opBadge} data-op={f.op} title={tx.ops[f.op]}>
             <Op aria-label={tx.ops[f.op]} />
           </span>
@@ -203,6 +233,29 @@ function FeatureRow({
       >
         {f.suppressed ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
       </button>
+      {f.sketch && (
+        <button
+          type="button"
+          data-row
+          className={styles.treeRow}
+          data-child
+          onClick={() => {
+            onSelect(f.id);
+          }}
+          onDoubleClick={() => {
+            onEditSketch(f.id);
+          }}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            const [x, y] = menuPoint(e);
+            onContext(f.id, x, y);
+          }}
+          title={tx.menu.editSketch}
+        >
+          <SketchIcon aria-hidden="true" />
+          <span className={styles.treeName}>{f.sketch.name}</span>
+        </button>
+      )}
     </li>
   );
 }
