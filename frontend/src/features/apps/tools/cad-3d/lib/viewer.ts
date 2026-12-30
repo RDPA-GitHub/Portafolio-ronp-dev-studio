@@ -1,0 +1,1234 @@
+import {
+  ACESFilmicToneMapping,
+  BackSide,
+  Box3,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DirectionalLight,
+  Euler,
+  GridHelper,
+  Group,
+  HemisphereLight,
+  LineBasicMaterial,
+  LineSegments,
+  Mesh,
+  MeshBasicMaterial,
+  MeshDepthMaterial,
+  MeshNormalMaterial,
+  MeshPhysicalMaterial,
+  MOUSE,
+  NeutralToneMapping,
+  OrthographicCamera,
+  PCFShadowMap,
+  PerspectiveCamera,
+  Plane,
+  PlaneGeometry,
+  PMREMGenerator,
+  Quaternion,
+  Raycaster,
+  RGBADepthPacking,
+  Scene,
+  ShaderMaterial,
+  ShadowMaterial,
+  SphereGeometry,
+  SRGBColorSpace,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  WebGLRenderTarget,
+  type Material,
+  type Object3D,
+  type Texture,
+} from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import type { PartMesh } from './kernel';
+import type { Axis, Instance, Vec3 } from './model';
+
+/*
+ * Vista 3D (three.js) con el comportamiento de un CAD:
+ *   - render bajo demanda: solo se dibuja cuando algo cambia (cámara, modelo, selección), nunca en bucle
+ *     salvo durante transiciones, simulación o tornamesa → fluida y sin gastar batería;
+ *   - geometría compartida entre componentes (un ensamblaje de 60 tornillos usa una sola malla);
+ *   - preselección (hover) y selección por cara → operación del árbol, como en SolidWorks/Inventor;
+ *   - vistas estándar animadas, perspectiva/ortográfica, sección con «tapa» coloreada, medición;
+ *   - modo render: materiales físicos, entorno de estudio (PMREM), sombras suaves y tono ACES;
+ *   - vistas técnicas para planos: detección de aristas por normales + profundidad (líneas de dibujo).
+ */
+
+export type DisplayStyle = 'shadedEdges' | 'shaded' | 'wireframe' | 'xray';
+export type ViewName = 'front' | 'back' | 'top' | 'bottom' | 'right' | 'left' | 'iso';
+export type Environment = 'studio' | 'dark' | 'neutral';
+
+export interface SectionState {
+  readonly enabled: boolean;
+  readonly axis: Axis;
+  /** Posición del corte, de 0 a 1 dentro de la caja del modelo. */
+  readonly offset: number;
+  readonly flip: boolean;
+}
+
+export interface RenderSettings {
+  readonly enabled: boolean;
+  readonly environment: Environment;
+  readonly exposure: number;
+  readonly shadows: boolean;
+  readonly turntable: boolean;
+}
+
+export interface Appearance {
+  readonly color: string;
+  readonly metalness: number;
+  readonly roughness: number;
+}
+
+export type SceneSpec =
+  | { readonly mode: 'part'; readonly partId: string }
+  | {
+      readonly mode: 'assembly';
+      readonly instances: readonly Instance[];
+      /** 0 = armado; 1 = completamente explosionado. */
+      readonly explode: number;
+    };
+
+export interface PickResult {
+  readonly partId: string;
+  readonly featureId: string | null;
+  readonly instanceId: string | null;
+}
+
+export interface ViewerCallbacks {
+  onPick(hit: PickResult | null): void;
+  onMeasure(points: readonly Vec3[]): void;
+  /** Matriz de vista (para orientar el cubo de vistas), en cada cuadro dibujado. */
+  onCamera(view: readonly number[]): void;
+}
+
+export const VIEW_DIRECTIONS: Readonly<Record<ViewName, Vec3>> = {
+  front: [0, -1, 0],
+  back: [0, 1, 0],
+  right: [1, 0, 0],
+  left: [-1, 0, 0],
+  // Casi en el polo: los controles de órbita mantienen Z arriba y la vista queda con +Y hacia arriba.
+  top: [0, -0.0005, 1],
+  bottom: [0, -0.0005, -1],
+  iso: [1, -1, 0.82],
+};
+
+interface PartGeometry {
+  key: string;
+  mesh: PartMesh;
+  geometry: BufferGeometry;
+  edges: BufferGeometry;
+  colors: Float32Array;
+  box: Box3;
+}
+
+interface Tween {
+  from: Vec3;
+  to: Vec3;
+  targetFrom: Vector3;
+  targetTo: Vector3;
+  zoomFrom: number;
+  zoomTo: number;
+  start: number;
+  duration: number;
+}
+
+const DEG = Math.PI / 180;
+const SELECT = new Color('#1e88ff');
+const HOVER = new Color('#ff9a1f');
+
+export function webglAvailable(): boolean {
+  try {
+    if (typeof window === 'undefined' || typeof WebGLRenderingContext === 'undefined') return false;
+    const canvas = document.createElement('canvas');
+    return !!canvas.getContext('webgl2');
+  } catch {
+    return false;
+  }
+}
+
+/** Las aristas no participan en la selección. */
+const noRaycast = (): void => undefined;
+
+const reducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export const eulerOf = (r: Vec3) => new Euler(r[0] * DEG, r[1] * DEG, r[2] * DEG, 'ZYX');
+
+export class CadViewer {
+  private readonly renderer: WebGLRenderer;
+  private readonly scene = new Scene();
+  private readonly perspective = new PerspectiveCamera(35, 1, 0.1, 20000);
+  private readonly ortho = new OrthographicCamera(-1, 1, 1, -1, -20000, 20000);
+  private camera: PerspectiveCamera | OrthographicCamera = this.perspective;
+  private readonly controls: OrbitControls;
+  private readonly model = new Group();
+  private readonly overlay = new Group();
+  private readonly hemi = new HemisphereLight(0xffffff, 0x8a96a3, 1.15);
+  private readonly key = new DirectionalLight(0xffffff, 1.5);
+  private readonly sun = new DirectionalLight(0xffffff, 2.2);
+  private readonly ground = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ opacity: 0.22 }));
+  private grid: GridHelper | null = null;
+  private readonly raycaster = new Raycaster();
+  private readonly pointer = new Vector2();
+  private readonly geometries = new Map<string, PartGeometry>();
+  private readonly appearance = new Map<string, Appearance>();
+  private readonly materials: Material[] = [];
+  private readonly clip = new Plane(new Vector3(0, 0, -1), 0);
+  private readonly resize: ResizeObserver;
+  private envTexture: Texture | null = null;
+  private frame = 0;
+  private needsRender = true;
+  private tween: Tween | null = null;
+  private spec: SceneSpec | null = null;
+  private style: DisplayStyle = 'shadedEdges';
+  private render: RenderSettings = {
+    enabled: false,
+    environment: 'studio',
+    exposure: 1,
+    shadows: true,
+    turntable: false,
+  };
+  private section: SectionState = { enabled: false, axis: 'x', offset: 0.5, flip: false };
+  private selectedFeature: string | null = null;
+  private selectedInstance: string | null = null;
+  private hoverFeature: string | null = null;
+  private hoverInstance: string | null = null;
+  private measuring = false;
+  private measurePoints: Vec3[] = [];
+  private playing = false;
+  private simSpeed = 1;
+  private simTime = 0;
+  private lastTick = 0;
+  private dark = false;
+  private showGrid = true;
+  private downAt: { x: number; y: number; t: number } | null = null;
+  private hoverQueued = false;
+  private disposed = false;
+  private fitted = false;
+  private readonly label: HTMLDivElement;
+
+  constructor(
+    private readonly container: HTMLElement,
+    private readonly callbacks: ViewerCallbacks,
+  ) {
+    this.renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.outputColorSpace = SRGBColorSpace;
+    this.renderer.toneMapping = NeutralToneMapping;
+    this.renderer.localClippingEnabled = true;
+    this.renderer.shadowMap.type = PCFShadowMap;
+    this.renderer.setClearColor(0x000000, 0);
+    const canvas = this.renderer.domElement;
+    canvas.style.display = 'block';
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.touchAction = 'none';
+    canvas.setAttribute('aria-hidden', 'true');
+    container.appendChild(canvas);
+
+    this.label = document.createElement('div');
+    this.label.dataset.cadLabel = '';
+    this.label.hidden = true;
+    container.appendChild(this.label);
+
+    for (const cam of [this.perspective, this.ortho]) cam.up.set(0, 0, 1);
+    this.perspective.position.set(160, -200, 140);
+    this.ortho.position.copy(this.perspective.position);
+    this.perspective.add(this.key);
+    this.key.position.set(0.4, 0.6, 1);
+    this.scene.add(this.perspective, this.ortho, this.hemi, this.sun, this.model, this.overlay, this.ground);
+    this.ortho.add(this.key.clone());
+    this.sun.visible = false;
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.radius = 6;
+    this.ground.visible = false;
+    this.ground.receiveShadow = true;
+
+    this.controls = new OrbitControls(this.camera, canvas);
+    this.controls.enableDamping = false;
+    this.controls.zoomToCursor = true;
+    this.controls.screenSpacePanning = true;
+    this.controls.rotateSpeed = 0.9;
+    this.controls.mouseButtons = { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.PAN, RIGHT: MOUSE.PAN };
+    this.controls.addEventListener('change', () => {
+      this.requestRender();
+    });
+    this.controls.addEventListener('start', () => {
+      this.tween = null;
+    });
+
+    canvas.addEventListener('pointerdown', this.onPointerDown);
+    canvas.addEventListener('pointerup', this.onPointerUp);
+    canvas.addEventListener('pointermove', this.onPointerMove);
+    canvas.addEventListener('pointerleave', this.onPointerLeave);
+    canvas.addEventListener('webglcontextlost', this.onContextLost);
+
+    this.resize = new ResizeObserver(() => {
+      this.onResize();
+    });
+    this.resize.observe(container);
+    this.onResize();
+    this.updateGrid();
+  }
+
+  /* ── Datos ───────────────────────────────────────────────────────────────────────────── */
+
+  /** Actualiza las mallas de las piezas que cambiaron (las demás conservan su geometría en la GPU). */
+  setPartMeshes(meshes: ReadonlyMap<string, PartMesh>): void {
+    let changed = false;
+    for (const [partId, mesh] of meshes) {
+      const prev = this.geometries.get(partId);
+      if (prev?.key === mesh.key && prev.mesh === mesh) continue;
+      if (prev?.key === mesh.key) {
+        prev.mesh = mesh;
+        continue;
+      }
+      prev?.geometry.dispose();
+      prev?.edges.dispose();
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3));
+      geometry.setAttribute('normal', new BufferAttribute(mesh.normals, 3));
+      const colors = new Float32Array(mesh.positions.length).fill(1);
+      geometry.setAttribute('color', new BufferAttribute(colors, 3));
+      geometry.computeBoundingSphere();
+      geometry.computeBoundingBox();
+      const edges = new BufferGeometry();
+      edges.setAttribute('position', new BufferAttribute(mesh.edges, 3));
+      const box = geometry.boundingBox?.clone() ?? new Box3();
+      this.geometries.set(partId, { key: mesh.key, mesh, geometry, edges, colors, box });
+      this.paint(partId);
+      changed = true;
+    }
+    for (const id of [...this.geometries.keys()]) {
+      if (meshes.has(id)) continue;
+      const g = this.geometries.get(id)!;
+      g.geometry.dispose();
+      g.edges.dispose();
+      this.geometries.delete(id);
+      changed = true;
+    }
+    if (changed) this.rebuild();
+  }
+
+  setAppearance(partId: string, appearance: Appearance): void {
+    const prev = this.appearance.get(partId);
+    if (
+      prev?.color === appearance.color &&
+      prev.metalness === appearance.metalness &&
+      prev.roughness === appearance.roughness
+    )
+      return;
+    this.appearance.set(partId, appearance);
+    this.paint(partId);
+    this.rebuild();
+  }
+
+  setScene(spec: SceneSpec): void {
+    const prev = this.spec;
+    this.spec = spec;
+    const modeChanged =
+      prev?.mode !== spec.mode ||
+      (prev.mode === 'part' && spec.mode === 'part' && prev.partId !== spec.partId);
+    this.rebuild();
+    if (modeChanged) this.fitted = false;
+    if (!this.fitted && this.modelBox()) {
+      this.fit(false);
+      this.fitted = true;
+    }
+  }
+
+  /* ── Estado visual ───────────────────────────────────────────────────────────────────── */
+
+  setSelection(featureId: string | null, instanceId: string | null): void {
+    if (featureId === this.selectedFeature && instanceId === this.selectedInstance) return;
+    this.selectedFeature = featureId;
+    this.selectedInstance = instanceId;
+    this.repaintAll();
+  }
+
+  setStyle(style: DisplayStyle): void {
+    if (style === this.style) return;
+    this.style = style;
+    this.rebuild();
+  }
+
+  setRender(settings: RenderSettings): void {
+    const gridChanged = settings.enabled !== this.render.enabled;
+    this.render = settings;
+    if (gridChanged) this.updateGrid();
+    this.renderer.toneMapping = settings.enabled ? ACESFilmicToneMapping : NeutralToneMapping;
+    this.renderer.toneMappingExposure = settings.enabled ? settings.exposure : 1;
+    this.renderer.shadowMap.enabled = settings.enabled && settings.shadows;
+    if (settings.enabled && !this.envTexture) {
+      const pmrem = new PMREMGenerator(this.renderer);
+      this.envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    }
+    this.scene.environment = settings.enabled ? this.envTexture : null;
+    this.scene.environmentIntensity =
+      settings.environment === 'dark' ? 0.55 : settings.environment === 'neutral' ? 0.85 : 1;
+    this.hemi.intensity = settings.enabled ? (settings.environment === 'dark' ? 0.15 : 0.35) : 1.15;
+    this.key.intensity = settings.enabled ? 0.5 : 1.5;
+    this.sun.visible = settings.enabled;
+    this.sun.intensity = settings.environment === 'dark' ? 2.8 : 2.0;
+    this.controls.autoRotate = settings.enabled && settings.turntable;
+    this.controls.autoRotateSpeed = 1.6;
+    this.rebuild();
+    this.kick();
+  }
+
+  setSection(section: SectionState): void {
+    this.section = section;
+    this.updateClip();
+    this.rebuild();
+  }
+
+  setTheme(dark: boolean): void {
+    if (dark === this.dark) return;
+    this.dark = dark;
+    this.updateGrid();
+    this.rebuild();
+  }
+
+  setGrid(visible: boolean): void {
+    this.showGrid = visible;
+    this.updateGrid();
+    this.requestRender();
+  }
+
+  setProjection(kind: 'perspective' | 'orthographic'): void {
+    const next = kind === 'perspective' ? this.perspective : this.ortho;
+    if (next === this.camera) return;
+    const target = this.controls.target.clone();
+    const prev = this.camera;
+    const dist = prev.position.distanceTo(target);
+    next.position.copy(prev.position);
+    next.quaternion.copy(prev.quaternion);
+    if (next === this.ortho) {
+      // Mismo tamaño aparente que la perspectiva a la distancia del objetivo.
+      const h = 2 * dist * Math.tan((this.perspective.fov * DEG) / 2);
+      this.ortho.zoom = 1;
+      this.orthoHeight = h;
+    } else if (prev === this.ortho) {
+      const h = this.orthoHeight / this.ortho.zoom;
+      const d = h / (2 * Math.tan((this.perspective.fov * DEG) / 2));
+      const dir = prev.position.clone().sub(target).normalize();
+      next.position.copy(target).addScaledVector(dir, d);
+    }
+    this.camera = next;
+    this.controls.object = next;
+    this.onResize();
+    this.controls.update();
+    this.requestRender();
+  }
+
+  setMeasuring(on: boolean): void {
+    this.measuring = on;
+    if (!on) this.clearMeasure();
+    this.renderer.domElement.style.cursor = on ? 'crosshair' : '';
+  }
+
+  clearMeasure(): void {
+    this.measurePoints = [];
+    this.drawMeasure();
+    this.callbacks.onMeasure([]);
+  }
+
+  setMeasureLabel(text: string): void {
+    this.label.textContent = text;
+    this.label.hidden = !text;
+    this.positionLabel();
+  }
+
+  setSimulation(playing: boolean, speed: number): void {
+    this.simSpeed = speed;
+    if (playing === this.playing) return;
+    this.playing = playing;
+    this.lastTick = performance.now();
+    this.kick();
+  }
+
+  resetSimulation(): void {
+    this.simTime = 0;
+    this.applyMotion();
+    this.requestRender();
+  }
+
+  /* ── Cámara ──────────────────────────────────────────────────────────────────────────── */
+
+  private orthoHeight = 300;
+
+  fit(animate = true): void {
+    const box = this.modelBox();
+    const dir = this.camera.position.clone().sub(this.controls.target).normalize();
+    this.flyTo(dir.lengthSq() ? [dir.x, dir.y, dir.z] : VIEW_DIRECTIONS.iso, box, animate);
+  }
+
+  setView(view: ViewName): void {
+    this.flyTo(VIEW_DIRECTIONS[view], this.modelBox(), true);
+  }
+
+  private flyTo(direction: Vec3, box: Box3 | null, animate: boolean): void {
+    const b = box ?? new Box3(new Vector3(-50, -50, 0), new Vector3(50, 50, 50));
+    const center = b.getCenter(new Vector3());
+    const radius = Math.max(b.getSize(new Vector3()).length() / 2, 1);
+    const dir = new Vector3(...direction).normalize();
+    const fov = this.perspective.fov * DEG;
+    const distance = (radius / Math.sin(fov / 2)) * 1.08;
+    this.perspective.near = Math.max(distance / 500, 0.05);
+    this.perspective.far = distance * 40 + radius * 10;
+    this.perspective.updateProjectionMatrix();
+    const to: Vec3 = [center.x + dir.x * distance, center.y + dir.y * distance, center.z + dir.z * distance];
+    const height = radius * 2.25;
+    const zoomTo = this.camera === this.ortho ? this.orthoHeight / height : 1;
+    if (!animate || reducedMotion()) {
+      this.camera.position.set(...to);
+      this.controls.target.copy(center);
+      if (this.camera === this.ortho) this.ortho.zoom = zoomTo;
+      this.onResize();
+      this.controls.update();
+      this.requestRender();
+      return;
+    }
+    const p = this.camera.position;
+    this.tween = {
+      from: [p.x, p.y, p.z],
+      to,
+      targetFrom: this.controls.target.clone(),
+      targetTo: center,
+      zoomFrom: this.ortho.zoom,
+      zoomTo,
+      start: performance.now(),
+      duration: 520,
+    };
+    this.kick();
+  }
+
+  /* ── Exportación de imagen ───────────────────────────────────────────────────────────── */
+
+  /** Imagen PNG de la vista actual (con fondo), a `scale` veces la resolución en pantalla. */
+  async screenshot(
+    scale = 1,
+    background: readonly [string, string] = ['#eef2f7', '#c9d3df'],
+  ): Promise<Blob | null> {
+    const canvas = this.renderer.domElement;
+    const ratio = this.renderer.getPixelRatio();
+    if (scale !== 1) this.renderer.setPixelRatio(Math.min(ratio * scale, 4));
+    this.draw();
+    const out = document.createElement('canvas');
+    out.width = canvas.width;
+    out.height = canvas.height;
+    const ctx = out.getContext('2d');
+    if (!ctx) return null;
+    const gradient = ctx.createLinearGradient(0, 0, 0, out.height);
+    gradient.addColorStop(0, background[0]);
+    gradient.addColorStop(1, background[1]);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(canvas, 0, 0);
+    if (scale !== 1) {
+      this.renderer.setPixelRatio(ratio);
+      this.onResize();
+    }
+    return new Promise((resolve) => {
+      out.toBlob((b) => {
+        resolve(b);
+      }, 'image/png');
+    });
+  }
+
+  /**
+   * Vista técnica para planos: líneas negras de contorno y aristas sobre fondo blanco, proyección
+   * ortográfica exacta. Devuelve la imagen y su tamaño real en mm (para ubicarla a escala en la hoja).
+   */
+  technicalView(
+    spec: SceneSpec,
+    view: 'front' | 'top' | 'right' | 'iso',
+    pxPerMm: number,
+    maxPx = 2200,
+  ): { canvas: HTMLCanvasElement; widthMm: number; heightMm: number } | null {
+    const group = new Group();
+    const normalMat = new MeshNormalMaterial();
+    const depthMat = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
+    this.populate(group, spec, normalMat, null, true);
+    if (!group.children.length) return null;
+    group.updateMatrixWorld(true);
+
+    const dir = new Vector3(...(view === 'top' ? ([0, 0, 1] as Vec3) : VIEW_DIRECTIONS[view])).normalize();
+    const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+    cam.up.set(...(view === 'top' ? ([0, 1, 0] as Vec3) : ([0, 0, 1] as Vec3)));
+    const box = new Box3().setFromObject(group);
+    const center = box.getCenter(new Vector3());
+    const radius = Math.max(box.getSize(new Vector3()).length(), 1);
+    cam.position.copy(center).addScaledVector(dir, radius * 2);
+    cam.lookAt(center);
+    cam.updateMatrixWorld(true);
+
+    // Extensión exacta en el espacio de la cámara (todos los vértices: encuadre ajustado en la isométrica).
+    const inv = cam.matrixWorldInverse;
+    const min = new Vector3(Infinity, Infinity, Infinity);
+    const max = new Vector3(-Infinity, -Infinity, -Infinity);
+    const v = new Vector3();
+    group.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      const pos = (o.geometry as BufferGeometry).getAttribute('position');
+      const step = Math.max(1, Math.floor(pos.count / 60000));
+      for (let i = 0; i < pos.count; i += step) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+        min.min(v);
+        max.max(v);
+      }
+    });
+    const widthMm = max.x - min.x;
+    const heightMm = max.y - min.y;
+    if (!(widthMm > 0 && heightMm > 0)) return null;
+    const margin = Math.max(widthMm, heightMm) * 0.01;
+    cam.left = min.x - margin;
+    cam.right = max.x + margin;
+    cam.bottom = min.y - margin;
+    cam.top = max.y + margin;
+    cam.near = -max.z - radius * 0.05;
+    cam.far = -min.z + radius * 0.05;
+    cam.updateProjectionMatrix();
+
+    const wMm = widthMm + 2 * margin;
+    const hMm = heightMm + 2 * margin;
+    let ppm = pxPerMm;
+    if (Math.max(wMm, hMm) * ppm > maxPx) ppm = maxPx / Math.max(wMm, hMm);
+    const w = Math.max(2, Math.round(wMm * ppm));
+    const h = Math.max(2, Math.round(hMm * ppm));
+
+    const scene = new Scene();
+    scene.add(group);
+    const normals = new WebGLRenderTarget(w, h);
+    const depth = new WebGLRenderTarget(w, h);
+    const result = new WebGLRenderTarget(w, h);
+    const prevClear = this.renderer.getClearColor(new Color());
+    const prevAlpha = this.renderer.getClearAlpha();
+    const prevTone = this.renderer.toneMapping;
+    this.renderer.toneMapping = NeutralToneMapping;
+    try {
+      this.renderer.setClearColor(0x8080ff, 1);
+      this.renderer.setRenderTarget(normals);
+      this.renderer.clear();
+      this.renderer.render(scene, cam);
+      scene.overrideMaterial = depthMat;
+      this.renderer.setClearColor(0xffffff, 1);
+      this.renderer.setRenderTarget(depth);
+      this.renderer.clear();
+      this.renderer.render(scene, cam);
+      scene.overrideMaterial = null;
+
+      const quad = new Mesh(
+        new PlaneGeometry(2, 2),
+        edgeMaterial(normals.texture, depth.texture, w, h, cam.far - cam.near, view === 'iso'),
+      );
+      const quadScene = new Scene();
+      quadScene.add(quad);
+      const quadCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      this.renderer.setRenderTarget(result);
+      this.renderer.render(quadScene, quadCam);
+      const pixels = new Uint8Array(w * h * 4);
+      this.renderer.readRenderTargetPixels(result, 0, 0, w, h, pixels);
+      quad.geometry.dispose();
+      (quad.material as Material).dispose();
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      const image = ctx.createImageData(w, h);
+      const row = w * 4;
+      for (let y = 0; y < h; y++) image.data.set(pixels.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+      ctx.putImageData(image, 0, 0);
+      return { canvas, widthMm: wMm, heightMm: hMm };
+    } finally {
+      this.renderer.setRenderTarget(null);
+      this.renderer.setClearColor(prevClear, prevAlpha);
+      this.renderer.toneMapping = prevTone;
+      normals.dispose();
+      depth.dispose();
+      result.dispose();
+      normalMat.dispose();
+      depthMat.dispose();
+      this.requestRender();
+    }
+  }
+
+  /* ── Ciclo de vida ───────────────────────────────────────────────────────────────────── */
+
+  dispose(): void {
+    this.disposed = true;
+    cancelAnimationFrame(this.frame);
+    this.resize.disconnect();
+    const canvas = this.renderer.domElement;
+    canvas.removeEventListener('pointerdown', this.onPointerDown);
+    canvas.removeEventListener('pointerup', this.onPointerUp);
+    canvas.removeEventListener('pointermove', this.onPointerMove);
+    canvas.removeEventListener('pointerleave', this.onPointerLeave);
+    canvas.removeEventListener('webglcontextlost', this.onContextLost);
+    this.controls.dispose();
+    this.clearModel();
+    for (const g of this.geometries.values()) {
+      g.geometry.dispose();
+      g.edges.dispose();
+    }
+    this.geometries.clear();
+    this.grid?.geometry.dispose();
+    this.envTexture?.dispose();
+    this.ground.geometry.dispose();
+    (this.ground.material as Material).dispose();
+    this.renderer.dispose();
+    canvas.remove();
+    this.label.remove();
+  }
+
+  requestRender(): void {
+    this.needsRender = true;
+    this.kick();
+  }
+
+  /* ── Internos: escena ────────────────────────────────────────────────────────────────── */
+
+  private kick(): void {
+    if (this.frame || this.disposed) return;
+    this.frame = requestAnimationFrame(this.tick);
+  }
+
+  private readonly tick = (now: number) => {
+    this.frame = 0;
+    if (this.disposed) return;
+    let again = false;
+    if (this.tween) {
+      const t = Math.min(1, (now - this.tween.start) / this.tween.duration);
+      const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+      const tw = this.tween;
+      // Interpolación esférica de la dirección (giro natural) y lineal de la distancia.
+      const target = tw.targetFrom.clone().lerp(tw.targetTo, e);
+      const a = new Vector3(...tw.from).sub(tw.targetFrom);
+      const b = new Vector3(...tw.to).sub(tw.targetTo);
+      const qa = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), a.clone().normalize());
+      const qb = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), b.clone().normalize());
+      const dir = new Vector3(0, 0, 1).applyQuaternion(qa.slerp(qb, e));
+      const dist = a.length() + (b.length() - a.length()) * e;
+      this.camera.position.copy(target).addScaledVector(dir, dist);
+      this.controls.target.copy(target);
+      if (this.camera === this.ortho) {
+        this.ortho.zoom = tw.zoomFrom + (tw.zoomTo - tw.zoomFrom) * e;
+        this.ortho.updateProjectionMatrix();
+      }
+      this.controls.update();
+      if (t >= 1) this.tween = null;
+      else again = true;
+      this.needsRender = true;
+    }
+    if (this.playing && this.spec?.mode === 'assembly') {
+      this.simTime += ((now - this.lastTick) / 1000) * this.simSpeed;
+      this.lastTick = now;
+      this.applyMotion();
+      again = true;
+      this.needsRender = true;
+    } else {
+      this.lastTick = now;
+    }
+    if (this.controls.autoRotate) {
+      this.controls.update();
+      again = true;
+    }
+    if (this.needsRender) this.draw();
+    if (again) this.kick();
+  };
+
+  private draw(): void {
+    this.needsRender = false;
+    // Luz de sombra ligada al modelo; el plano de sombra en la base.
+    const box = this.modelBox();
+    if (box && this.render.enabled) {
+      const c = box.getCenter(new Vector3());
+      const r = Math.max(box.getSize(new Vector3()).length(), 10);
+      this.sun.position.set(c.x + r * 0.6, c.y - r * 0.4, c.z + r * 1.4);
+      this.sun.target.position.copy(c);
+      this.sun.target.updateMatrixWorld();
+      const cam = this.sun.shadow.camera;
+      cam.left = -r;
+      cam.right = r;
+      cam.top = r;
+      cam.bottom = -r;
+      cam.near = 0.1;
+      cam.far = r * 4;
+      cam.updateProjectionMatrix();
+      this.ground.position.set(c.x, c.y, box.min.z - 0.01);
+      this.ground.scale.set(r * 6, r * 6, 1);
+    }
+    this.ground.visible = this.render.enabled && this.render.shadows;
+    this.renderer.render(this.scene, this.camera);
+    this.camera.updateMatrixWorld();
+    this.callbacks.onCamera(this.camera.matrixWorldInverse.elements);
+    this.positionLabel();
+  }
+
+  private onResize(): void {
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    this.renderer.setSize(w, h, false);
+    this.perspective.aspect = w / h;
+    this.perspective.updateProjectionMatrix();
+    const oh = this.orthoHeight;
+    this.ortho.left = (-oh * (w / h)) / 2;
+    this.ortho.right = (oh * (w / h)) / 2;
+    this.ortho.top = oh / 2;
+    this.ortho.bottom = -oh / 2;
+    this.ortho.updateProjectionMatrix();
+    this.requestRender();
+  }
+
+  private readonly onContextLost = (event: Event) => {
+    event.preventDefault();
+  };
+
+  private modelBox(): Box3 | null {
+    const box = new Box3();
+    this.model.updateMatrixWorld(true);
+    let found = 0;
+    for (const child of this.model.children) {
+      child.traverse((o) => {
+        if (o instanceof Mesh && o.userData.primary) {
+          const g = o.geometry as BufferGeometry;
+          if (!g.boundingBox) g.computeBoundingBox();
+          if (g.boundingBox && !g.boundingBox.isEmpty()) {
+            box.union(g.boundingBox.clone().applyMatrix4(o.matrixWorld));
+            found++;
+          }
+        }
+      });
+    }
+    return found > 0 ? box : null;
+  }
+
+  private updateGrid(): void {
+    if (this.grid) {
+      this.scene.remove(this.grid);
+      this.grid.geometry.dispose();
+      (this.grid.material as Material).dispose();
+      this.grid = null;
+    }
+    // En render la escena queda limpia: solo el suelo de sombras.
+    if (!this.showGrid || this.render.enabled) return;
+    const box = this.modelBox();
+    const span = box ? Math.max(box.max.x - box.min.x, box.max.y - box.min.y) : 100;
+    const step = niceStep(Math.max(span, 20) / 8);
+    const size = step * 24;
+    const grid = new GridHelper(size, 24, this.dark ? 0x4b5a6e : 0x9aa8b8, this.dark ? 0x2b3646 : 0xd5dde7);
+    grid.rotation.x = Math.PI / 2;
+    const mat = grid.material;
+    mat.transparent = true;
+    mat.opacity = this.dark ? 0.55 : 0.7;
+    mat.depthWrite = false;
+    grid.renderOrder = -1;
+    if (box) grid.position.set(0, 0, Math.min(0, box.min.z));
+    this.grid = grid;
+    this.scene.add(grid);
+  }
+
+  private updateClip(): void {
+    const box = this.modelBox();
+    const axis = this.section.axis;
+    const n = new Vector3(axis === 'x' ? 1 : 0, axis === 'y' ? 1 : 0, axis === 'z' ? 1 : 0);
+    const lo = box ? box.min.getComponent(axis === 'x' ? 0 : axis === 'y' ? 1 : 2) : -50;
+    const hi = box ? box.max.getComponent(axis === 'x' ? 0 : axis === 'y' ? 1 : 2) : 50;
+    const at = lo + (hi - lo) * this.section.offset;
+    // Se conserva el lado negativo (o el positivo si se invierte).
+    if (this.section.flip) this.clip.set(n, -at);
+    else this.clip.set(n.negate(), at);
+  }
+
+  private clearModel(): void {
+    for (const child of [...this.model.children]) this.model.remove(child);
+    for (const m of this.materials) m.dispose();
+    this.materials.length = 0;
+  }
+
+  /** Reconstruye los objetos de la escena (barato: la geometría se comparte; solo cambian materiales). */
+  private rebuild(): void {
+    this.clearModel();
+    if (this.spec) this.populate(this.model, this.spec, null, this.materials, false);
+    this.updateClip();
+    this.applyMotion();
+    this.updateGrid();
+    this.requestRender();
+  }
+
+  private populate(
+    target: Group,
+    spec: SceneSpec,
+    override: Material | null,
+    pool: Material[] | null,
+    technical: boolean,
+  ): void {
+    const add = (partId: string, instanceId: string | null, parent: Object3D) => {
+      const g = this.geometries.get(partId);
+      if (!g?.mesh.positions.length) return;
+      const mat = override ?? this.surfaceMaterial(partId, instanceId, pool!);
+      const mesh = new Mesh(g.geometry, mat);
+      mesh.userData = { primary: true, partId, instanceId };
+      mesh.castShadow = !technical;
+      mesh.receiveShadow = !technical;
+      parent.add(mesh);
+      if (technical) return;
+      if (this.section.enabled) {
+        const cap = new MeshBasicMaterial({
+          color: this.dark ? 0xff7a66 : 0xe4573f,
+          side: BackSide,
+          clippingPlanes: [this.clip],
+        });
+        pool!.push(cap);
+        const capMesh = new Mesh(g.geometry, cap);
+        capMesh.userData = { partId, instanceId };
+        parent.add(capMesh);
+      }
+      if (this.style !== 'shaded' && !this.render.enabled && g.mesh.edges.length) {
+        const lineMat = new LineBasicMaterial({
+          color:
+            this.style === 'wireframe' ? (this.dark ? 0xd6e2ee : 0x1d2a3a) : this.dark ? 0x0b1118 : 0x16202c,
+          transparent: this.style === 'xray',
+          opacity: this.style === 'xray' ? 0.55 : 1,
+          clippingPlanes: this.section.enabled ? [this.clip] : null,
+        });
+        pool!.push(lineMat);
+        const lines = new LineSegments(g.edges, lineMat);
+        lines.raycast = noRaycast;
+        parent.add(lines);
+      }
+    };
+
+    if (spec.mode === 'part') {
+      add(spec.partId, null, target);
+      return;
+    }
+    const centers = this.instanceCenters(spec.instances);
+    for (const inst of spec.instances) {
+      if (inst.hidden) continue;
+      const group = new Group();
+      group.userData = { instance: inst, explode: centers.get(inst.id) ?? new Vector3() };
+      group.position.set(...inst.position);
+      group.quaternion.setFromEuler(eulerOf(inst.rotation));
+      add(inst.partId, inst.id, group);
+      target.add(group);
+    }
+    if (spec.explode > 0) {
+      for (const child of target.children) {
+        const offset = child.userData.explode as Vector3 | undefined;
+        if (offset) child.position.addScaledVector(offset, spec.explode);
+      }
+    }
+    if (technical) {
+      // En los planos, el ensamblaje sin movimiento ni explosión.
+      for (const child of target.children) {
+        const inst = child.userData.instance as Instance | undefined;
+        if (inst) child.position.set(...inst.position);
+      }
+    }
+  }
+
+  /** Vectores de explosión: desde el centro del ensamblaje hacia el centro de cada componente. */
+  private instanceCenters(instances: readonly Instance[]): Map<string, Vector3> {
+    const centers = new Map<string, Vector3>();
+    const all = new Box3();
+    for (const inst of instances) {
+      const g = this.geometries.get(inst.partId);
+      if (!g || inst.hidden) continue;
+      const c = g.box
+        .getCenter(new Vector3())
+        .applyEuler(eulerOf(inst.rotation))
+        .add(new Vector3(...inst.position));
+      centers.set(inst.id, c);
+      all.expandByPoint(c);
+    }
+    const center = all.isEmpty() ? new Vector3() : all.getCenter(new Vector3());
+    const span = all.isEmpty() ? 100 : Math.max(all.getSize(new Vector3()).length(), 60);
+    let i = 0;
+    for (const [id, c] of centers) {
+      const d = c.clone().sub(center);
+      if (d.length() < span * 0.05) d.set(0, 0, 1).multiplyScalar(span * 0.4 * (i % 2 ? -1 : 1));
+      else d.normalize().multiplyScalar(span * 0.6);
+      centers.set(id, d);
+      i++;
+    }
+    return centers;
+  }
+
+  private surfaceMaterial(partId: string, instanceId: string | null, pool: Material[]): Material {
+    const look = this.appearance.get(partId) ?? { color: '#9aa4b0', metalness: 0, roughness: 0.5 };
+    const physical = this.render.enabled;
+    const clipping = this.section.enabled ? [this.clip] : null;
+    const selected =
+      instanceId !== null && (instanceId === this.selectedInstance || instanceId === this.hoverInstance);
+    const mat = new MeshPhysicalMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      metalness: physical ? look.metalness : Math.min(look.metalness, 0.35),
+      roughness: physical ? look.roughness : Math.max(look.roughness, 0.45),
+      clearcoat: physical && look.metalness < 0.5 ? 0.35 : 0,
+      clearcoatRoughness: 0.3,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+      clippingPlanes: clipping,
+      transparent: this.style === 'xray',
+      opacity: this.style === 'xray' ? 0.22 : 1,
+      depthWrite: this.style !== 'xray',
+      emissive: selected ? (instanceId === this.selectedInstance ? SELECT : HOVER) : new Color(0),
+      emissiveIntensity: selected ? 0.35 : 0,
+    });
+    if (this.section.enabled) mat.side = 0; // cara frontal; la tapa usa la cara trasera
+    if (this.style === 'wireframe') mat.visible = false;
+    pool.push(mat);
+    return mat;
+  }
+
+  /** Colores por vértice: color de la pieza; selección y preselección de operación encima. */
+  private paint(partId: string): void {
+    const g = this.geometries.get(partId);
+    if (!g) return;
+    const look = this.appearance.get(partId);
+    const base = new Color(look?.color ?? '#9aa4b0');
+    const partMode = this.spec?.mode === 'part';
+    const sel = partMode && this.selectedFeature ? g.mesh.featureIds.indexOf(this.selectedFeature) : -1;
+    const hov = partMode && this.hoverFeature ? g.mesh.featureIds.indexOf(this.hoverFeature) : -1;
+    const tri = g.mesh.triFeature;
+    const c = g.colors;
+    const blend = (target: Color, k: number) => base.clone().lerp(target, k);
+    const selC = blend(SELECT, 0.62);
+    const hovC = blend(HOVER, 0.5);
+    for (let t = 0; t < tri.length; t++) {
+      const f = tri[t];
+      const color = f === sel && sel >= 0 ? selC : f === hov && hov >= 0 ? hovC : base;
+      for (let k = 0; k < 3; k++) {
+        const o = t * 9 + k * 3;
+        c[o] = color.r;
+        c[o + 1] = color.g;
+        c[o + 2] = color.b;
+      }
+    }
+    const attr = g.geometry.getAttribute('color') as BufferAttribute;
+    attr.needsUpdate = true;
+  }
+
+  private repaintAll(): void {
+    for (const id of this.geometries.keys()) this.paint(id);
+    if (this.spec?.mode === 'assembly') this.rebuild();
+    else this.requestRender();
+  }
+
+  private applyMotion(): void {
+    if (this.spec?.mode !== 'assembly') return;
+    const explode = this.spec.explode;
+    for (const child of this.model.children) {
+      const inst = child.userData.instance as Instance | undefined;
+      if (!inst) continue;
+      const base = new Quaternion().setFromEuler(eulerOf(inst.rotation));
+      const pos = new Vector3(...inst.position);
+      const offset = child.userData.explode as Vector3 | undefined;
+      if (offset) pos.addScaledVector(offset, explode);
+      const m = inst.motion;
+      const axis = new Vector3(m.axis === 'x' ? 1 : 0, m.axis === 'y' ? 1 : 0, m.axis === 'z' ? 1 : 0);
+      if (m.type === 'rotate') {
+        const angle = (m.phase + m.speed * 6 * this.simTime) * DEG; // rpm → grados/s = rpm·6
+        child.quaternion.copy(base).multiply(new Quaternion().setFromAxisAngle(axis, angle));
+        child.position.copy(pos);
+      } else if (m.type === 'slide' && m.range > 0) {
+        const w = (2 * Math.abs(m.speed)) / m.range;
+        const s = (m.range / 2) * (1 - Math.cos(w * this.simTime + m.phase * DEG));
+        child.quaternion.copy(base);
+        child.position.copy(pos).addScaledVector(axis.applyQuaternion(base), s * Math.sign(m.speed || 1));
+      } else {
+        child.quaternion.copy(base);
+        child.position.copy(pos);
+      }
+    }
+  }
+
+  /* ── Internos: interacción ───────────────────────────────────────────────────────────── */
+
+  private pick(event: PointerEvent): { hit: PickResult; point: Vector3 } | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.pointer.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const targets: Object3D[] = [];
+    this.model.traverse((o) => {
+      if (o instanceof Mesh && o.userData.primary) targets.push(o);
+    });
+    const hits = this.raycaster.intersectObjects(targets, false);
+    const first = hits.find((h) => !this.section.enabled || this.clip.distanceToPoint(h.point) >= -1e-6);
+    if (first?.faceIndex == null) return null;
+    const data = first.object.userData as { partId: string; instanceId: string | null };
+    const g = this.geometries.get(data.partId);
+    const fi = g?.mesh.triFeature[first.faceIndex];
+    const featureId = fi !== undefined && fi !== 0xffff ? (g?.mesh.featureIds[fi] ?? null) : null;
+    return { hit: { partId: data.partId, featureId, instanceId: data.instanceId }, point: first.point };
+  }
+
+  private readonly onPointerDown = (event: PointerEvent) => {
+    this.downAt = { x: event.clientX, y: event.clientY, t: performance.now() };
+  };
+
+  private readonly onPointerUp = (event: PointerEvent) => {
+    const down = this.downAt;
+    this.downAt = null;
+    if (!down || event.button !== 0) return;
+    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5 || performance.now() - down.t > 600)
+      return;
+    const found = this.pick(event);
+    if (this.measuring) {
+      if (!found) return;
+      if (this.measurePoints.length >= 2) this.measurePoints = [];
+      this.measurePoints.push([found.point.x, found.point.y, found.point.z]);
+      this.drawMeasure();
+      this.callbacks.onMeasure(this.measurePoints);
+      return;
+    }
+    this.callbacks.onPick(found?.hit ?? null);
+  };
+
+  private readonly onPointerMove = (event: PointerEvent) => {
+    if (event.buttons !== 0 || this.hoverQueued || this.measuring) return;
+    this.hoverQueued = true;
+    requestAnimationFrame(() => {
+      this.hoverQueued = false;
+      if (this.disposed) return;
+      const tris = [...this.geometries.values()].reduce((n, g) => n + g.mesh.stats.triangles, 0);
+      if (tris > 400_000) return; // modelos enormes: sin preselección para no perder fluidez
+      const found = this.pick(event);
+      const feature = this.spec?.mode === 'part' ? (found?.hit.featureId ?? null) : null;
+      const instance = this.spec?.mode === 'assembly' ? (found?.hit.instanceId ?? null) : null;
+      if (feature === this.hoverFeature && instance === this.hoverInstance) return;
+      this.hoverFeature = feature;
+      this.hoverInstance = instance;
+      this.renderer.domElement.style.cursor = found ? 'pointer' : '';
+      this.repaintAll();
+    });
+  };
+
+  private readonly onPointerLeave = () => {
+    if (!this.hoverFeature && !this.hoverInstance) return;
+    this.hoverFeature = null;
+    this.hoverInstance = null;
+    this.repaintAll();
+  };
+
+  private drawMeasure(): void {
+    for (const child of [...this.overlay.children]) {
+      this.overlay.remove(child);
+      if (child instanceof Mesh || child instanceof LineSegments) {
+        (child.geometry as BufferGeometry).dispose();
+        const mat = child.material as Material | Material[];
+        const mats: Material[] = Array.isArray(mat) ? mat : [mat];
+        for (const m of mats) m.dispose();
+      }
+    }
+    const box = this.modelBox();
+    const r = box ? Math.max(box.getSize(new Vector3()).length() * 0.006, 0.3) : 1;
+    for (const p of this.measurePoints) {
+      const dot = new Mesh(
+        new SphereGeometry(r, 16, 12),
+        new MeshBasicMaterial({ color: 0xff6a00, depthTest: false }),
+      );
+      dot.position.set(...p);
+      dot.renderOrder = 10;
+      this.overlay.add(dot);
+    }
+    if (this.measurePoints.length === 2) {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(new Float32Array(this.measurePoints.flat()), 3));
+      const line = new LineSegments(geo, new LineBasicMaterial({ color: 0xff6a00, depthTest: false }));
+      line.renderOrder = 10;
+      this.overlay.add(line);
+    }
+    if (this.measurePoints.length < 2) this.setMeasureLabel('');
+    this.requestRender();
+  }
+
+  private positionLabel(): void {
+    if (this.label.hidden || this.measurePoints.length < 2) return;
+    const a = new Vector3(...this.measurePoints[0]!);
+    const b = new Vector3(...this.measurePoints[1]!);
+    const mid = a.add(b).multiplyScalar(0.5).project(this.camera);
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    this.label.style.transform = `translate(${((mid.x + 1) / 2) * w}px, ${((1 - mid.y) / 2) * h}px) translate(-50%, -140%)`;
+  }
+}
+
+/* ── Utilidades ──────────────────────────────────────────────────────────────────────────── */
+
+export function niceStep(raw: number): number {
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const n = raw / p;
+  return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p;
+}
+
+function edgeMaterial(
+  normal: Texture,
+  depth: Texture,
+  w: number,
+  h: number,
+  range: number,
+  shade: boolean,
+): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: {
+      tNormal: { value: normal },
+      tDepth: { value: depth },
+      texel: { value: new Vector2(1 / w, 1 / h) },
+      depthThreshold: { value: Math.max(0.0015, 0.35 / Math.max(range, 1)) },
+      fill: { value: shade ? 0.955 : 1.0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+    `,
+    fragmentShader: /* glsl */ `
+      #include <packing>
+      uniform sampler2D tNormal;
+      uniform sampler2D tDepth;
+      uniform vec2 texel;
+      uniform float depthThreshold;
+      uniform float fill;
+      varying vec2 vUv;
+      float D(vec2 o) { return unpackRGBAToDepth(texture2D(tDepth, vUv + o * texel)); }
+      vec3 N(vec2 o) { return normalize(texture2D(tNormal, vUv + o * texel).xyz * 2.0 - 1.0); }
+      void main() {
+        float dc = D(vec2(0.0));
+        vec3 nc = N(vec2(0.0));
+        bool bgc = dc > 0.9999;
+        float edge = 0.0;
+        vec2 offs[8];
+        offs[0] = vec2(1.0, 0.0); offs[1] = vec2(-1.0, 0.0); offs[2] = vec2(0.0, 1.0); offs[3] = vec2(0.0, -1.0);
+        offs[4] = vec2(1.0, 1.0); offs[5] = vec2(-1.0, -1.0); offs[6] = vec2(1.0, -1.0); offs[7] = vec2(-1.0, 1.0);
+        for (int i = 0; i < 8; i++) {
+          float d = D(offs[i]);
+          bool bg = d > 0.9999;
+          float w = i < 4 ? 1.0 : 0.6;
+          if (bg != bgc) { edge = max(edge, w); continue; }
+          if (bgc) continue;
+          if (abs(d - dc) > depthThreshold) edge = max(edge, w);
+          if (dot(N(offs[i]), nc) < 0.94) edge = max(edge, w * 0.9);
+        }
+        vec3 base = bgc ? vec3(1.0) : vec3(fill);
+        gl_FragColor = vec4(mix(base, vec3(0.07, 0.09, 0.12), edge), 1.0);
+      }
+    `,
+    depthTest: false,
+    depthWrite: false,
+  });
+}

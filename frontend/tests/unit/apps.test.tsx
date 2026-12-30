@@ -66,6 +66,7 @@ describe('Aplicaciones · catálogo', () => {
     expect(
       within(list).getByRole('heading', { level: 2, name: 'Conversor de unidades y monedas' }),
     ).toBeVisible();
+    expect(within(list).getByRole('heading', { level: 2, name: 'Modelado 3D paramétrico' })).toBeVisible();
     expect(
       within(list)
         .getAllByRole('link', { name: 'Abrir aplicación' })
@@ -74,6 +75,7 @@ describe('Aplicaciones · catálogo', () => {
       '/aplicaciones/markdown-a-pdf',
       '/aplicaciones/diagramas-de-flujo',
       '/aplicaciones/conversor-de-unidades',
+      '/aplicaciones/modelado-3d',
     ]);
     const nav = screen.getAllByRole('navigation', { name: 'Navegación principal' })[0]!;
     expect(within(nav).getByRole('link', { name: 'Aplicaciones' })).toHaveAttribute('aria-current', 'page');
@@ -92,6 +94,7 @@ describe('Aplicaciones · catálogo', () => {
       `/cuenta/ingresar?volver=${encodeURIComponent('/aplicaciones/markdown-a-pdf')}`,
       `/cuenta/ingresar?volver=${encodeURIComponent('/aplicaciones/diagramas-de-flujo')}`,
       `/cuenta/ingresar?volver=${encodeURIComponent('/aplicaciones/conversor-de-unidades')}`,
+      `/cuenta/ingresar?volver=${encodeURIComponent('/aplicaciones/modelado-3d')}`,
     ]);
   });
 
@@ -106,6 +109,7 @@ describe('Aplicaciones · catálogo', () => {
       '/en/aplicaciones/markdown-a-pdf',
       '/en/aplicaciones/diagramas-de-flujo',
       '/en/aplicaciones/conversor-de-unidades',
+      '/en/aplicaciones/modelado-3d',
     ]);
   });
 
@@ -136,14 +140,17 @@ describe('Aplicaciones · buscador', () => {
     const user = userEvent.setup();
     renderApp('/aplicaciones');
     const input = await screen.findByRole('searchbox', { name: 'Buscar aplicaciones' });
-    expect(count()).toHaveTextContent('3 aplicaciones disponibles');
+    expect(count()).toHaveTextContent('4 aplicaciones disponibles');
     await user.type(input, 'diagráma');
     expect(cards()).toEqual(['Diagramas de flujo']);
-    expect(count()).toHaveTextContent('1 de 3 aplicaciones');
+    expect(count()).toHaveTextContent('1 de 4 aplicaciones');
     await user.clear(input);
     await user.type(input, 'pdf');
-    expect(cards()).toEqual(['Markdown a PDF', 'Diagramas de flujo']);
-    expect(count()).toHaveTextContent('2 de 3 aplicaciones');
+    expect(cards()).toEqual(['Markdown a PDF', 'Diagramas de flujo', 'Modelado 3D paramétrico']);
+    expect(count()).toHaveTextContent('3 de 4 aplicaciones');
+    await user.clear(input);
+    await user.type(input, 'impresion 3d stl');
+    expect(cards()).toEqual(['Modelado 3D paramétrico']);
     await user.clear(input);
     await user.type(input, 'dólar uf');
     expect(cards()).toEqual(['Conversor de unidades y monedas']);
@@ -157,11 +164,11 @@ describe('Aplicaciones · buscador', () => {
     expect(await screen.findByText('Ninguna aplicación coincide con «zzz».')).toBeVisible();
     expect(within(main()).queryByRole('list', { name: 'Aplicaciones disponibles' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Ver todas las aplicaciones' }));
-    expect(cards()).toHaveLength(3);
+    expect(cards()).toHaveLength(4);
     expect(screen.getByRole('searchbox', { name: 'Buscar aplicaciones' })).toHaveFocus();
     await user.type(screen.getByRole('searchbox', { name: 'Buscar aplicaciones' }), 'md');
     await user.click(screen.getByRole('button', { name: 'Borrar búsqueda' }));
-    expect(cards()).toHaveLength(3);
+    expect(cards()).toHaveLength(4);
   });
 
   it('en inglés, con palabras clave propias', async () => {
@@ -172,7 +179,7 @@ describe('Aplicaciones · buscador', () => {
         .getAllByRole('heading', { level: 2 })
         .map((h) => h.textContent),
     ).toEqual(['Flowcharts']);
-    expect(within(screen.getByRole('search')).getByRole('status')).toHaveTextContent('1 of 3 apps');
+    expect(within(screen.getByRole('search')).getByRole('status')).toHaveTextContent('1 of 4 apps');
   });
 });
 

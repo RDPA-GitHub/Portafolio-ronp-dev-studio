@@ -754,6 +754,7 @@ export const en: Messages = {
       private: 'Individual use',
       free: 'Free',
       liveRates: 'Up-to-date rates',
+      print3d: 'Ready for 3D printing',
     },
     locked: {
       badge: 'Account required',
@@ -782,6 +783,13 @@ export const en: Messages = {
           'Convert currencies with up-to-date rates (dollar, euro, UF, UTM and over 150 more) and units of measure: length, weight, temperature, volume and others. Note your conversions in a sheet and keep it in your history.',
         keywords:
           'calculator conversion converter currency exchange money dollar euro peso uf utm measure length metre kilo pound temperature celsius fahrenheit volume litre gallon area speed data gb pressure energy',
+      },
+      cad3d: {
+        name: 'Parametric 3D modeling',
+        summary:
+          'Design mechanical parts and assemblies with a feature tree: sketches, extrusions, standard holes, gears and patterns. Simulate motion, generate technical drawings as PDF, make realistic renders and export to STL or 3MF for 3D printing.',
+        keywords:
+          'cad 3d modeling mechanical design part assembly solid sketch extrude revolve hole drill gear pattern technical drawing render 3d printing stl 3mf obj solidworks inventor fusion freecad',
       },
     },
   },

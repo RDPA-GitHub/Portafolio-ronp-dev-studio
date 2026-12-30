@@ -764,6 +764,7 @@ export const es = {
       private: 'Uso individual',
       free: 'Gratis',
       liveRates: 'Tasas actualizadas',
+      print3d: 'Listo para impresión 3D',
     },
     locked: {
       badge: 'Requiere cuenta',
@@ -793,6 +794,13 @@ export const es = {
           'Convierte monedas con tasas actualizadas (dólar, euro, UF, UTM y más de 150) y unidades de medida: longitud, peso, temperatura, volumen y otras. Anota tus conversiones en una hoja y guárdala en tu historial.',
         keywords:
           'calculadora conversion conversor moneda divisa cambio dolar euro peso uf utm medida longitud metro kilo libra temperatura celsius fahrenheit volumen litro galon superficie velocidad datos gb presion energia',
+      },
+      cad3d: {
+        name: 'Modelado 3D paramétrico',
+        summary:
+          'Diseña piezas mecánicas y ensamblajes con un árbol de operaciones: croquis, extrusiones, taladros normalizados, engranajes y patrones. Simula el movimiento, genera planos técnicos en PDF, haz renders realistas y exporta a STL o 3MF para imprimir en 3D.',
+        keywords:
+          'cad 3d modelado diseño mecanico pieza ensamblaje solido croquis extrusion revolucion taladro agujero engranaje patron plano tecnico render impresion 3d stl 3mf obj solidworks inventor fusion freecad',
       },
     },
   },

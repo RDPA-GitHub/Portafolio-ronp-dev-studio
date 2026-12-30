@@ -1,4 +1,4 @@
-import { ArrowLeftRight, FileText, Workflow, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Box, FileText, Workflow, type LucideIcon } from 'lucide-react';
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import type { Messages } from '../../../i18n/locales/es/common';
 
@@ -47,6 +47,13 @@ export const USEFUL_APPS: readonly UsefulApp[] = [
     Icon: ArrowLeftRight,
     features: ['liveRates', 'history', 'free'],
     Component: lazy(() => import('../tools/unit-converter/UnitConverterApp.lazy')),
+  },
+  {
+    id: 'cad3d',
+    slug: 'modelado-3d',
+    Icon: Box,
+    features: ['print3d', 'history', 'free'],
+    Component: lazy(() => import('../tools/cad-3d/Cad3dApp.lazy')),
   },
 ];
 

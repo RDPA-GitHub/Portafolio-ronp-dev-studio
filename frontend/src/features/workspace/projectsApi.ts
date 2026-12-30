@@ -2,7 +2,7 @@ import { isApiError } from '../../services/api/ApiError';
 import type { HttpClient } from '../../services/api/httpClient';
 
 /** Clave de la aplicación en la API (/api/v1/apps/{app}/projects). */
-export type WorkspaceApp = 'flowDiagram' | 'markdownPdf' | 'unitConverter';
+export type WorkspaceApp = 'flowDiagram' | 'markdownPdf' | 'unitConverter' | 'cad3d';
 
 /** Tope de nombre que acepta el servidor. */
 export const MAX_PROJECT_NAME = 80;

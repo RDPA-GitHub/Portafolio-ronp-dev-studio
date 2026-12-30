@@ -41,6 +41,12 @@ export default defineConfig([
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   {
+    // Bucles numéricos sobre arreglos tipados (mallas, PDF, 3MF): con noUncheckedIndexedAccess
+    // cada lectura sería `| undefined`; los índices salen de la propia malla y están acotados.
+    files: ['src/features/apps/tools/cad-3d/lib/**/*.ts'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
+  {
     files: ['**/*.{js,mjs}'],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },

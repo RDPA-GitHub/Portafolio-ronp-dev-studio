@@ -1,0 +1,620 @@
+import type { CircularQuality, CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
+import {
+  FEATURE_SPECS,
+  holeDims,
+  num,
+  type Axis,
+  type Feature,
+  type Instance,
+  type Part,
+  type Profile,
+  type Quality,
+  type Vec3,
+} from './model';
+import { buildRenderData, meshStats, type PartStats } from './meshing';
+import { gearContour, shapeContour, type CurveQuality } from './sketch';
+
+/*
+ * Núcleo geométrico (corre en un Web Worker; en las pruebas, en Node). Convierte el árbol de operaciones
+ * de cada pieza en un sólido de Manifold con estas garantías:
+ *   - Cada paso queda en caché por una huella de su contenido y de todo lo anterior: editar la operación N
+ *     solo recalcula desde N; cambiar de pieza o renombrar no recalcula nada.
+ *   - Una operación inválida no rompe la pieza: se marca (como la X roja de los CAD) y se omite.
+ *   - Toda la memoria WASM se libera (los objetos temporales y lo que sale de la caché).
+ */
+
+export const QUALITY_SETTINGS: Readonly<Record<Quality, { edge: number; minAngle: number }>> = {
+  draft: { edge: 1.5, minAngle: 15 },
+  normal: { edge: 0.6, minAngle: 7.5 },
+  high: { edge: 0.25, minAngle: 3.6 },
+};
+
+export type FeatureIssue = 'invalid' | 'noEffect' | 'sourceMissing' | 'empty';
+
+export interface PartMesh {
+  readonly partId: string;
+  /** Huella del resultado: si no cambia, la vista conserva la geometría que ya tiene. */
+  readonly key: string;
+  readonly positions: Float32Array;
+  readonly normals: Float32Array;
+  /** Índice de operación (en featureIds) de cada triángulo; 0xffff = sin operación. */
+  readonly triFeature: Uint16Array;
+  readonly featureIds: readonly string[];
+  readonly edges: Float32Array;
+  readonly stats: PartStats;
+  readonly issues: Readonly<Record<string, FeatureIssue>>;
+}
+
+export interface IndexedMesh {
+  readonly vertices: Float32Array;
+  readonly triangles: Uint32Array;
+}
+
+export interface Interference {
+  readonly a: string;
+  readonly b: string;
+  readonly volume: number;
+}
+
+interface Disposable {
+  delete(): void;
+}
+
+interface StepEntry {
+  readonly acc: Manifold | null;
+  readonly issue: FeatureIssue | null;
+  /** originalID del cuerpo de la operación (para saber qué triángulo es de qué operación). */
+  readonly originalId: number;
+}
+
+interface PartResult {
+  readonly key: string;
+  readonly acc: Manifold | null;
+  readonly issues: Record<string, FeatureIssue>;
+  readonly origin: Map<number, number>;
+  readonly featureIds: string[];
+}
+
+/* ── Huellas ─────────────────────────────────────────────────────────────────────────────── */
+
+function fnv(text: string, seed: number): number {
+  let h = seed >>> 0;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+export function hash(text: string): string {
+  return fnv(text, 2166136261).toString(36) + fnv(text, 0x9747b28c).toString(36) + text.length.toString(36);
+}
+
+const EULER: Readonly<Record<string, Vec3>> = {
+  '-z': [0, 0, 0],
+  '+z': [180, 0, 0],
+  '-x': [0, 90, 0],
+  '+x': [0, -90, 0],
+  '-y': [-90, 0, 0],
+  '+y': [90, 0, 0],
+};
+
+const axisOf = (v: unknown, fallback: Axis): Axis => (v === 'x' || v === 'y' || v === 'z' ? v : fallback);
+const AXIS_VEC: Readonly<Record<Axis, Vec3>> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+
+const isZero = (v: Vec3) => v[0] === 0 && v[1] === 0 && v[2] === 0;
+
+/* ── Núcleo ──────────────────────────────────────────────────────────────────────────────── */
+
+export class CadKernel {
+  private readonly cache = new Map<string, StepEntry | Manifold>();
+  private readonly touched = new Set<string>();
+  private readonly scratch = new Set<Disposable>();
+
+  constructor(
+    private readonly wasm: ManifoldToplevel,
+    private readonly maxEntries = 240,
+  ) {}
+
+  /** Libera toda la memoria (al cerrar el worker). */
+  dispose(): void {
+    for (const value of this.cache.values()) this.free(value);
+    this.cache.clear();
+  }
+
+  get cacheSize(): number {
+    return this.cache.size;
+  }
+
+  /* ── API pública ─────────────────────────────────────────────────────────────────────── */
+
+  /** Sólido de una pieza (sin generar la malla). */
+  evaluate(part: Part, quality: Quality): PartResult {
+    try {
+      return this.evaluatePart(part, quality);
+    } finally {
+      this.endRun();
+    }
+  }
+
+  /** Pieza lista para la vista: malla con normales por arista viva, aristas y propiedades físicas. */
+  partMesh(part: Part, quality: Quality): PartMesh {
+    try {
+      const result = this.evaluatePart(part, quality);
+      return this.toPartMesh(part.id, result);
+    } finally {
+      this.endRun();
+    }
+  }
+
+  /** Malla indexada (vértices compartidos, sin pérdida de topología) para exportar STL/3MF/OBJ. */
+  indexedMesh(part: Part, quality: Quality): IndexedMesh {
+    try {
+      const { acc } = this.evaluatePart(part, quality);
+      if (!acc) return { vertices: new Float32Array(0), triangles: new Uint32Array(0) };
+      const mesh = acc.getMesh();
+      const n = mesh.numProp;
+      const count = mesh.vertProperties.length / n;
+      const vertices = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        vertices[i * 3] = mesh.vertProperties[i * n]!;
+        vertices[i * 3 + 1] = mesh.vertProperties[i * n + 1]!;
+        vertices[i * 3 + 2] = mesh.vertProperties[i * n + 2]!;
+      }
+      return { vertices, triangles: new Uint32Array(mesh.triVerts) };
+    } finally {
+      this.endRun();
+    }
+  }
+
+  /** Interferencias entre componentes del ensamblaje (volumen común > 0,001 mm³). */
+  interferences(parts: readonly Part[], instances: readonly Instance[], quality: Quality): Interference[] {
+    try {
+      const byId = new Map(parts.map((p) => [p.id, p]));
+      const placed: { id: string; m: Manifold; min: Vec3; max: Vec3 }[] = [];
+      for (const inst of instances) {
+        if (inst.hidden) continue;
+        const part = byId.get(inst.partId);
+        if (!part) continue;
+        const { acc } = this.evaluatePart(part, quality);
+        if (!acc) continue;
+        const m = this.track(acc.rotate(inst.rotation).translate(inst.position));
+        const box = m.boundingBox();
+        placed.push({ id: inst.id, m, min: box.min, max: box.max });
+      }
+      const out: Interference[] = [];
+      for (let i = 0; i < placed.length; i++)
+        for (let j = i + 1; j < placed.length; j++) {
+          const a = placed[i]!;
+          const b = placed[j]!;
+          const overlap = [0, 1, 2].every((k) => a.min[k]! < b.max[k]! && b.min[k]! < a.max[k]!);
+          if (!overlap) continue;
+          const volume = this.track(a.m.intersect(b.m)).volume();
+          if (volume > 1e-3) out.push({ a: a.id, b: b.id, volume });
+        }
+      return out;
+    } finally {
+      this.endRun();
+    }
+  }
+
+  /* ── Evaluación de una pieza ─────────────────────────────────────────────────────────── */
+
+  private evaluatePart(part: Part, quality: Quality): PartResult {
+    const q = QUALITY_SETTINGS[quality];
+    const featureKeys = new Map<string, string>();
+    const issues: Record<string, FeatureIssue> = {};
+    const origin = new Map<number, number>();
+    const featureIds = part.features.map((f) => f.id);
+    const byId = new Map(part.features.map((f, i) => [f.id, { f, i }]));
+    let chain: string = quality;
+    let acc: Manifold | null = null;
+
+    part.features.forEach((feature, index) => {
+      const key = this.featureKey(feature, byId, featureKeys, quality);
+      featureKeys.set(feature.id, key);
+      if (feature.suppressed) return;
+      chain = hash(chain + '|' + key);
+      const stepKey = 'step:' + chain;
+      let step = this.get(stepKey) as StepEntry | undefined;
+      if (!step) {
+        step = this.computeStep(feature, index, byId, featureKeys, acc, q, quality);
+        this.put(stepKey, step);
+      }
+      if (step.issue) issues[feature.id] = step.issue;
+      if (step.originalId >= 0) origin.set(step.originalId, index);
+      acc = step.acc;
+    });
+    return { key: chain, acc, issues, origin, featureIds };
+  }
+
+  private featureKey(
+    f: Feature,
+    byId: Map<string, { f: Feature; i: number }>,
+    keys: Map<string, string>,
+    quality: Quality,
+  ): string {
+    // Sin id ni nombre: renombrar o duplicar una operación no invalida la caché.
+    const content = {
+      kind: f.kind,
+      op: f.op,
+      suppressed: f.suppressed,
+      params: f.params,
+      position: f.position,
+      rotation: f.rotation,
+      profile: f.profile,
+    };
+    const src = typeof f.params.source === 'string' ? f.params.source : '';
+    const srcKey = src && byId.has(src) ? (keys.get(src) ?? 'pending') : '';
+    return hash(JSON.stringify(content) + quality + srcKey);
+  }
+
+  private computeStep(
+    feature: Feature,
+    index: number,
+    byId: Map<string, { f: Feature; i: number }>,
+    keys: Map<string, string>,
+    acc: Manifold | null,
+    q: { edge: number; minAngle: number },
+    quality: Quality,
+  ): StepEntry {
+    const spec = FEATURE_SPECS[feature.kind];
+    let tool: Manifold;
+    let op = feature.op;
+    try {
+      if (spec.group === 'pattern') {
+        const src = byId.get(String(feature.params.source ?? ''));
+        if (!src || src.i >= index || src.f.suppressed || FEATURE_SPECS[src.f.kind].group === 'pattern') {
+          return { acc, issue: 'sourceMissing', originalId: -1 };
+        }
+        op = src.f.op;
+        const base = this.toolFor(src.f, keys.get(src.f.id) ?? '', q, quality);
+        tool = this.patternTool(feature, base);
+      } else {
+        tool = this.toolFor(feature, keys.get(feature.id) ?? '', q, quality);
+      }
+    } catch {
+      return { acc, issue: 'invalid', originalId: -1 };
+    }
+    if (tool.isEmpty()) return { acc, issue: 'empty', originalId: -1 };
+    const originalId = tool.originalID();
+
+    if (!acc) {
+      // Primer cuerpo: cortar o intersecar sobre nada no produce nada.
+      if (op !== 'add') return { acc: null, issue: 'noEffect', originalId: -1 };
+      return { acc: this.untrack(tool), issue: null, originalId };
+    }
+    const before = acc.volume();
+    const next = op === 'add' ? acc.add(tool) : op === 'cut' ? acc.subtract(tool) : acc.intersect(tool);
+    const after = next.volume();
+    const unchanged = Math.abs(after - before) <= Math.max(1e-6, before * 1e-9);
+    return { acc: next, issue: unchanged ? 'noEffect' : null, originalId };
+  }
+
+  /** Cuerpo de una operación, ya posicionado, con su propio originalID (en caché). */
+  private toolFor(
+    f: Feature,
+    key: string,
+    q: { edge: number; minAngle: number },
+    quality: Quality,
+  ): Manifold {
+    const cacheKey = 'tool:' + key + quality;
+    const cached = this.get(cacheKey) as Manifold | undefined;
+    if (cached) return cached;
+    const cq: CircularQuality = { minAngle: q.minAngle, minEdgeLength: q.edge };
+    const curve: CurveQuality = { edge: q.edge, maxSeg: Math.ceil(360 / q.minAngle) };
+    let m = this.build(f, cq, curve);
+    if (FEATURE_SPECS[f.kind].placed) {
+      if (!isZero(f.rotation)) m = this.track(m.rotate(f.rotation));
+      if (!isZero(f.position)) m = this.track(m.translate(f.position));
+    }
+    const tool = m.asOriginal();
+    this.put(cacheKey, tool);
+    return tool;
+  }
+
+  private build(f: Feature, cq: CircularQuality, curve: CurveQuality): Manifold {
+    const { Manifold: M, CrossSection: CS } = this.wasm;
+    const p = f.params;
+    const pos = (v: number) => Math.max(v, 0.001);
+    switch (f.kind) {
+      case 'box': {
+        const w = pos(num(p.width, 40));
+        const d = pos(num(p.depth, 30));
+        const h = pos(num(p.height, 20));
+        const all = p.edgeMode === 'all';
+        const r = Math.max(0, num(p.edgeRadius, 0));
+        const outer = this.roundedBox(w, d, h, r, all, curve, cq);
+        const t = Math.max(0, num(p.shell, 0));
+        if (t <= 0) return outer;
+        const openTop = p.openTop !== false;
+        const wi = w - 2 * t;
+        const di = d - 2 * t;
+        const hi = openTop ? h - t + Math.max(r, 1) + 1 : h - 2 * t;
+        if (wi <= 0.01 || di <= 0.01 || hi <= 0.01) throw new Error('shell');
+        const inner = this.roundedBox(wi, di, hi, Math.max(0, r - t), all, curve, cq);
+        return this.track(outer.subtract(this.track(inner.translate([0, 0, t]))));
+      }
+      case 'cylinder': {
+        const r = pos(num(p.radius, 15));
+        const h = pos(num(p.height, 30));
+        const outer = this.track(M.cylinder(h, r, r, cq));
+        const t = Math.max(0, num(p.shell, 0));
+        if (t <= 0) return outer;
+        const openTop = p.openTop !== false;
+        const ri = r - t;
+        const hi = openTop ? h - t + 1 : h - 2 * t;
+        if (ri <= 0.01 || hi <= 0.01) throw new Error('shell');
+        return this.track(outer.subtract(this.track(M.cylinder(hi, ri, ri, cq).translate([0, 0, t]))));
+      }
+      case 'cone': {
+        const rb = Math.max(0, num(p.radiusBottom, 15));
+        const rt = Math.max(0, num(p.radiusTop, 5));
+        const h = pos(num(p.height, 25));
+        if (rb <= 0 && rt <= 0) throw new Error('cone');
+        if (rb <= 0)
+          return this.track(
+            this.track(M.cylinder(h, rt, 0, cq))
+              .mirror([0, 0, 1])
+              .translate([0, 0, h]),
+          );
+        return this.track(M.cylinder(h, rb, rt, cq));
+      }
+      case 'sphere':
+        return this.track(M.sphere(pos(num(p.radius, 15)), cq));
+      case 'torus': {
+        const major = pos(num(p.majorRadius, 20));
+        const minor = Math.min(pos(num(p.minorRadius, 5)), major * 0.995);
+        return this.track(this.track(CS.circle(minor, cq).translate([major, 0])).revolve(cq));
+      }
+      case 'extrude': {
+        const cs = this.profile(f.profile, curve);
+        const depth = pos(num(p.depth, 10));
+        const twist = num(p.twist, 0);
+        const scale = Math.max(0, num(p.topScale, 100)) / 100;
+        const divisions = twist ? Math.min(180, Math.ceil(Math.abs(twist) / 5)) : 0;
+        return this.track(cs.extrude(depth, divisions, twist, scale, p.symmetric === true));
+      }
+      case 'revolve': {
+        const cs = this.profile(f.profile, curve);
+        const angle = Math.min(360, Math.max(1, num(p.angle, 360)));
+        return this.track(cs.revolve(cq, angle));
+      }
+      case 'hole': {
+        const { d, headD, headDepth } = holeDims(p);
+        const head = String(p.head ?? 'none');
+        const depth = p.through === false ? pos(num(p.depth, 10)) : 10_000;
+        const e = 0.05; // sobresale de la cara de entrada: corte limpio, sin caras coincidentes
+        let tool = this.track(M.cylinder(depth + e, d / 2, d / 2, cq).translate([0, 0, -depth]));
+        if (head === 'counterbore' && headD > d && headDepth > 0) {
+          tool = this.track(
+            tool.add(
+              this.track(M.cylinder(headDepth + e, headD / 2, headD / 2, cq).translate([0, 0, -headDepth])),
+            ),
+          );
+        } else if (head === 'countersink' && headD > d && headDepth > 0) {
+          const cone = this.track(M.cylinder(headDepth, d / 2, headD / 2, cq).translate([0, 0, -headDepth]));
+          const cap = this.track(M.cylinder(e, headD / 2, headD / 2, cq));
+          tool = this.track(this.track(tool.add(cone)).add(cap));
+        }
+        const dir = EULER[String(p.direction ?? '-z')] ?? EULER['-z']!;
+        return isZero(dir) ? tool : this.track(tool.rotate(dir));
+      }
+      case 'gear': {
+        const contour = gearContour(p, curve.edge < 0.5 ? 12 : curve.edge < 1 ? 8 : 5);
+        let cs = this.track(new CS([contour]));
+        const bore = Math.max(0, num(p.bore, 0));
+        const root = num(p.module, 2) * (num(p.teeth, 20) - 2.5);
+        if (bore > 0 && bore < root * 0.95) cs = this.track(cs.subtract(this.track(CS.circle(bore / 2, cq))));
+        return this.track(cs.extrude(pos(num(p.thickness, 8))));
+      }
+      default:
+        throw new Error('kind');
+    }
+  }
+
+  private roundedBox(
+    w: number,
+    d: number,
+    h: number,
+    r: number,
+    all: boolean,
+    curve: CurveQuality,
+    cq: CircularQuality,
+  ): Manifold {
+    const { Manifold: M, CrossSection: CS } = this.wasm;
+    if (all && r > 0.001) {
+      const rr = Math.min(r, w / 2 - 0.001, d / 2 - 0.001, h / 2 - 0.001);
+      if (rr > 0.001) {
+        const ball = this.track(M.sphere(rr, cq));
+        const xs = [-w / 2 + rr, w / 2 - rr];
+        const ys = [-d / 2 + rr, d / 2 - rr];
+        const zs = [rr, h - rr];
+        const corners: Manifold[] = [];
+        for (const x of xs)
+          for (const y of ys) for (const z of zs) corners.push(this.track(ball.translate([x, y, z])));
+        return this.track(M.hull(corners));
+      }
+    }
+    if (r > 0.001) {
+      const contour = shapeContour(
+        { id: 'b', type: 'rect', op: 'add', x: 0, y: 0, w, h: d, r, sides: 4, rotation: 0, points: [] },
+        curve,
+      );
+      return this.track(this.track(new CS([contour])).extrude(h));
+    }
+    return this.track(M.cube([w, d, h], true).translate([0, 0, h / 2]));
+  }
+
+  private profile(profile: Profile | undefined, curve: CurveQuality): CrossSection {
+    const { CrossSection: CS } = this.wasm;
+    let cs: CrossSection | null = null;
+    for (const shape of profile?.shapes ?? []) {
+      const contour = shapeContour(shape, curve);
+      if (contour.length < 3) continue;
+      const piece = this.track(shape.type === 'poly' ? CS.evenOdd([contour]) : new CS([contour]));
+      if (!cs) {
+        if (shape.op === 'add') cs = piece;
+        continue;
+      }
+      cs = this.track(shape.op === 'add' ? cs.add(piece) : cs.subtract(piece));
+    }
+    if (!cs || cs.isEmpty()) throw new Error('profile');
+    return cs;
+  }
+
+  /** Copias del cuerpo de origen (sin el original) para patrones y simetría. */
+  private patternTool(f: Feature, base: Manifold): Manifold {
+    const { Manifold: M } = this.wasm;
+    const p = f.params;
+    const copies: Manifold[] = [];
+    if (f.kind === 'linearPattern') {
+      const a = AXIS_VEC[axisOf(p.axis, 'x')];
+      const b = AXIS_VEC[axisOf(p.axis2, 'y')];
+      const n1 = Math.min(100, Math.max(1, Math.round(num(p.count, 3))));
+      const n2 = Math.min(100, Math.max(1, Math.round(num(p.count2, 1))));
+      const s1 = num(p.spacing, 15);
+      const s2 = num(p.spacing2, 15);
+      if (n1 * n2 > 400) throw new Error('pattern');
+      for (let i = 0; i < n1; i++)
+        for (let j = 0; j < n2; j++) {
+          if (i === 0 && j === 0) continue;
+          copies.push(
+            this.track(
+              base.translate([
+                a[0] * s1 * i + b[0] * s2 * j,
+                a[1] * s1 * i + b[1] * s2 * j,
+                a[2] * s1 * i + b[2] * s2 * j,
+              ]),
+            ),
+          );
+        }
+    } else if (f.kind === 'circularPattern') {
+      const axis = axisOf(p.axis, 'z');
+      const n = Math.min(360, Math.max(2, Math.round(num(p.count, 6))));
+      const total = Math.min(360, Math.max(1, num(p.angle, 360)));
+      const step = total >= 360 ? 360 / n : total / (n - 1);
+      const ca = num(p.centerA, 0);
+      const cb = num(p.centerB, 0);
+      const center: Vec3 = axis === 'x' ? [0, ca, cb] : axis === 'y' ? [ca, 0, cb] : [ca, cb, 0];
+      const toOrigin = this.track(base.translate([-center[0], -center[1], -center[2]]));
+      for (let k = 1; k < n; k++) {
+        const deg = step * k;
+        const rot: Vec3 = axis === 'x' ? [deg, 0, 0] : axis === 'y' ? [0, deg, 0] : [0, 0, deg];
+        copies.push(this.track(this.track(toOrigin.rotate(rot)).translate(center)));
+      }
+    } else {
+      const plane = String(p.plane ?? 'yz');
+      const normal: Vec3 = plane === 'yz' ? [1, 0, 0] : plane === 'xz' ? [0, 1, 0] : [0, 0, 1];
+      const o = num(p.offset, 0);
+      const shift: Vec3 = [normal[0] * o, normal[1] * o, normal[2] * o];
+      const moved = this.track(base.translate([-shift[0], -shift[1], -shift[2]]));
+      copies.push(this.track(this.track(moved.mirror(normal)).translate(shift)));
+    }
+    if (!copies.length) throw new Error('pattern');
+    const union = copies.length === 1 ? copies[0]! : this.track(M.union(copies));
+    return this.track(union.asOriginal());
+  }
+
+  /* ── Malla para la vista ─────────────────────────────────────────────────────────────── */
+
+  private toPartMesh(partId: string, result: PartResult): PartMesh {
+    const empty: PartMesh = {
+      partId,
+      key: result.key,
+      positions: new Float32Array(0),
+      normals: new Float32Array(0),
+      triFeature: new Uint16Array(0),
+      featureIds: result.featureIds,
+      edges: new Float32Array(0),
+      stats: { volume: 0, area: 0, bbox: null, centroid: null, triangles: 0, genus: 0 },
+      issues: result.issues,
+    };
+    const acc = result.acc;
+    if (!acc || acc.isEmpty()) return empty;
+    const mesh = acc.getMesh();
+    const triCount = mesh.triVerts.length / 3;
+    const triFeature = new Uint16Array(triCount).fill(0xffff);
+    for (let r = 0; r < mesh.runOriginalID.length; r++) {
+      const featureIndex = result.origin.get(mesh.runOriginalID[r]!);
+      if (featureIndex === undefined) continue;
+      triFeature.fill(featureIndex, mesh.runIndex[r]! / 3, mesh.runIndex[r + 1]! / 3);
+    }
+    const render = buildRenderData(mesh.vertProperties, mesh.numProp, mesh.triVerts);
+    const stats = meshStats(mesh.vertProperties, mesh.numProp, mesh.triVerts);
+    return {
+      ...empty,
+      positions: render.positions,
+      normals: render.normals,
+      edges: render.edges,
+      triFeature,
+      stats: { ...stats, volume: acc.volume(), area: acc.surfaceArea(), genus: acc.genus() },
+    };
+  }
+
+  /* ── Caché y memoria ─────────────────────────────────────────────────────────────────── */
+
+  private get(key: string): StepEntry | Manifold | undefined {
+    const value = this.cache.get(key);
+    if (value !== undefined) {
+      // LRU: se reinserta al final.
+      this.cache.delete(key);
+      this.cache.set(key, value);
+      this.touched.add(key);
+    }
+    return value;
+  }
+
+  private put(key: string, value: StepEntry | Manifold): void {
+    const held = 'acc' in value ? value.acc : value;
+    if (held) this.scratch.delete(held);
+    this.cache.set(key, value);
+    this.touched.add(key);
+  }
+
+  private track<T extends Disposable>(value: T): T {
+    this.scratch.add(value);
+    return value;
+  }
+
+  private untrack<T extends Disposable>(value: T): T {
+    this.scratch.delete(value);
+    return value;
+  }
+
+  /** Libera el sólido de una entrada que salió de la caché, si ninguna otra entrada lo usa. */
+  private free(value: StepEntry | Manifold): void {
+    const target = 'acc' in value ? value.acc : value;
+    if (!target) return;
+    for (const v of this.cache.values()) if (('acc' in v ? v.acc : v) === target) return;
+    try {
+      target.delete();
+    } catch {
+      /* ya liberado */
+    }
+  }
+
+  /** Fin de una petición: libera temporales y recorta la caché (nunca lo usado en esta petición). */
+  private endRun(): void {
+    const inCache = new Set<unknown>();
+    for (const v of this.cache.values()) inCache.add('acc' in v ? v.acc : v);
+    for (const item of this.scratch) {
+      if (inCache.has(item)) continue;
+      try {
+        item.delete();
+      } catch {
+        /* ya liberado */
+      }
+    }
+    this.scratch.clear();
+    if (this.cache.size > this.maxEntries) {
+      for (const [key, value] of this.cache) {
+        if (this.cache.size <= this.maxEntries) break;
+        if (this.touched.has(key)) continue;
+        this.cache.delete(key);
+        this.free(value);
+      }
+    }
+    this.touched.clear();
+  }
+}

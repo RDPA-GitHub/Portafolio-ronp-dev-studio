@@ -7,7 +7,8 @@ import java.util.Optional;
 public enum AppId {
     FLOW_DIAGRAM("flowDiagram"),
     MARKDOWN_PDF("markdownPdf"),
-    UNIT_CONVERTER("unitConverter");
+    UNIT_CONVERTER("unitConverter"),
+    CAD_3D("cad3d");
 
     private final String key;
 
