@@ -24,6 +24,8 @@ import { newFeature } from '../../src/features/apps/tools/cad-3d/lib/model';
 import { evaluateExpression, formatNumber } from '../../src/features/apps/tools/cad-3d/lib/numbers';
 import { TEMPLATE_IDS, templateDocument } from '../../src/features/apps/tools/cad-3d/lib/templates';
 import { CAD_TEXTS } from '../../src/features/apps/tools/cad-3d/texts';
+import { MANUAL_EN } from '../../src/features/apps/tools/cad-3d/manual/content.en';
+import { MANUAL_ES } from '../../src/features/apps/tools/cad-3d/manual/content.es';
 import { memoryProjectsApi } from '../fakeServices';
 import { renderApp } from '../renderApp';
 
@@ -198,4 +200,80 @@ describe('Modelado 3D · página', () => {
       await screen.findByRole('dialog', { name: CAD_TEXTS.en.templates.title }, { timeout: 20_000 }),
     ).toBeVisible();
   }, 30_000);
+});
+
+/* Capturas del manual presentes en el código fuente (Vite resuelve el patrón al compilar). */
+const MANUAL_IMAGES = Object.keys(
+  import.meta.glob('../../src/features/apps/tools/cad-3d/manual/img/*/*.webp'),
+);
+
+describe('Modelado 3D · manual de uso', () => {
+  it('el contenido es/en tiene los mismos capítulos y cada captura existe en ambos idiomas', () => {
+    expect(MANUAL_EN.chapters.map((c) => c.id)).toEqual(MANUAL_ES.chapters.map((c) => c.id));
+    for (const [locale, content] of [
+      ['es', MANUAL_ES],
+      ['en', MANUAL_EN],
+    ] as const) {
+      for (const chapter of content.chapters) {
+        for (const b of chapter.blocks) {
+          if (b.type !== 'figure') continue;
+          expect(MANUAL_IMAGES).toContain(
+            `../../src/features/apps/tools/cad-3d/manual/img/${locale}/${b.img}.webp`,
+          );
+          expect(b.alt.length).toBeGreaterThan(10);
+          for (const c of b.callouts ?? []) {
+            expect(
+              b.legend?.some((l) => l.n === c.n),
+              `leyenda ${String(c.n)}`,
+            ).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('se abre desde las plantillas, navega por capítulos, busca y se cierra', async () => {
+    const user = userEvent.setup();
+    renderApp(PATH, undefined, { user: true, projectsApi: memoryProjectsApi() });
+    const templates = await screen.findByRole('dialog', { name: es.templates.title }, { timeout: 20_000 });
+    await user.click(within(templates).getByRole('button', { name: es.manual.firstTime }));
+
+    const manual = await screen.findByRole('dialog', { name: MANUAL_ES.ui.title }, { timeout: 20_000 });
+    const first = MANUAL_ES.chapters[0]?.title ?? '';
+    const second = MANUAL_ES.chapters[1]?.title ?? '';
+    expect(within(manual).getByRole('heading', { level: 3, name: first })).toBeVisible();
+    const toc = within(manual).getByRole('navigation', { name: MANUAL_ES.ui.contents });
+    expect(within(toc).getAllByRole('button')).toHaveLength(MANUAL_ES.chapters.length);
+
+    await user.click(within(manual).getByRole('button', { name: new RegExp(MANUAL_ES.ui.next) }));
+    expect(within(manual).getByRole('heading', { level: 3, name: second })).toBeVisible();
+    expect(within(toc).getByRole('button', { current: 'page' })).toHaveTextContent(second);
+
+    const search = within(manual).getByRole('searchbox', { name: MANUAL_ES.ui.search });
+    await user.type(search, 'engranaje');
+    expect(within(toc).getAllByRole('button').length).toBeLessThan(MANUAL_ES.chapters.length);
+    await user.clear(search);
+    await user.type(search, 'zzqqxx');
+    expect(within(manual).getByRole('status')).toHaveTextContent('zzqqxx');
+
+    await user.click(within(manual).getByRole('button', { name: MANUAL_ES.ui.close }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: MANUAL_ES.ui.title })).toBeNull();
+    });
+  }, 60_000);
+
+  it('F1 abre el manual en inglés', async () => {
+    const user = userEvent.setup();
+    renderApp(`/en${PATH}`, undefined, { user: true, projectsApi: memoryProjectsApi() });
+    const templates = await screen.findByRole(
+      'dialog',
+      { name: CAD_TEXTS.en.templates.title },
+      { timeout: 20_000 },
+    );
+    await user.click(within(templates).getByRole('button', { name: CAD_TEXTS.en.templates.close }));
+    await user.keyboard('{F1}');
+    expect(
+      await screen.findByRole('dialog', { name: MANUAL_EN.ui.title }, { timeout: 20_000 }),
+    ).toBeVisible();
+  }, 60_000);
 });

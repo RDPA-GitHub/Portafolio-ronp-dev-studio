@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   ArrowLeftRight,
   ArrowUpFromLine,
   Box,
@@ -87,6 +88,7 @@ interface Props {
   readonly fullscreen: boolean;
   readonly onFullscreen: () => void;
   readonly disabled: boolean;
+  readonly onManual: () => void;
 }
 
 export function Ribbon(p: Props) {
@@ -234,6 +236,17 @@ export function Ribbon(p: Props) {
       </div>
 
       <div className={styles.ribbonEnd}>
+        <button
+          type="button"
+          className={styles.manualButton}
+          onClick={p.onManual}
+          aria-label={tx.manual.hint}
+          title={tx.manual.hint}
+          data-cad-manual-open
+        >
+          <BookOpen aria-hidden="true" />
+          <span>{tx.manual.open}</span>
+        </button>
         <button
           type="button"
           className={styles.iconButton}

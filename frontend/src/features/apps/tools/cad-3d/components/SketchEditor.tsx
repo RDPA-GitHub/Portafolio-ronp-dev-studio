@@ -154,7 +154,8 @@ export function SketchEditor({ tx, name, revolve, profile, selected, onSelect, o
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t?.closest('input, textarea, select')) return;
+      // Dentro del manual, Esc debe cerrar el diálogo y no salir del croquis.
+      if (t?.closest('input, textarea, select, dialog')) return;
       if (e.key === 'Escape') {
         if (poly.length) setPoly([]);
         else if (tool !== 'select') setTool('select');

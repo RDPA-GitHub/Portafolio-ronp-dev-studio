@@ -8,6 +8,7 @@ import {
   DirectionalLight,
   Euler,
   GridHelper,
+  Float32BufferAttribute,
   Group,
   HemisphereLight,
   LineBasicMaterial,
@@ -17,6 +18,7 @@ import {
   MeshDepthMaterial,
   MeshNormalMaterial,
   MeshPhysicalMaterial,
+  MeshStandardMaterial,
   MOUSE,
   NeutralToneMapping,
   OrthographicCamera,
@@ -205,6 +207,8 @@ export class CadViewer {
   private lastTick = 0;
   private dark = false;
   private showGrid = true;
+  private needsCompile = true;
+  private compiling = false;
   private downAt: { x: number; y: number; t: number } | null = null;
   private hoverQueued = false;
   private disposed = false;
@@ -222,6 +226,8 @@ export class CadViewer {
     this.renderer.localClippingEnabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.renderer.setClearColor(0x000000, 0);
+    // Comprobar errores de shader obliga a esperar cada compilación (getProgramInfoLog): solo en desarrollo.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     const canvas = this.renderer.domElement;
     canvas.style.display = 'block';
     canvas.style.width = '100%';
@@ -273,6 +279,7 @@ export class CadViewer {
       this.onResize();
     });
     this.resize.observe(container);
+    this.warmUp();
     this.onResize();
     this.updateGrid();
   }
@@ -767,7 +774,26 @@ export class CadViewer {
       this.ground.position.set(c.x, c.y, box.min.z - 0.01);
       this.ground.scale.set(r * 6, r * 6, 1);
     }
-    this.ground.visible = this.render.enabled && this.render.shadows;
+    const ground = this.render.enabled && this.render.shadows;
+    if (ground !== this.ground.visible) this.needsCompile = true;
+    this.ground.visible = ground;
+    // Shaders nuevos: se compilan en segundo plano y mientras tanto queda el cuadro anterior
+    // (renderer.render los compilaría en el acto y congelaría la página).
+    if (this.compiling) {
+      this.needsRender = true;
+      return;
+    }
+    if (this.needsCompile) {
+      this.needsCompile = false;
+      this.compiling = true;
+      const finish = () => {
+        this.compiling = false;
+        this.requestRender();
+      };
+      this.renderer.compileAsync(this.scene, this.camera).then(finish, finish);
+      this.needsRender = true;
+      return;
+    }
     this.renderer.render(this.scene, this.camera);
     this.camera.updateMatrixWorld();
     this.callbacks.onCamera(this.camera.matrixWorldInverse.elements);
@@ -820,6 +846,7 @@ export class CadViewer {
       this.grid = null;
     }
     // En render la escena queda limpia: solo el suelo de sombras.
+    this.needsCompile = true;
     if (!this.showGrid || this.render.enabled) return;
     const box = this.modelBox();
     const span = box ? Math.max(box.max.x - box.min.x, box.max.y - box.min.y) : 100;
@@ -857,6 +884,7 @@ export class CadViewer {
 
   /** Reconstruye los objetos de la escena (barato: la geometría se comparte; solo cambian materiales). */
   private rebuild(): void {
+    this.needsCompile = true;
     this.clearModel();
     if (this.spec) this.populate(this.model, this.spec, null, this.materials, false);
     this.updateClip();
@@ -964,19 +992,46 @@ export class CadViewer {
     return centers;
   }
 
+  /**
+   * Compila en segundo plano los shaders del modelado mientras el usuario elige plantilla:
+   * con KHR_parallel_shader_compile no bloquea, y el primer dibujo de la pieza ya no espera.
+   */
+  private warmUp(): void {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+    geometry.setAttribute('normal', new Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+    geometry.setAttribute('color', new Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
+    const surface = new MeshStandardMaterial({
+      vertexColors: true,
+      metalness: 0.2,
+      roughness: 0.5,
+      polygonOffset: true,
+    });
+    const edges = new LineBasicMaterial({ color: 0x16202c });
+    const group = new Group();
+    group.add(new Mesh(geometry, surface), new LineSegments(geometry, edges));
+    this.scene.add(group);
+    const done = () => {
+      this.scene.remove(group);
+      geometry.dispose();
+      surface.dispose();
+      edges.dispose();
+    };
+    this.renderer.compileAsync(this.scene, this.camera).then(done, done);
+  }
+
   private surfaceMaterial(partId: string, instanceId: string | null, pool: Material[]): Material {
     const look = this.appearance.get(partId) ?? { color: '#9aa4b0', metalness: 0, roughness: 0.5 };
     const physical = this.render.enabled;
     const clipping = this.section.enabled ? [this.clip] : null;
     const selected =
       instanceId !== null && (instanceId === this.selectedInstance || instanceId === this.hoverInstance);
-    const mat = new MeshPhysicalMaterial({
+    // Modelado: material estándar (shader más corto, compila y dibuja antes); render: físico con laca.
+    const options = {
       color: 0xffffff,
       vertexColors: true,
       metalness: physical ? look.metalness : Math.min(look.metalness, 0.35),
       roughness: physical ? look.roughness : Math.max(look.roughness, 0.45),
-      clearcoat: physical && look.metalness < 0.5 ? 0.35 : 0,
-      clearcoatRoughness: 0.3,
       polygonOffset: true,
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
@@ -986,7 +1041,14 @@ export class CadViewer {
       depthWrite: this.style !== 'xray',
       emissive: selected ? (instanceId === this.selectedInstance ? SELECT : HOVER) : new Color(0),
       emissiveIntensity: selected ? 0.35 : 0,
-    });
+    };
+    const mat = physical
+      ? new MeshPhysicalMaterial({
+          ...options,
+          clearcoat: look.metalness < 0.5 ? 0.35 : 0,
+          clearcoatRoughness: 0.3,
+        })
+      : new MeshStandardMaterial(options);
     if (this.section.enabled) mat.side = 0; // cara frontal; la tapa usa la cara trasera
     if (this.style === 'wireframe') mat.visible = false;
     pool.push(mat);

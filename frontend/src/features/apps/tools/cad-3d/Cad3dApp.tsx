@@ -1,5 +1,5 @@
 import { Boxes, CheckCircle2, Cpu, Info, Loader2, X } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react';
 import { useTheme } from '../../../../hooks/useTheme';
 import { format } from '../../../../i18n/config';
 import { useI18n } from '../../../../i18n/i18n-context';
@@ -73,6 +73,9 @@ import type { Appearance, CadViewer, PickResult, RenderSettings, SceneSpec } fro
 import { CAD_TEXTS, type CadTexts } from './texts';
 import styles from './Cad3dApp.module.css';
 
+// El manual (texto + capturas) solo se descarga cuando el usuario lo abre.
+const ManualDialog = lazy(() => import('./manual/ManualDialog'));
+
 interface Notice {
   readonly kind: 'ok' | 'error' | 'info';
   readonly text: string;
@@ -126,6 +129,14 @@ export function Cad3dApp() {
   const [sketchFeature, setSketchFeature] = useState<string | null>(null);
   const [sketchShape, setSketchShape] = useState<string | null>(null);
   const [templatesOpen, setTemplatesOpen] = useState(true);
+  const [manual, setManual] = useState<{ open: boolean; chapter: string | null; loaded: boolean }>({
+    open: false,
+    chapter: null,
+    loaded: false,
+  });
+  const openManual = (chapter: string | null = null) => {
+    setManual({ open: true, chapter, loaded: true });
+  };
   const [render, setRender] = useState<RenderSettings>({
     enabled: false,
     environment: 'studio',
@@ -481,6 +492,13 @@ export function Cad3dApp() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
+      if (e.key === 'F1') {
+        e.preventDefault();
+        openManual();
+        return;
+      }
+      // Con un diálogo abierto (manual, plantillas) los atajos de edición no deben actuar detrás.
+      if (t?.closest('dialog')) return;
       const typing = !!t?.closest('input, textarea, select, [contenteditable="true"]');
       const mod = e.ctrlKey || e.metaKey;
       if (mod && !typing && e.key.toLowerCase() === 'z') {
@@ -939,6 +957,9 @@ export function Cad3dApp() {
           fullscreen={fullscreen}
           onFullscreen={toggleFullscreen}
           disabled={!!sketching}
+          onManual={() => {
+            openManual();
+          }}
         />
 
         <div className={styles.body}>
@@ -1087,7 +1108,22 @@ export function Cad3dApp() {
         onClose={() => {
           setTemplatesOpen(false);
         }}
+        onManual={() => {
+          openManual('bienvenida');
+        }}
       />
+      {manual.loaded && (
+        <Suspense fallback={null}>
+          <ManualDialog
+            locale={locale}
+            open={manual.open}
+            chapter={manual.chapter}
+            onClose={() => {
+              setManual((m) => ({ ...m, open: false }));
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

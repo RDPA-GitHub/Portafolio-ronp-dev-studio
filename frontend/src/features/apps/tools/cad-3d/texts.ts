@@ -255,6 +255,7 @@ const es = {
       ['Esc', 'Quitar selección / salir del croquis'],
       ['Ctrl + Z / Ctrl + Y', 'Deshacer / rehacer'],
       ['Ctrl + S', 'Guardar en tu historial'],
+      ['F1', 'Abrir el manual de uso'],
     ] as [string, string][],
   },
   sketch: {
@@ -402,6 +403,11 @@ const es = {
     activePart: 'la pieza activa',
     assembly: 'el ensamblaje',
     empty: 'No hay geometría para exportar.',
+  },
+  manual: {
+    open: 'Manual',
+    hint: 'Manual de uso (F1)',
+    firstTime: '¿Primera vez? Lee el manual de uso',
   },
   templates: {
     title: 'Empieza un modelo',
@@ -693,6 +699,7 @@ const en: CadTexts = {
       ['Esc', 'Clear selection / exit sketch'],
       ['Ctrl + Z / Ctrl + Y', 'Undo / redo'],
       ['Ctrl + S', 'Save to your history'],
+      ['F1', 'Open the user manual'],
     ],
   },
   sketch: {
@@ -833,6 +840,11 @@ const en: CadTexts = {
     activePart: 'the active part',
     assembly: 'the assembly',
     empty: 'There is no geometry to export.',
+  },
+  manual: {
+    open: 'Manual',
+    hint: 'User manual (F1)',
+    firstTime: 'First time here? Read the user manual',
   },
   templates: {
     title: 'Start a model',

@@ -1,4 +1,4 @@
-import { Box, Cog, Disc3, FilePlus2, Settings2, X, type LucideIcon } from 'lucide-react';
+import { BookOpen, Box, Cog, Disc3, FilePlus2, Settings2, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { TEMPLATE_IDS, type TemplateId } from '../lib/templates';
 import type { CadTexts } from '../texts';
@@ -18,11 +18,13 @@ export function TemplateDialog({
   open,
   onPick,
   onClose,
+  onManual,
 }: {
   readonly tx: CadTexts;
   readonly open: boolean;
   readonly onPick: (id: TemplateId) => void;
   readonly onClose: () => void;
+  readonly onManual: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -73,6 +75,12 @@ export function TemplateDialog({
           );
         })}
       </ul>
+      <footer className={styles.dialogFoot}>
+        <button type="button" className={styles.manualLink} onClick={onManual}>
+          <BookOpen aria-hidden="true" />
+          <span>{tx.manual.firstTime}</span>
+        </button>
+      </footer>
     </dialog>
   );
 }

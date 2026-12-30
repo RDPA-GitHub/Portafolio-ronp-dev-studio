@@ -302,6 +302,39 @@
   cursor: progress;
 }
 
+/* Botón «Manual»: secundario, junto a deshacer/rehacer. */
+.manualButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  margin-right: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.manualButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+.manualButton:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+  color: var(--color-text-primary);
+}
+
 /* ── Botones comunes ─────────────────────────────────────────────────────────────────────── */
 
 .iconButton {
@@ -1625,6 +1658,8 @@
 
 .field {
   display: grid;
+  /* Columna que puede encoger: sin esto, el ancho intrínseco del input (≈20 caracteres) desborda el panel. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   min-width: 0;
 }
@@ -1675,6 +1710,7 @@
 
 .numberInput {
   flex: 1;
+  width: 100%;
   min-width: 0;
   height: 100%;
   padding: 0 8px;
@@ -2086,6 +2122,37 @@
   font-size: 0.875rem;
 }
 
+.dialogFoot {
+  display: flex;
+  justify-content: center;
+  padding: 0 22px 20px;
+}
+
+.manualLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-strong, var(--color-accent));
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.manualLink svg {
+  width: 17px;
+  height: 17px;
+}
+
+.manualLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .templateGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -2262,8 +2329,13 @@
 }
 
 @media (max-width: 560px) {
-  .modeTabs button span {
+  .modeTabs button span,
+  .manualButton span {
     display: none;
+  }
+
+  .manualButton {
+    padding: 0 9px;
   }
 
   .command {

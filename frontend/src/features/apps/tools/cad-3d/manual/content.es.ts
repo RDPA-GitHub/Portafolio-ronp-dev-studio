@@ -1,0 +1,785 @@
+import { INTERFACE_CALLOUTS } from './callouts';
+import type { ManualContent } from './types';
+
+export const MANUAL_ES: ManualContent = {
+  ui: {
+    title: 'Manual de uso',
+    subtitle: 'Modelado 3D paramétrico',
+    contents: 'Contenido',
+    search: 'Buscar en el manual',
+    noResults: 'Ningún capítulo coincide con «{q}».',
+    chapterOf: 'Capítulo {n} de {total}',
+    previous: 'Anterior',
+    next: 'Siguiente',
+    close: 'Cerrar el manual',
+    enlarge: 'Ver la imagen en tamaño completo',
+    holeHead: ['Medida', 'Agujero de paso', 'Avellanado cilíndrico', 'Profundidad', 'Avellanado cónico 90°'],
+    tip: 'Consejo',
+    note: 'Nota',
+    warn: 'Atención',
+  },
+  chapters: [
+    {
+      id: 'bienvenida',
+      icon: 'start',
+      title: 'Bienvenida y primeros pasos',
+      lead: 'Qué puedes hacer con el modelador y cómo empezar en menos de un minuto.',
+      blocks: [
+        {
+          type: 'p',
+          text: 'Este modelador trabaja como los programas de CAD mecánico: construyes cada pieza con una **lista ordenada de operaciones** (una caja, un taladro, un patrón…) y cada operación guarda sus medidas. Si cambias un número, la pieza se vuelve a calcular sola, sin redibujar nada.',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Piezas**: sólidos, croquis extruidos o revolucionados, taladros normalizados, engranajes y patrones.',
+            '**Ensamblajes**: junta varias piezas, dales movimiento y comprueba que no choquen.',
+            '**Planos técnicos**: vistas normalizadas con cotas y cajetín, en PDF o PNG.',
+            '**Render**: imágenes realistas con iluminación de estudio.',
+            '**Impresión 3D**: masa, filamento estimado, comprobación de la cama y exportación a 3MF o STL.',
+          ],
+        },
+        { type: 'h', text: 'Empezar' },
+        {
+          type: 'figure',
+          img: 'plantillas',
+          alt: 'Ventana «Empieza un modelo» con cinco plantillas: pieza en blanco, soporte en L, brida, engranaje y tren de engranajes.',
+          caption: 'Al abrir la aplicación eliges una plantilla o una pieza en blanco.',
+          narrow: 620,
+        },
+        {
+          type: 'steps',
+          items: [
+            'Al abrir la aplicación aparece **Empieza un modelo**.',
+            'Elige **Pieza en blanco** para diseñar desde cero, o una plantilla para ver un ejemplo terminado: **Soporte en L**, **Brida de 6 pernos**, **Engranaje recto** o **Tren de engranajes** (un ensamblaje animado).',
+            'La vista se desplaza al espacio de trabajo y la pieza aparece en 3D. Puedes cambiar cualquier medida de la plantilla para aprender cómo está hecha.',
+          ],
+        },
+        {
+          type: 'tip',
+          text: 'Las plantillas son la forma más rápida de aprender: selecciona cada operación del árbol de la izquierda y mira qué parámetros tiene.',
+        },
+        {
+          type: 'note',
+          text: 'Necesitas un navegador con gráficos 3D (WebGL) activados; los actuales lo traen. Para guardar tus modelos en tu historial debes haber ingresado con tu cuenta.',
+        },
+      ],
+    },
+    {
+      id: 'interfaz',
+      icon: 'layout',
+      title: 'Conoce la interfaz',
+      lead: 'Las nueve zonas del espacio de trabajo y para qué sirve cada una.',
+      blocks: [
+        {
+          type: 'figure',
+          img: 'interfaz',
+          alt: 'Espacio de trabajo con la plantilla Soporte en L y sus zonas numeradas del 1 al 9.',
+          caption: 'Pasa el mouse por cada número de la lista para ubicarlo en la imagen.',
+          callouts: INTERFACE_CALLOUTS,
+          legend: [
+            {
+              n: 1,
+              title: 'Modos de trabajo',
+              text: '**Pieza**, **Ensamblaje**, **Plano** y **Render**. Cada modo cambia la barra de comandos y los paneles.',
+            },
+            {
+              n: 2,
+              title: 'Barra de comandos',
+              text: 'Las herramientas del modo actual, agrupadas: Sólidos, Croquis, Mecánico y Patrones en el modo Pieza.',
+            },
+            {
+              n: 3,
+              title: 'Deshacer, exportar y pantalla completa',
+              text: 'Deshacer y rehacer, el menú **Exportar** y el botón de pantalla completa.',
+            },
+            {
+              n: 4,
+              title: 'Árbol de operaciones',
+              text: 'La pieza activa y la lista ordenada de operaciones que la construyen. En Ensamblaje muestra los componentes.',
+            },
+            {
+              n: 5,
+              title: 'Vista 3D',
+              text: 'El modelo. Haz clic en una cara para seleccionar la operación que la creó.',
+            },
+            {
+              n: 6,
+              title: 'Herramientas de la vista',
+              text: 'Ajustar, orientación, estilo, proyección, sección, medición, rejilla, captura y atajos.',
+            },
+            {
+              n: 7,
+              title: 'Cubo de vistas',
+              text: 'Haz clic en una cara del cubo para mirar desde ese lado; el botón de abajo vuelve a la vista inicial.',
+            },
+            {
+              n: 8,
+              title: 'Panel de propiedades',
+              text: 'Lo que tengas seleccionado: parámetros de una operación, o material y propiedades físicas de la pieza.',
+            },
+            {
+              n: 9,
+              title: 'Barra de estado',
+              text: 'Unidades, selección, volumen, masa y cuánto tardó el último cálculo.',
+            },
+          ],
+        },
+        {
+          type: 'table',
+          head: ['Modo', 'Para qué sirve'],
+          rows: [
+            ['Pieza', 'Diseñar cada pieza con su árbol de operaciones.'],
+            ['Ensamblaje', 'Ubicar piezas juntas, simular el movimiento y revisar interferencias.'],
+            ['Plano', 'Generar el plano técnico de una pieza o del ensamblaje.'],
+            ['Render', 'Ver el modelo con materiales realistas y capturar imágenes.'],
+          ],
+        },
+        {
+          type: 'tip',
+          text: 'Todos los botones muestran su nombre al dejar el mouse encima. El sello **WASM** (arriba a la derecha) indica que el núcleo geométrico está listo.',
+        },
+      ],
+    },
+    {
+      id: 'vista',
+      icon: 'view',
+      title: 'Navegar la vista 3D',
+      lead: 'Girar, desplazar, acercar, orientar y cortar el modelo para verlo por dentro.',
+      blocks: [
+        { type: 'h', text: 'Mouse' },
+        {
+          type: 'keys',
+          rows: [
+            ['Arrastrar con el botón izquierdo', 'Girar la vista'],
+            ['Arrastrar con el botón derecho o la rueda', 'Desplazar'],
+            ['Rueda', 'Acercar o alejar hacia el cursor'],
+            ['Clic en una cara', 'Seleccionar la operación (Pieza) o el componente (Ensamblaje)'],
+          ],
+        },
+        { type: 'h', text: 'Orientar' },
+        {
+          type: 'list',
+          items: [
+            '**Cubo de vistas**: clic en Frontal, Superior, Derecha… para girar con una animación suave.',
+            'Teclas [[1]] a [[7]]: Frontal, Superior, Derecha, Posterior, Inferior, Izquierda e Isométrica.',
+            '[[F]] o **Ajustar a la vista**: encuadra todo el modelo.',
+            '**Perspectiva / Ortográfica**: la ortográfica conserva las proporciones, ideal para comparar medidas.',
+          ],
+        },
+        { type: 'h', text: 'Estilos de visualización' },
+        {
+          type: 'table',
+          head: ['Estilo', 'Cuándo usarlo'],
+          rows: [
+            ['Sombreado con aristas', 'El estilo de trabajo habitual: se distinguen bien las caras.'],
+            ['Sombreado', 'Una vista más limpia, sin líneas.'],
+            ['Solo aristas', 'Ver la estructura completa, incluso lo oculto.'],
+            ['Rayos X', 'Piezas semitransparentes para ver lo que hay dentro o detrás.'],
+          ],
+        },
+        { type: 'h', text: 'Vista de sección' },
+        {
+          type: 'figure',
+          img: 'seccion',
+          alt: 'Brida cortada por la mitad con la vista de sección; el material cortado aparece en rojo.',
+          caption: 'La sección corta el modelo con un plano; el material cortado se pinta de rojo.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Pulsa **Vista de sección** (el ícono de tijera) en las herramientas de la vista.',
+            'Elige el plano de corte **X**, **Y** o **Z**.',
+            'Mueve **Posición del corte** para recorrer la pieza; **Invertir lado** muestra la otra mitad.',
+            'Desmarca la casilla del panel para quitar la sección.',
+          ],
+        },
+        { type: 'h', text: 'Medir' },
+        {
+          type: 'steps',
+          items: [
+            'Pulsa **Medir distancia** o la tecla [[M]].',
+            'Haz clic en dos puntos del modelo.',
+            'Arriba aparece la distancia y sus componentes ΔX, ΔY y ΔZ, en milímetros.',
+            'Pulsa [[Esc]] o **Borrar medida** para terminar.',
+          ],
+        },
+        {
+          type: 'tip',
+          text: '**Guardar imagen PNG** descarga lo que ves en la vista, tal cual. Para una imagen de presentación usa el modo Render.',
+        },
+      ],
+    },
+    {
+      id: 'primera-pieza',
+      icon: 'tutorial',
+      title: 'Tu primera pieza paso a paso',
+      lead: 'Una placa con cuatro taladros M5, lista para imprimir, en unos cinco minutos.',
+      blocks: [
+        {
+          type: 'p',
+          text: 'Vas a crear una placa de 80 × 50 × 10 mm con las esquinas redondeadas y cuatro taladros pasantes. Por el camino usarás las tres ideas básicas: **sólido**, **corte** y **patrón**.',
+        },
+        { type: 'h', text: '1. La placa' },
+        {
+          type: 'steps',
+          items: [
+            'En la barra superior pulsa **Nuevo** y elige **Pieza en blanco**.',
+            'En la barra de comandos, grupo Sólidos, pulsa **Caja**. Aparece en el árbol como «Caja 1».',
+            'En el panel de la derecha escribe **Ancho (X)** = 80, **Profundidad** = 50 y **Alto (Z)** = 10. Cada valor se aplica al instante.',
+            'Escribe **Radio de redondeo** = 5 para suavizar las cuatro esquinas.',
+          ],
+        },
+        {
+          type: 'tip',
+          text: 'Los campos aceptan operaciones: puedes escribir «40*2» en lugar de 80. También puedes arrastrar el nombre del campo hacia los lados para cambiar el valor.',
+        },
+        { type: 'h', text: '2. El primer taladro' },
+        {
+          type: 'steps',
+          items: [
+            'Pulsa **Taladro** (grupo Mecánico). Se coloca solo en el centro de la cara superior.',
+            'En **Medida** elige **M5**. El agujero queda de Ø 5,5 mm, la holgura normal para un tornillo M5.',
+            'Deja activado **Pasante (atraviesa todo)**.',
+            'En **Ubicación → Posición** escribe X = -30 e Y = -15. Z queda en 10, la cara superior.',
+          ],
+        },
+        { type: 'h', text: '3. Repetir el taladro' },
+        {
+          type: 'steps',
+          items: [
+            'Con el taladro seleccionado, pulsa **Patrón lineal** (grupo Patrones). **Operación a repetir** ya marca «Taladro 1».',
+            '**Dirección** = Eje X, **Cantidad** = 2 y **Separación** = 60.',
+            '**Segunda dirección** = Eje Y, **Cantidad (2.ª dirección)** = 2 y **Separación (2.ª dirección)** = 30.',
+            'Ahora hay cuatro taladros, uno cerca de cada esquina.',
+          ],
+        },
+        { type: 'h', text: '4. Material e impresión' },
+        {
+          type: 'steps',
+          items: [
+            'Pulsa [[Esc]] para quitar la selección: el panel muestra las **Propiedades de la pieza**.',
+            'En **Material** elige **PLA**. Verás la masa, el filamento estimado y si la pieza cabe en tu cama de impresión.',
+            'Pulsa **Exportar → 3MF · impresión 3D (recomendado)** y abre el archivo en tu laminador.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Prueba a cambiar ahora el ancho de la caja a 100: la placa crece y los taladros se mantienen, porque cada operación recuerda sus medidas. Así trabaja un CAD paramétrico.',
+        },
+        {
+          type: 'tip',
+          text: 'Guarda tu trabajo con **Guardar en mi historial** o [[Ctrl]] + [[S]].',
+        },
+      ],
+    },
+    {
+      id: 'operaciones',
+      icon: 'features',
+      title: 'Operaciones y árbol',
+      lead: 'Cómo se construye una pieza, cómo editar cualquier paso y qué hace cada herramienta.',
+      blocks: [
+        {
+          type: 'figure',
+          img: 'operacion',
+          alt: 'Taladro seleccionado en el árbol, con sus parámetros en el panel derecho.',
+          caption: 'Al seleccionar una operación, el panel muestra sus parámetros y su ubicación.',
+        },
+        { type: 'h', text: 'Agregar, cortar o intersecar' },
+        {
+          type: 'p',
+          text: 'Cada operación tiene un efecto sobre lo que ya existe, marcado en el árbol con un distintivo de color:',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Agregar** (+): suma material. Es el efecto de los sólidos, extrusiones y engranajes.',
+            '**Cortar** (−): quita material. Es el efecto de los taladros; cualquier sólido puede cortar.',
+            '**Intersecar**: conserva solo la parte común con lo anterior.',
+          ],
+        },
+        { type: 'h', text: 'Herramientas de la barra de comandos' },
+        {
+          type: 'cards',
+          items: [
+            {
+              kind: 'box',
+              text: 'Prisma con redondeo de aristas verticales o de todas, y vaciado opcional con tapa abierta.',
+            },
+            { kind: 'cylinder', text: 'Cilindro o tubo, si le das espesor de vaciado.' },
+            { kind: 'cone', text: 'Cono o tronco de cono con radios inferior y superior.' },
+            { kind: 'sphere', text: 'Esfera por su radio.' },
+            {
+              kind: 'torus',
+              text: 'Anillo de sección circular. Con Cortar sirve para hacer ranuras, por ejemplo para juntas tóricas.',
+            },
+            { kind: 'extrude', text: 'Dibuja un perfil en el croquis y dale profundidad.' },
+            { kind: 'revolve', text: 'Gira un perfil alrededor de un eje: ejes, poleas, vasos.' },
+            {
+              kind: 'hole',
+              text: 'Taladros métricos M2–M12, pasantes o ciegos, con alojamiento para la cabeza.',
+            },
+            { kind: 'gear', text: 'Engranaje recto de evolvente por módulo y número de dientes.' },
+            { kind: 'linearPattern', text: 'Repite una operación en una o dos direcciones.' },
+            { kind: 'circularPattern', text: 'Repite una operación alrededor de un eje.' },
+            { kind: 'mirror', text: 'Copia simétrica de una operación respecto de un plano.' },
+          ],
+        },
+        { type: 'h', text: 'Trabajar con el árbol' },
+        {
+          type: 'list',
+          items: [
+            '**Seleccionar**: clic en la operación, en el árbol o en su cara en la vista 3D. La operación seleccionada se resalta en el modelo.',
+            '**Insertar en medio**: con una operación seleccionada, la nueva se agrega justo debajo de ella.',
+            '**Suprimir**: el ícono del ojo (al pasar el mouse) desactiva la operación sin borrarla, para comparar con y sin ella.',
+            '**Reordenar**: **Subir en el árbol** y **Bajar en el árbol** al pie del panel. El orden importa: un taladro solo corta lo que existe antes que él.',
+            '**Duplicar** y **Eliminar** (también con la tecla [[Supr]]).',
+            '**Renombrar**: cambia el nombre en el campo superior del panel.',
+          ],
+        },
+        { type: 'h', text: 'Campos de medida' },
+        {
+          type: 'keys',
+          rows: [
+            ['Escribir «40/2» o «3*12+5»', 'Calcula la operación (también con coma decimal)'],
+            ['Arrastrar el nombre del campo', 'Cambia el valor; con [[Mayús]] ×10 y con [[Alt]] ×0,1'],
+            ['[[↑]] / [[↓]]', 'Sube o baja un paso'],
+            ['[[Enter]]', 'Confirma'],
+            ['[[Esc]]', 'Restaura el valor anterior'],
+          ],
+        },
+        {
+          type: 'warn',
+          title: 'Avisos en el árbol',
+          text: 'Un ícono de advertencia junto a una operación indica un problema: medidas imposibles, una operación que no toca la pieza o un patrón sin operación que repetir. Deja el mouse encima para leer el detalle.',
+        },
+        { type: 'h', text: 'Varias piezas' },
+        {
+          type: 'p',
+          text: 'Sobre el árbol está la **Pieza activa**. Con sus botones creas una **Nueva pieza**, duplicas la actual o la eliminas. Cada pieza tiene su propio árbol, material y color, y todas pueden usarse en el ensamblaje.',
+        },
+      ],
+    },
+    {
+      id: 'croquis',
+      icon: 'sketch',
+      title: 'Croquis, extrusión y revolución',
+      lead: 'Dibuja perfiles 2D y conviértelos en sólidos.',
+      blocks: [
+        {
+          type: 'figure',
+          img: 'croquis',
+          alt: 'Editor de croquis con un perfil triangular sobre la rejilla y la barra de herramientas de dibujo.',
+          caption: 'El editor de croquis reemplaza la vista 3D mientras dibujas.',
+        },
+        { type: 'h', text: 'Abrir el croquis' },
+        {
+          type: 'list',
+          items: [
+            'Al agregar una **Extrusión** o una **Revolución**, el croquis se abre solo.',
+            'Para editarlo después: doble clic en la operación del árbol, o **Editar croquis** en el panel.',
+            '**Salir del croquis** (o [[Esc]]) vuelve a la vista 3D con el sólido actualizado.',
+          ],
+        },
+        { type: 'h', text: 'Herramientas de dibujo' },
+        {
+          type: 'table',
+          head: ['Herramienta', 'Cómo se usa'],
+          rows: [
+            [
+              'Seleccionar y mover',
+              'Arrastra una figura para moverla; usa sus tiradores para cambiar su tamaño.',
+            ],
+            ['Rectángulo', 'Arrastra de esquina a esquina. Puede tener radio de esquina.'],
+            ['Círculo', 'Arrastra desde el centro.'],
+            ['Polígono regular', 'Arrastra desde el centro; elige el número de lados en el panel.'],
+            ['Ranura', 'Forma de cápsula: dos semicírculos unidos.'],
+            [
+              'Polilínea',
+              'Clic para cada vértice; doble clic o [[Enter]] para cerrar; [[Esc]] para cancelar.',
+            ],
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            'Cada figura puede **Sumar** o **Restar** al perfil: un círculo que resta dentro de un rectángulo deja una ventana.',
+            'El panel muestra las medidas exactas de la figura seleccionada: centro, ancho, alto, radio, lados y rotación.',
+            '**Ajustar a la rejilla** hace que los puntos caigan en la rejilla, que se adapta al acercar o alejar.',
+            'La rueda acerca; arrastra con el botón derecho para desplazar el lienzo. **Encuadrar el croquis** centra todo.',
+            '[[Supr]] borra la figura seleccionada.',
+          ],
+        },
+        { type: 'h', text: 'Extrusión' },
+        {
+          type: 'table',
+          head: ['Parámetro', 'Efecto'],
+          rows: [
+            ['Profundidad', 'Cuánto crece el perfil, en mm.'],
+            ['Simétrica al plano del croquis', 'Crece la mitad hacia cada lado.'],
+            ['Escala de la cara superior', 'Menos de 100 % hace una forma cónica; más de 100 % la abre.'],
+            ['Torsión', 'Gira el perfil mientras crece: hélices, perillas, jarrones.'],
+          ],
+        },
+        {
+          type: 'tip',
+          text: 'El croquis se dibuja en el plano horizontal. Para extruir desde otro plano usa **Ubicación → Rotación**: por ejemplo X = 90° levanta el perfil al plano frontal.',
+        },
+        { type: 'h', text: 'Revolución' },
+        {
+          type: 'p',
+          text: 'Dibuja el contorno a un lado del **eje de revolución** que marca el croquis: la figura gira alrededor de ese eje. Con **Ángulo** = 360° obtienes una pieza completa; con menos, un sector.',
+        },
+      ],
+    },
+    {
+      id: 'mecanico',
+      icon: 'mechanical',
+      title: 'Taladros, engranajes y patrones',
+      lead: 'Las herramientas mecánicas, con medidas normalizadas.',
+      blocks: [
+        { type: 'h', text: 'Taladros' },
+        {
+          type: 'list',
+          items: [
+            '**Medida**: M2 a M12 con el agujero de paso normalizado, o **Personalizado** con el diámetro que quieras.',
+            '**Pasante** atraviesa toda la pieza; desactívalo para un taladro ciego con su **Profundidad**.',
+            '**Alojamiento de cabeza**: ninguno, **avellanado cilíndrico** (tornillos Allen, ISO 4762) o **avellanado cónico 90°** (cabeza plana, ISO 10642).',
+            '**Dirección de taladrado**: hacia abajo por defecto; elige otra para taladrar caras laterales.',
+            'La **Posición** es el punto de entrada del taladro, sobre la cara de la pieza.',
+          ],
+        },
+        { type: 'holeTable' },
+        { type: 'h', text: 'Engranajes' },
+        {
+          type: 'figure',
+          img: 'engranaje',
+          alt: 'Engranaje recto de 24 dientes con su cubo y agujero de eje.',
+          caption: 'Engranaje de evolvente generado a partir del módulo y del número de dientes.',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Módulo** (m): el tamaño del diente. Dos engranajes solo engranan si tienen el mismo módulo.',
+            '**Número de dientes** (z), **Espesor**, **Ángulo de presión** (normalmente 20°) y **Diámetro del eje**.',
+            'El panel muestra el diámetro primitivo (m · z) y el exterior (m · (z + 2)).',
+          ],
+        },
+        {
+          type: 'tip',
+          title: 'Para que dos engranajes encajen',
+          text: 'Sepáralos m · (z₁ + z₂) / 2. Por ejemplo, módulo 2 con 20 y 40 dientes: 2 · (20 + 40) / 2 = 60 mm entre centros. La plantilla **Tren de engranajes** está armada así.',
+        },
+        { type: 'h', text: 'Patrones y simetría' },
+        {
+          type: 'list',
+          items: [
+            '**Operación a repetir**: cualquier operación anterior del árbol. Si la seleccionas antes de crear el patrón, se elige sola.',
+            '**Patrón lineal**: dirección, cantidad y separación, más una segunda dirección opcional para hacer una rejilla.',
+            '**Patrón circular**: eje, cantidad, ángulo total (360° reparte las copias en la vuelta completa) y centro.',
+            '**Simetría**: copia la operación al otro lado de un plano: derecho (YZ), frontal (XZ) o superior (XY), con desplazamiento opcional.',
+            'Los patrones usan el mismo efecto que la operación que repiten: un patrón de taladros corta.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'ensamblaje',
+      icon: 'assembly',
+      title: 'Ensamblajes y movimiento',
+      lead: 'Junta piezas, hazlas girar o deslizarse y verifica que no choquen.',
+      blocks: [
+        {
+          type: 'figure',
+          img: 'ensamblaje',
+          alt: 'Ensamblaje del tren de engranajes con el piñón seleccionado y su panel de movimiento.',
+          caption: 'Cada componente tiene su ubicación y, si quieres, un movimiento.',
+        },
+        { type: 'h', text: 'Armar el ensamblaje' },
+        {
+          type: 'steps',
+          items: [
+            'Cambia al modo **Ensamblaje**. Si todavía no hay componentes, se inserta la pieza activa.',
+            'Pulsa **Insertar** y elige una pieza. Puedes insertar la misma pieza varias veces: cada copia es un **componente**.',
+            'Selecciona un componente (en la lista o en la vista) y ajusta su **Posición** y **Rotación** en mm y grados.',
+            'Si cambias una pieza en el modo Pieza, todos sus componentes se actualizan.',
+          ],
+        },
+        { type: 'h', text: 'Movimiento' },
+        {
+          type: 'list',
+          items: [
+            '**Fijo**, **Giro** o **Desplazamiento**, con su **Eje**.',
+            'Giro: **Velocidad (rpm)**. Desplazamiento: **Velocidad (mm/s)** y **Recorrido** (va y vuelve).',
+            '**Desfase inicial**: ajusta la posición de partida, por ejemplo para que los dientes de dos engranajes calcen.',
+            'Pulsa **Reproducir** para ver el mecanismo funcionando; **Reiniciar** vuelve al inicio. La **Velocidad de simulación** acelera o frena la animación.',
+          ],
+        },
+        {
+          type: 'tip',
+          text: 'En un par de engranajes las velocidades son inversas a los dientes y de sentido contrario: con 20 y 40 dientes, si el piñón gira a 30 rpm, la rueda va a −15 rpm.',
+        },
+        { type: 'h', text: 'Análisis' },
+        {
+          type: 'list',
+          items: [
+            '**Vista explosionada**: separa los componentes para ver cómo se arma el conjunto. Aparece sin nada seleccionado.',
+            '**Detectar interferencias**: busca componentes que se superponen e informa el volumen en conflicto. Úsalo antes de fabricar.',
+            '**Lista de materiales**: piezas, cantidades, material y masa. **Descargar CSV** la abre en una planilla.',
+            'El ícono del ojo oculta un componente sin quitarlo.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'planos',
+      icon: 'drawing',
+      title: 'Planos técnicos',
+      lead: 'Vistas normalizadas con escala, cotas y cajetín, listas para imprimir.',
+      blocks: [
+        {
+          type: 'figure',
+          img: 'plano',
+          alt: 'Plano A4 con vista frontal, superior, lateral e isométrica, cotas generales y cajetín.',
+          caption: 'El plano se genera solo a partir del modelo y se actualiza al cambiarlo.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Cambia al modo **Plano**.',
+            'En **Qué se dibuja** elige una pieza o el **Ensamblaje completo**.',
+            'Elige la hoja **A4** o **A3**. La **Escala** automática escoge la mayor escala normalizada que cabe; también puedes fijarla.',
+            'Elige el **Sistema de proyección**: **Primer diedro** (europeo, ISO E) o **Tercer diedro** (americano).',
+            'Completa **Dibujado por** y **N.º de plano**; aparecerán en el cajetín.',
+            'Pulsa **Descargar PDF** para imprimir o **Descargar PNG** para una imagen.',
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            'Incluye las vistas **frontal**, **superior**, **lateral derecha** e **isométrica**.',
+            '**Acotar las dimensiones generales** añade el largo, el ancho y el alto totales.',
+            'El cajetín lleva título, pieza, material, escala, masa, fecha y el símbolo del sistema de proyección.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'El plano usa la vista 3D para generar las vistas: necesita WebGL, igual que el resto de la aplicación.',
+        },
+      ],
+    },
+    {
+      id: 'render',
+      icon: 'render',
+      title: 'Render realista',
+      lead: 'Imágenes con materiales físicos, reflejos y sombras para presentar tu diseño.',
+      blocks: [
+        {
+          type: 'figure',
+          img: 'render',
+          alt: 'Render del tren de engranajes con iluminación de estudio y sombras suaves.',
+          caption: 'En el modo Render los materiales reflejan la luz como los reales.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Cambia al modo **Render**.',
+            'Arriba del panel elige si muestras la **Pieza** activa o el **Ensamblaje**.',
+            'Elige la **Iluminación**: **Estudio claro**, **Estudio oscuro** o **Neutra técnica**.',
+            'Ajusta la **Exposición** si la imagen queda muy clara u oscura; activa las **Sombras de contacto**.',
+            'Orienta la vista y pulsa **Capturar imagen en alta resolución**.',
+          ],
+        },
+        {
+          type: 'tip',
+          text: '**Giro automático (tornamesa)** hace rotar el modelo lentamente: ideal para mostrarlo en pantalla. El metal, el plástico y la madera se ven distintos porque cada material tiene su propio brillo y rugosidad.',
+        },
+      ],
+    },
+    {
+      id: 'imprimir',
+      icon: 'print',
+      title: 'Preparar para impresión 3D',
+      lead: 'Material, tamaño de la cama, calidad y el formato de archivo correcto.',
+      blocks: [
+        {
+          type: 'figure',
+          img: 'impresion',
+          alt: 'Panel de la pieza con la sección Impresión 3D, la cama elegida y la calidad de malla.',
+          caption: 'El panel de la pieza calcula masa y filamento y comprueba si cabe en la cama.',
+          narrow: 320,
+        },
+        {
+          type: 'steps',
+          items: [
+            'Sin nada seleccionado (pulsa [[Esc]]), el panel muestra las **Propiedades de la pieza**.',
+            'Elige el **Material**: PLA, PETG, ABS, nailon o resina para imprimir; los metales y la madera sirven para estimar la masa de una pieza mecanizada.',
+            'En **Impresión 3D** elige tu **Cama de impresión**: verás si la pieza cabe o si conviene girarla o dividirla.',
+            'Revisa la estimación de filamento de 1,75 mm. Se calcula para una pieza maciza; con relleno parcial usarás menos.',
+            'Exporta con **Exportar → 3MF**.',
+          ],
+        },
+        {
+          type: 'table',
+          head: ['Formato', 'Cuándo usarlo'],
+          rows: [
+            [
+              '3MF (recomendado)',
+              'Guarda unidades, colores y la posición de cada objeto. Lo abren PrusaSlicer, Bambu Studio, Cura y OrcaSlicer.',
+            ],
+            ['STL', 'El formato universal: cualquier laminador lo acepta, pero solo guarda la forma.'],
+            ['OBJ', 'Para llevar el modelo a otros programas 3D.'],
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            '**Calidad de malla**: **Borrador** hace la edición más fluida en piezas complejas; **Alta** suaviza las curvas en pantalla. La exportación siempre usa calidad alta.',
+            'Las medidas están en milímetros, la unidad que esperan los laminadores.',
+            'Para piezas que encajan entre sí, deja unas décimas de milímetro de holgura; el valor exacto depende de tu impresora.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'guardar',
+      icon: 'save',
+      title: 'Guardar, abrir y exportar',
+      lead: 'Tu historial de modelos y todos los formatos de salida.',
+      blocks: [
+        { type: 'h', text: 'Tu historial' },
+        {
+          type: 'list',
+          items: [
+            '**Guardar en mi historial** (o [[Ctrl]] + [[S]]) guarda el modelo completo en tu cuenta, con todas sus operaciones editables. Después el botón pasa a **Guardar**, y también puedes **Guardar copia**.',
+            '**Mis modelos 3D** lista lo que guardaste para volver a abrirlo.',
+            '**Nuevo** empieza otro modelo con la ventana de plantillas.',
+            'A la izquierda de la barra verás si hay cambios sin guardar.',
+          ],
+        },
+        { type: 'h', text: 'Menú Exportar' },
+        {
+          type: 'figure',
+          img: 'exportar',
+          alt: 'Menú Exportar abierto con 3MF, STL, OBJ, imagen PNG, proyecto JSON y Abrir proyecto.',
+          caption: 'En el modo Ensamblaje se exporta el ensamblaje completo; en los demás, la pieza activa.',
+          narrow: 520,
+        },
+        {
+          type: 'list',
+          items: [
+            '**3MF**, **STL** y **OBJ**: la geometría para imprimir o para otros programas.',
+            '**Imagen PNG de la vista**: una captura de lo que ves.',
+            '**Proyecto editable (.json)**: el modelo con todo su árbol, para respaldarlo o compartirlo.',
+            '**Abrir proyecto .json…**: carga un proyecto exportado antes.',
+          ],
+        },
+        {
+          type: 'tip',
+          text: 'Deshacer y rehacer guardan hasta 120 pasos: [[Ctrl]] + [[Z]] y [[Ctrl]] + [[Y]].',
+        },
+      ],
+    },
+    {
+      id: 'atajos',
+      icon: 'keys',
+      title: 'Atajos de teclado',
+      lead: 'Trabaja más rápido sin soltar el mouse.',
+      blocks: [
+        { type: 'h', text: 'Generales' },
+        {
+          type: 'keys',
+          rows: [
+            ['[[F1]]', 'Abrir este manual'],
+            ['[[Ctrl]] + [[Z]]', 'Deshacer'],
+            ['[[Ctrl]] + [[Y]]', 'Rehacer'],
+            ['[[Ctrl]] + [[S]]', 'Guardar en tu historial'],
+            ['[[Supr]]', 'Eliminar la operación o el componente seleccionado'],
+            ['[[Esc]]', 'Quitar la selección'],
+          ],
+        },
+        { type: 'h', text: 'Vista 3D' },
+        {
+          type: 'keys',
+          rows: [
+            ['[[F]]', 'Ajustar a la vista'],
+            ['[[1]] … [[7]]', 'Frontal, Superior, Derecha, Posterior, Inferior, Izquierda, Isométrica'],
+            ['[[M]]', 'Medir distancia'],
+          ],
+        },
+        { type: 'h', text: 'Croquis' },
+        {
+          type: 'keys',
+          rows: [
+            ['[[Enter]]', 'Cerrar la polilínea'],
+            ['[[Supr]]', 'Eliminar la figura seleccionada'],
+            ['[[Esc]]', 'Cancelar el dibujo o salir del croquis'],
+          ],
+        },
+        { type: 'h', text: 'Campos de medida' },
+        {
+          type: 'keys',
+          rows: [
+            ['[[↑]] / [[↓]]', 'Subir o bajar un paso'],
+            ['[[Mayús]] / [[Alt]] al arrastrar', 'Paso ×10 / ×0,1'],
+            ['[[Enter]] / [[Esc]]', 'Confirmar / restaurar'],
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Los atajos de la vista no actúan mientras escribes en un campo, para que puedas teclear números sin sorpresas.',
+        },
+      ],
+    },
+    {
+      id: 'problemas',
+      icon: 'help',
+      title: 'Preguntas frecuentes',
+      lead: 'Soluciones rápidas a las situaciones más comunes.',
+      blocks: [
+        {
+          type: 'table',
+          head: ['Situación', 'Qué hacer'],
+          rows: [
+            [
+              '«No se pudo calcular con estos valores»',
+              'Alguna medida es imposible (por ejemplo, un vaciado más grueso que la pieza). Revisa los últimos valores o deshaz con [[Ctrl]] + [[Z]].',
+            ],
+            [
+              '«No cambia el cuerpo»',
+              'La operación no toca la pieza: revisa su posición. En un taladro, la posición debe estar sobre una cara y la dirección apuntar hacia el material.',
+            ],
+            [
+              '«Elige una operación anterior para repetir»',
+              'El patrón o la simetría no tiene qué copiar: elige la **Operación a repetir**.',
+            ],
+            [
+              'No veo el modelo',
+              'Pulsa [[F]] para encuadrarlo. Revisa que la operación no esté suprimida (ojo tachado) y que el componente no esté oculto.',
+            ],
+            [
+              'La edición va lenta',
+              'Cambia la **Calidad de malla** a **Borrador** mientras diseñas; la exportación seguirá en calidad alta.',
+            ],
+            [
+              'El taladro no atraviesa',
+              'Activa **Pasante** o aumenta la **Profundidad**, y comprueba la **Dirección de taladrado**.',
+            ],
+            [
+              '«WebGL desactivado»',
+              'Activa la aceleración por hardware en tu navegador o prueba con otro. Mientras tanto puedes editar el árbol y exportar.',
+            ],
+            [
+              'Perdí un cambio',
+              'Deshacer guarda los últimos 120 pasos. Guarda en tu historial a menudo con [[Ctrl]] + [[S]].',
+            ],
+          ],
+        },
+        {
+          type: 'tip',
+          text: '¿Quieres ver ejemplos completos? Abre las plantillas con **Nuevo** y explora cómo está hecho cada modelo.',
+        },
+      ],
+    },
+  ],
+};

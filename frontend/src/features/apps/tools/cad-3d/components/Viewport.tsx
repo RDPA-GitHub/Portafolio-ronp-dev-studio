@@ -184,8 +184,7 @@ export function Viewport(props: Props) {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (t && (t.closest('input, textarea, select, [contenteditable="true"]') || t.closest('[data-sketch]')))
-        return;
+      if (t?.closest('input, textarea, select, [contenteditable="true"], [data-sketch], dialog')) return;
       const v = viewer.current;
       if (!v) return;
       const k = e.key.toLowerCase();
