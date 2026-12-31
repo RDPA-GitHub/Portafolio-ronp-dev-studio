@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ANONYMOUS, defaultAccountApi, type Account, type AccountApi, type SessionState } from './accountApi';
-import { AuthContext, type AuthStatus, type AuthValue } from './auth-context';
+import { AuthContext, type AuthStatus, type AuthValue, type Greeting } from './auth-context';
 
 interface Props {
   readonly children: ReactNode;
@@ -15,6 +15,15 @@ export function AuthProvider({ children, api }: Props) {
     status: 'loading',
     user: null,
   });
+
+  const [greeting, setGreeting] = useState<Greeting | null>(null);
+
+  const greet = useCallback((kind: Greeting['kind'], user: Account | null) => {
+    setGreeting((last) => (user ? { id: (last?.id ?? 0) + 1, kind, name: user.displayName } : null));
+  }, []);
+  const dismissGreeting = useCallback(() => {
+    setGreeting(null);
+  }, []);
 
   const apply = useCallback((session: SessionState) => {
     setState(
@@ -46,7 +55,13 @@ export function AuthProvider({ children, api }: Props) {
       status: state.status,
       user: state.user,
       api: client,
-      setSession: apply,
+      greeting,
+      dismissGreeting,
+      // Solo un ingreso saluda: la consulta inicial y refresh() usan apply directamente.
+      setSession: (session) => {
+        apply(session);
+        greet('welcome', session.authenticated ? session.user : null);
+      },
       updateUser: (user) => {
         setState({ status: 'authenticated', user });
       },
@@ -54,9 +69,10 @@ export function AuthProvider({ children, api }: Props) {
       logout: async () => {
         await client.logout().catch(() => undefined);
         apply(ANONYMOUS);
+        greet('farewell', state.user);
       },
     }),
-    [state, client, apply, refresh],
+    [state, client, apply, refresh, greeting, greet, dismissGreeting],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

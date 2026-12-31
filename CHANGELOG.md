@@ -195,3 +195,10 @@
 - Backend: las fuentes de tasas se consultan en paralelo con un tope de 7 s (una fuente caída ya no demora la respuesta).
 - 20 pruebas nuevas del conversor + 1 del backend; catálogo y buscador actualizados (3 aplicaciones). Evidencia en
   `docs/design/evidence/conversor/`.
+
+## Bienvenida y despedida de la cuenta · 31 dic 2026
+- Al ingresar, tarjeta animada con el logo que saluda por el nombre e invita a aprovechar la vista en la que está
+  la persona (un mensaje por sección y por aplicación, en ambos idiomas). No aparece al recargar con sesión abierta.
+- Al cerrar sesión, despedida «¡Nos vemos pronto!» con su propia animación.
+- No bloquea la página: se va sola, se detiene con el puntero o el foco encima y se cierra con el botón o Escape.
+  Respeta el movimiento reducido y se anuncia a los lectores de pantalla.

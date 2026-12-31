@@ -1,0 +1,253 @@
+.region {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 84px);
+  right: max(var(--spacing-page-margin), env(safe-area-inset-right));
+  z-index: var(--z-toast);
+  width: min(400px, calc(100vw - 2 * var(--spacing-page-margin)));
+  pointer-events: none;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-4);
+  align-items: start;
+  overflow: hidden;
+  padding: var(--space-5) var(--space-4) var(--space-5) var(--space-5);
+  border: var(--border-thin) solid var(--color-border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-elevated);
+  color: var(--color-text-primary);
+  pointer-events: auto;
+  animation: greeting-in 520ms var(--motion-easing-out) both;
+}
+
+.card[data-leaving] {
+  pointer-events: none;
+  animation: greeting-out 240ms var(--motion-easing-in) both;
+}
+
+.emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-subtle);
+}
+
+.logo {
+  animation: greeting-logo 700ms var(--motion-easing-out) 160ms both;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--color-accent-emphasis);
+  border-radius: inherit;
+  opacity: 0;
+  animation: greeting-ring 1100ms var(--motion-easing-out) 260ms 2;
+}
+
+.spark {
+  position: absolute;
+  top: calc(50% - 2px);
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  opacity: 0;
+  animation: greeting-spark 900ms var(--motion-easing-out) 340ms;
+}
+
+.spark:nth-child(odd) {
+  background: var(--color-accent-emphasis);
+  animation-delay: 420ms;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  animation: greeting-text 420ms var(--motion-easing-out) 200ms both;
+}
+
+.text {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  animation: greeting-text 420ms var(--motion-easing-out) 300ms both;
+}
+
+.link {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-self: start;
+  min-height: 28px;
+  color: var(--color-text-link);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  animation: greeting-text 420ms var(--motion-easing-out) 400ms both;
+}
+
+.link svg,
+.close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-accent-subtle);
+  color: var(--color-text-primary);
+}
+
+.progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--gradient-brand);
+  transform-origin: left;
+  animation: greeting-time var(--greeting-time) linear both;
+}
+
+.card[data-paused] .progress {
+  animation-play-state: paused;
+}
+
+/* Despedida: el logo se balancea como un saludo con la mano y las chispas vuelven hacia él. */
+.card[data-kind='farewell'] .logo {
+  transform-origin: 50% 90%;
+  animation: greeting-wave 1500ms var(--motion-easing-inout) 260ms both;
+}
+
+.card[data-kind='farewell'] .ring,
+.card[data-kind='farewell'] .spark {
+  animation-direction: reverse;
+}
+
+@keyframes greeting-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  20%,
+  60% {
+    transform: rotate(-14deg);
+  }
+
+  40%,
+  80% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes greeting-in {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.96);
+  }
+}
+
+@keyframes greeting-out {
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+
+@keyframes greeting-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-18deg);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.12) rotate(3deg);
+  }
+}
+
+@keyframes greeting-ring {
+  from {
+    opacity: 0.8;
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes greeting-spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateX(14px);
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(42px) scale(0.4);
+  }
+}
+
+@keyframes greeting-text {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes greeting-time {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Movimiento reducido: el saludo aparece quieto; solo cambia el tiempo de lectura (en el componente). */
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card[data-leaving],
+  .logo,
+  .card[data-kind='farewell'] .logo,
+  .title,
+  .text,
+  .link {
+    animation: none;
+  }
+
+  .ring,
+  .spark,
+  .progress {
+    display: none;
+  }
+}

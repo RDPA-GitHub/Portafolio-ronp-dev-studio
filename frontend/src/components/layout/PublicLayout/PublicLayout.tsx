@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from 'react-router';
+import { WelcomeGreeting } from '../../../features/account/WelcomeGreeting';
 import { useVisitTracking } from '../../../features/visits/useVisitTracking';
 import { useI18n } from '../../../i18n/i18n-context';
 import { BackToTop } from '../BackToTop/BackToTop';
@@ -28,6 +29,7 @@ export function PublicLayout() {
       </main>
       <Footer />
       <BackToTop />
+      <WelcomeGreeting />
     </div>
   );
 }

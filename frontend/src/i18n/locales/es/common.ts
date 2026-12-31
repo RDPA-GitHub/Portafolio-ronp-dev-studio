@@ -582,6 +582,36 @@ export const es = {
     myAccount: 'Mi cuenta',
     menuLabel: 'Menú de la cuenta de {name}',
     loading: 'Cargando tu cuenta…',
+    greeting: {
+      title: '¡Te damos la bienvenida, {name}!',
+      farewell: '¡Nos vemos pronto, {name}!',
+      farewellText: 'Gracias por tu visita. Lo que guardaste te espera en tu cuenta para cuando vuelvas.',
+      goToApps: 'Ir a las aplicaciones',
+      close: 'Cerrar mensaje',
+      views: {
+        home: 'Disfruta el recorrido. Con tu cuenta ya tienes las aplicaciones desbloqueadas: sácales provecho.',
+        about:
+          'Disfruta conociendo la historia detrás de este estudio. Tus aplicaciones ya están desbloqueadas.',
+        skills: 'Recorre el mapa de tecnologías a tu ritmo y descubre cómo se conectan entre sí.',
+        projects: 'Disfruta explorando los proyectos: entra a cada detalle y llévate ideas para el tuyo.',
+        apps: 'Disfruta de las aplicaciones y sácales el máximo provecho. Lo que guardes te espera en tu historial.',
+        services: 'Explora los servicios con calma y prueba las demostraciones: están hechas para tocarlas.',
+        experience: 'Disfruta el recorrido por la experiencia. Tus aplicaciones ya están desbloqueadas.',
+        techLab: 'Un espacio para la curiosidad: disfruta explorando el laboratorio.',
+        contact: 'Qué bueno tenerte aquí. Si tienes una idea en mente, este es el lugar para contarla.',
+        account: 'Este es tu espacio personal. Tus aplicaciones ya están desbloqueadas.',
+      },
+      apps: {
+        markdownPdf:
+          'Disfruta Markdown a PDF: escribe, revisa el resultado y guarda tus documentos en tu historial.',
+        flowDiagram:
+          'Disfruta los diagramas: parte de un ejemplo, enlaza páginas y guarda tu proyecto para seguir después.',
+        unitConverter:
+          'Disfruta el conversor: anota tus resultados en la hoja y guárdala para tenerla siempre a mano.',
+        cad3d:
+          'Disfruta el modelado 3D: dibuja, extruye y dale forma a tu idea. El manual te acompaña con F1.',
+      },
+    },
     brandAside: {
       title: 'Tus aplicaciones, en tu cuenta',
       items: [

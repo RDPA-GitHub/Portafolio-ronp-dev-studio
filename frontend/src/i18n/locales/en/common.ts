@@ -574,6 +574,32 @@ export const en: Messages = {
     myAccount: 'My account',
     menuLabel: 'Account menu for {name}',
     loading: 'Loading your account…',
+    greeting: {
+      title: 'Welcome, {name}!',
+      farewell: 'See you soon, {name}!',
+      farewellText: 'Thanks for visiting. Everything you saved will be waiting in your account.',
+      goToApps: 'Go to the apps',
+      close: 'Close message',
+      views: {
+        home: 'Enjoy the tour. Your account has unlocked the apps, so make the most of them.',
+        about: 'Enjoy the story behind this studio. Your apps are now unlocked.',
+        skills: 'Explore the technology map at your own pace and discover how everything connects.',
+        projects: 'Enjoy exploring the projects: open the details and take away ideas for your own.',
+        apps: 'Enjoy the apps and make the most of them. Whatever you save will be waiting in your history.',
+        services: 'Take your time with the services and try the demos: they are made to be played with.',
+        experience: 'Enjoy the journey through the experience. Your apps are now unlocked.',
+        techLab: 'A space for curiosity: enjoy exploring the lab.',
+        contact: 'Great to have you here. If you have an idea in mind, this is the place to share it.',
+        account: 'This is your personal space. Your apps are now unlocked.',
+      },
+      apps: {
+        markdownPdf:
+          'Enjoy Markdown to PDF: write, check the result and save your documents to your history.',
+        flowDiagram: 'Enjoy the diagrams: start from an example, link pages and save your project for later.',
+        unitConverter: 'Enjoy the converter: add results to your sheet and save it to keep it at hand.',
+        cad3d: 'Enjoy 3D modeling: sketch, extrude and shape your idea. The manual is one F1 away.',
+      },
+    },
     brandAside: {
       title: 'Your apps, in your account',
       items: [
