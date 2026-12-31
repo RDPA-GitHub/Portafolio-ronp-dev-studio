@@ -229,7 +229,7 @@ describe('Modelado 3D · flujo croquis → extrusión en la página', () => {
     const dialog = await screen.findByRole('dialog', { name: es.templates.title }, { timeout: 20_000 });
     await user.click(within(dialog).getByRole('button', { name: new RegExp(es.templates.items.blank.name) }));
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.queryByRole('dialog', { name: es.templates.title })).toBeNull();
     });
 
     // S (como Inventor): primero se elige el plano del croquis.
@@ -274,7 +274,7 @@ describe('Modelado 3D · flujo croquis → extrusión en la página', () => {
     const dialog = await screen.findByRole('dialog', { name: es.templates.title }, { timeout: 20_000 });
     await user.click(within(dialog).getByRole('button', { name: new RegExp(es.templates.items.blank.name) }));
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.queryByRole('dialog', { name: es.templates.title })).toBeNull();
     });
     await user.click(screen.getByRole('button', { name: new RegExp(`^${es.kinds.sketch}`) }));
     const prompt = await screen.findByRole('dialog', { name: es.planes.prompt });

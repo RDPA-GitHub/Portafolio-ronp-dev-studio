@@ -3,6 +3,7 @@ import {
   ArrowUpDown,
   ArrowUpFromLine,
   Check,
+  Combine,
   Copy,
   Drill,
   EyeOff,
@@ -51,6 +52,7 @@ export interface MenuActions {
   readonly fit: () => void;
   readonly home: () => void;
   readonly newSketch: () => void;
+  readonly sketchOnPlane: (plane: OriginPlane) => void;
   readonly sketchOnFace: (point: Vec3, normal: Vec3) => void;
   readonly startDraft: (kind: DraftKind, fromId?: string) => void;
   readonly editOperation: (id: string) => void;
@@ -161,10 +163,26 @@ export function featureMenu(
   };
 }
 
-export function emptyMenu(tx: CadTexts, canUndo: boolean, canRedo: boolean, a: MenuActions): MenuContent {
+export function emptyMenu(
+  tx: CadTexts,
+  canUndo: boolean,
+  canRedo: boolean,
+  a: MenuActions,
+  plane: OriginPlane | null,
+): MenuContent {
   return {
     radial: [
-      { id: 'sketch', label: tx.menu.newSketch, icon: PencilRuler, shortcut: 'S', run: a.newSketch },
+      plane
+        ? {
+            id: 'sketch',
+            label: format(tx.planes.sketchOn, { plane: tx.planes[plane] }),
+            icon: PencilRuler,
+            shortcut: 'S',
+            run: () => {
+              a.sketchOnPlane(plane);
+            },
+          }
+        : { id: 'sketch', label: tx.menu.newSketch, icon: PencilRuler, shortcut: 'S', run: a.newSketch },
       {
         id: 'extrude',
         label: tx.kinds.extrude,
@@ -313,11 +331,12 @@ export function assemblyMenu(
   hasInstance: boolean,
   duplicate: () => void,
   remove: () => void,
+  mate: () => void,
   a: Pick<MenuActions, 'fit' | 'home'>,
 ): MenuContent {
   return {
     radial: [
-      null,
+      { id: 'mate', label: tx.mate.label, icon: Combine, run: mate },
       null,
       hasInstance ? { id: 'dup', label: tx.assembly.duplicate, icon: Copy, run: duplicate } : null,
       null,

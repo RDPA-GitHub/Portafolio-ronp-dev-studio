@@ -203,6 +203,20 @@ export function dimKeys(shape: SketchShape): string[] {
   }
 }
 
+/** Medidas de tamaño que se ofrecen a cada lado de la figura (sin la posición). */
+export function sizeKeys(shape: SketchShape): string[] {
+  const keys = dimKeys(shape).filter((k) => k !== 'x' && k !== 'y');
+  return shape.type === 'polygon' ? ['side', ...keys] : keys;
+}
+
+/** ¿La medida está acotada? En un polígono, acotar el lado fija también el diámetro (y al revés). */
+export function isDimmed(dims: readonly SketchDim[], shape: SketchShape, key: string): boolean {
+  const same = shape.type === 'polygon' && (key === 'd' || key === 'side') ? ['d', 'side'] : [key];
+  return dims.some((d) => d.shape === shape.id && same.includes(d.key));
+}
+
+const polygonSides = (shape: SketchShape) => Math.min(64, Math.max(3, Math.round(shape.sides)));
+
 const segIndex = (key: string): number => (key.startsWith('seg') ? Number(key.slice(3)) : -1);
 
 /** Valor actual de una medida (mm). */
@@ -216,6 +230,8 @@ export function dimValue(shape: SketchShape, key: string): number {
       return shape.r * 2;
     case 'width':
       return shape.r * 2;
+    case 'side':
+      return 2 * shape.r * Math.sin(Math.PI / polygonSides(shape));
     case 'x':
       return shape.x;
     case 'y':
@@ -240,6 +256,8 @@ export function applyDim(shape: SketchShape, key: string, value: number): Sketch
     case 'd':
     case 'width':
       return { ...shape, r: size / 2 };
+    case 'side':
+      return { ...shape, r: size / (2 * Math.sin(Math.PI / polygonSides(shape))) };
     case 'x':
       return { ...shape, x: v };
     case 'y':
@@ -275,8 +293,7 @@ export function applyDim(shape: SketchShape, key: string, value: number): Sketch
 export function missingDims(shapes: readonly SketchShape[], dims: readonly SketchDim[]): number {
   let missing = 0;
   for (const s of shapes) {
-    const have = new Set(dims.filter((d) => d.shape === s.id).map((d) => d.key));
-    missing += dimKeys(s).filter((k) => !have.has(k)).length;
+    missing += dimKeys(s).filter((k) => !isDimmed(dims, s, k)).length;
   }
   return missing;
 }
@@ -287,8 +304,9 @@ export function cleanDims(shapes: readonly SketchShape[], dims: readonly SketchD
   const seen = new Set<string>();
   return dims.filter((d) => {
     const s = byId.get(d.shape);
-    const k = `${d.shape}:${d.key}`;
-    if (!s || seen.has(k) || !dimKeys(s).includes(d.key)) return false;
+    // Lado y diámetro del polígono son la misma medida: queda una sola cota.
+    const k = `${d.shape}:${d.key === 'side' ? 'd' : d.key}`;
+    if (!s || seen.has(k) || !(dimKeys(s).includes(d.key) || sizeKeys(s).includes(d.key))) return false;
     seen.add(k);
     return true;
   });

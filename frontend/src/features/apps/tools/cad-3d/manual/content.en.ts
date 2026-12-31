@@ -381,13 +381,15 @@ export const MANUAL_EN: ManualContent = {
           type: 'figure',
           img: 'plano-croquis',
           alt: '3D view with the three origin planes highlighted in orange and the prompt to pick one.',
-          caption: 'When you create a sketch, the origin planes appear: pick one or click a flat face.',
+          caption: 'A blank part starts here: the origin planes in view, ready for you to pick one.',
         },
         {
           type: 'steps',
           items: [
             'Press **2D sketch** on the command bar (or the [[S]] key).',
             'Pick **XY · top**, **XZ · front** or **YZ · right**, in the prompt or by clicking the orange plane in the view.',
+            'They are also in the tree, under **Origin and planes**: click to select a plane, double-click to create the sketch, and use the **eye** to show or hide them.',
+            'Once you pick the plane, the view turns to face it and you draw **with the part behind**.',
             'To draw on the part, click a **flat face**: the sketch sits on it (also right-click → **Sketch on this face**).',
           ],
         },
@@ -430,6 +432,7 @@ export const MANUAL_EN: ManualContent = {
             '**Double-click a dimension** to change its value: the shape follows the new size.',
             'Each shape can **Add** to or **Subtract** from the profile: a subtracting circle inside a rectangle leaves a window.',
             'The **Fully dimensioned** (green) or **N dimensions missing** (amber) status helps you not leave sizes to chance.',
+            '**Exact size on every side**: with a shape selected, each side shows its measurement in a dashed box; click it, type the value and press Enter (or Tab for the next side).',
             'The wheel zooms; drag with the right button to pan the canvas. A right-click without dragging opens the tool menu.',
           ],
         },
@@ -487,7 +490,7 @@ export const MANUAL_EN: ManualContent = {
         },
         {
           type: 'p',
-          text: 'A **right-click without dragging** opens a marking menu with up to eight commands around the cursor and a list with the rest. You do not need to hit the button: move the mouse towards the command and click. Dragging with the right button still pans the view.',
+          text: 'A **right-click without dragging** (on a Mac also **Control + click**, or a two-finger tap) opens a marking menu with up to eight commands around the cursor and a list with the rest. You do not need to hit the button: move the mouse towards the command and click. Dragging with the right button still pans the view.',
         },
         {
           type: 'table',
@@ -593,6 +596,19 @@ export const MANUAL_EN: ManualContent = {
             'Select a component (in the list or in the view) and set its **Position** and **Rotation** in mm and degrees.',
             'If you change a part in Part mode, all of its components update.',
           ],
+        },
+        { type: 'h', text: 'Join faces' },
+        {
+          type: 'steps',
+          items: [
+            'Press **Join faces** (or right-click the view → **Join faces**).',
+            'Choose **Face to face** (they touch) or **Flush** (same plane, facing the same way) and, optionally, an **Offset**.',
+            'Click the face of the component **to move**, then the face of the other one. The first component turns and moves until they fit.',
+          ],
+        },
+        {
+          type: 'tip',
+          text: '**Join faces** places the component once; it does not leave a permanent constraint. If you move the other part later, join them again.',
         },
         { type: 'h', text: 'Motion' },
         {

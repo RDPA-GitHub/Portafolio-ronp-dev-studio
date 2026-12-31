@@ -42,11 +42,13 @@ import {
   contourBounds,
   dimKeys,
   dimValue,
+  isDimmed,
   missingDims,
   shapeContour,
   signedArea,
+  sizeKeys,
 } from '../lib/sketch';
-import { niceStep } from '../lib/viewer';
+import { niceStep, type SketchView } from '../lib/viewer';
 import type { CadTexts } from '../texts';
 import { NumberField, PanelSection } from './fields';
 import { MarkingMenu, type MarkingMenuSpec, type MenuItem } from './MarkingMenu';
@@ -58,6 +60,8 @@ import styles from '../Cad3dApp.module.css';
  *     (entrada dinámica: Tab cambia de campo, Enter confirma);
  *   - la herramienta Cota (D) acota lados, diámetros y posiciones; editar una cota cambia la figura y
  *     una medida acotada queda fija al arrastrar con el ratón;
+ *   - la pieza se ve detrás del croquis, de frente al plano (la vista 3D sigue este encuadre);
+ *   - cada lado de la figura elegida muestra su medida: un clic la fija y permite escribir la exacta;
  *   - la barra indica cuántas cotas faltan hasta que el croquis queda «totalmente acotado»;
  *   - clic derecho abre el menú circular con las herramientas del croquis.
  */
@@ -82,6 +86,10 @@ interface Props {
   readonly onSelect: (id: string | null) => void;
   readonly onChange: (profile: Profile, key: string) => void;
   readonly onExit: () => void;
+  /** Encuadre actual, para que la vista 3D muestre la pieza alineada detrás. */
+  readonly onView?: (view: SketchView) => void;
+  /** Contorno de la pieza en el plano: encuadra un croquis que empieza vacío. */
+  readonly backdrop?: readonly Vec2[] | null;
 }
 
 const CURVE = { edge: 0.4, maxSeg: 96 };
@@ -151,8 +159,9 @@ function dimKeyAt(shape: SketchShape, p: Vec2): string {
     case 'rect':
       return Math.abs(Math.abs(ly) - shape.h / 2) <= Math.abs(Math.abs(lx) - shape.w / 2) ? 'w' : 'h';
     case 'circle':
-    case 'polygon':
       return 'd';
+    case 'polygon':
+      return 'side';
     case 'slot':
       return Math.abs(lx) <= shape.w / 2 ? 'w' : 'width';
     case 'poly': {
@@ -228,6 +237,19 @@ function dimGeom(shape: SketchShape, key: string): DimGeom | null {
         axis: 'aligned',
         clearance: r,
       };
+    case 'side': {
+      const half = Math.PI / Math.min(64, Math.max(3, Math.round(shape.sides)));
+      const hx = r * Math.sin(half);
+      const hy = -r * Math.cos(half);
+      return {
+        type: 'linear',
+        a: local(shape, -hx, hy),
+        b: local(shape, hx, hy),
+        n: rotDir(shape, 0, -1),
+        axis: 'aligned',
+        clearance: 0,
+      };
+    }
     case 'd':
       return { type: 'diameter', c: [shape.x, shape.y], r, angle: 45 + shape.rotation };
     case 'x':
@@ -261,6 +283,8 @@ export function SketchEditor({
   onSelect,
   onChange,
   onExit,
+  onView,
+  backdrop = null,
 }: Props) {
   const t = tx.sketch;
   const host = useRef<HTMLDivElement>(null);
@@ -280,6 +304,7 @@ export function SketchEditor({
   const [selectedDim, setSelectedDim] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [menu, setMenu] = useState<MarkingMenuSpec | null>(null);
+  const dimRef = useRef<HTMLInputElement>(null);
   const fittedRef = useRef(false);
 
   const shapes = profile.shapes;
@@ -308,7 +333,8 @@ export function SketchEditor({
 
   const fit = useCallback(() => {
     const contours = shapes.map((s) => shapeContour(s, CURVE)).filter((c) => c.length);
-    const b = contourBounds(revolve ? [...contours, [[0, 0]]] : contours) ?? {
+    const around = !contours.length && backdrop ? [[...backdrop]] : contours;
+    const b = contourBounds(revolve ? [...around, [[0, 0]]] : around) ?? {
       minX: -40,
       minY: -30,
       maxX: 40,
@@ -322,7 +348,7 @@ export function SketchEditor({
       ox: size.w / 2 - ((b.minX + b.maxX) / 2) * z,
       oy: size.h / 2 + ((b.minY + b.maxY) / 2) * z,
     });
-  }, [shapes, revolve, size]);
+  }, [shapes, revolve, size, backdrop]);
 
   useLayoutEffect(() => {
     const el = host.current;
@@ -337,10 +363,21 @@ export function SketchEditor({
     };
   }, []);
   useEffect(() => {
-    if (fittedRef.current) return;
+    // El primer encuadre espera el tamaño real del lienzo (el inicial es solo un valor por defecto).
+    if (fittedRef.current || (host.current?.clientWidth && host.current.clientWidth !== size.w)) return;
     fittedRef.current = true;
     fit();
-  }, [fit]);
+  }, [fit, size]);
+  // La vista 3D de detrás usa el mismo origen y escala (medidos desde la esquina del visor).
+  useEffect(() => {
+    const el = host.current;
+    if (!el || !onView) return;
+    onView({ x: view.ox + el.offsetLeft, y: view.oy + el.offsetTop, z: view.z });
+  }, [view, size, onView]);
+  const editingId = editDim?.id;
+  useEffect(() => {
+    if (editingId) dimRef.current?.select();
+  }, [editingId]);
   useEffect(() => {
     if (!flash) return;
     const id = window.setTimeout(() => {
@@ -385,19 +422,23 @@ export function SketchEditor({
     );
     setSelectedDim(null);
   };
-  const dimmed = (shapeId: string, key: string) => dims.some((d) => d.shape === shapeId && d.key === key);
-  /** Agrega (si falta) la cota de una medida y abre su cuadro de edición. */
+  const dimmed = (shapeId: string, key: string) => {
+    const s = shapes.find((x) => x.id === shapeId);
+    return !!s && isDimmed(dims, s, key);
+  };
   /** Acota una medida (si no lo estaba) y abre su valor para escribirlo; `base` = cotas ya añadidas. */
   const dimension = (shape: SketchShape, key: string, base: readonly SketchDim[] = dims) => {
     const existing = base.find((d) => d.shape === shape.id && d.key === key);
     const d = existing ?? { id: newId('d'), shape: shape.id, key };
-    if (!existing) commit(shapes, [...base, d], 'sketch-dim-add');
+    // La nueva va primero: si es otra forma de la misma medida (lado o diámetro), reemplaza a la anterior.
+    if (!existing) commit(shapes, [d, ...base], 'sketch-dim-add');
     else if (base !== dims) commit(shapes, base, 'sketch-dim-add');
     setEditDim({ id: d.id, text: formatNumber(dimValue(shape, key), 3) });
     setSelectedDim(d.id);
     onSelect(shape.id);
   };
-  const applyEdit = () => {
+  /** Aplica el valor escrito; con `next` (Tab) pasa a la medida del lado siguiente. */
+  const applyEdit = (advance = false) => {
     if (!editDim) return;
     const d = dims.find((x) => x.id === editDim.id);
     const shape = d && shapes.find((s) => s.id === d.shape);
@@ -405,9 +446,19 @@ export function SketchEditor({
     setEditDim(null);
     if (!d || !shape || value === null) return;
     const next = applyDim(shape, d.key, value);
+    let nextDims: readonly SketchDim[] = dims;
+    const keys = sizeKeys(next).filter((k) => next.type !== 'polygon' || k === d.key);
+    const following = advance && keys.length > 1 ? keys[(keys.indexOf(d.key) + 1) % keys.length] : undefined;
+    if (following) {
+      const found = dims.find((x) => x.shape === next.id && x.key === following);
+      const nd = found ?? { id: newId('d'), shape: next.id, key: following };
+      if (!found) nextDims = [...dims, nd];
+      setEditDim({ id: nd.id, text: formatNumber(dimValue(next, following), 3) });
+      setSelectedDim(nd.id);
+    }
     commit(
       shapes.map((s) => (s.id === shape.id ? next : s)),
-      dims,
+      nextDims,
       `sketch-dim-${d.id}-${String(Date.now())}`,
     );
   };
@@ -515,7 +566,8 @@ export function SketchEditor({
       const r = a !== null ? Math.abs(a) / 2 : Math.hypot(dx, dy);
       if (a !== null) keys.push('d');
       if (r < 0.01) return null;
-      return { shape: newShape(d.tool, { x: x0, y: y0, r: round3(r) }), keys };
+      const sides = d.tool === 'polygon' && b !== null ? Math.min(64, Math.max(3, Math.round(b))) : 6;
+      return { shape: newShape(d.tool, { x: x0, y: y0, r: round3(r), sides }), keys };
     }
     const len = a !== null ? Math.abs(a) : Math.hypot(dx, dy);
     const ang = b ?? deg(Math.atan2(dy, dx));
@@ -586,12 +638,16 @@ export function SketchEditor({
     const active = document.activeElement;
     if (active instanceof HTMLElement && !host.current?.contains(active)) active.blur();
     if (editDim) applyEdit();
-    if (e.button === 1 || e.button === 2) {
-      setDrag({ kind: 'pan', x: e.clientX, y: e.clientY, view, button: e.button });
+    // En Mac, Control + clic es el clic derecho.
+    const button = e.button === 0 && e.ctrlKey ? 2 : e.button;
+    if (button === 1 || button === 2) {
+      setDrag({ kind: 'pan', x: e.clientX, y: e.clientY, view, button });
       return;
     }
     const p = toWorld(e.clientX, e.clientY);
-    const target = (e.target as Element).closest('[data-shape],[data-handle],[data-dim],[data-center]');
+    const target = (e.target as Element).closest(
+      '[data-shape],[data-handle],[data-dim],[data-ghost],[data-center]',
+    );
     const shapeId =
       target?.getAttribute('data-shape') ??
       target?.getAttribute('data-id') ??
@@ -599,6 +655,12 @@ export function SketchEditor({
     const shape = shapes.find((s) => s.id === shapeId);
     const dimId = target?.getAttribute('data-dim');
 
+    // Medida de un lado aún sin acotar: el clic la fija y abre su valor.
+    const ghost = target?.getAttribute('data-ghost');
+    if (ghost && shape && !drafting) {
+      dimension(shape, ghost);
+      return;
+    }
     if (dimId) {
       setSelectedDim(dimId);
       const d = dims.find((x) => x.id === dimId);
@@ -827,7 +889,7 @@ export function SketchEditor({
   const onDynKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Tab') {
       e.preventDefault();
-      const twoFields = !(draft && (draft.tool === 'circle' || draft.tool === 'polygon'));
+      const twoFields = draft?.tool !== 'circle';
       if (twoFields) setDyn((d) => ({ ...d, field: d.field === 0 ? 1 : 0 }));
     } else if (e.key === 'Enter') {
       e.preventDefault();
@@ -884,13 +946,42 @@ export function SketchEditor({
         { label: t.angle, live: deg(Math.atan2(dy, dx)) },
       );
     else dynFields.push({ label: t.diameter, live: Math.hypot(dx, dy) * 2 });
+    if (draft.tool === 'polygon') dynFields.push({ label: t.sides, live: 6 });
   } else if (lastPt && cursor) {
     dynFields.push(
       { label: t.length, live: Math.hypot(cursor[0] - lastPt[0], cursor[1] - lastPt[1]) },
       { label: t.angle, live: deg(Math.atan2(cursor[1] - lastPt[1], cursor[0] - lastPt[0])) },
     );
   }
-  const dynPos = cursor ? { left: sx(cursor[0]) + 18, top: sy(cursor[1]) + 18 } : null;
+  // Cada campo va en el lado que mide (como en Inventor); el resto, junto al cursor.
+  const dynPlace = (i: number): { left: number; top: number } | null => {
+    if (!cursor) return null;
+    let at: readonly [number, number] | null = null;
+    if (draft?.tool === 'rect' && preview) at = dimLabelPos(preview, i === 0 ? 'w' : 'h', sx, sy);
+    else if (lastPt && seg && i === 0) {
+      const dx = sx(seg.p[0]) - sx(lastPt[0]);
+      const dy = sy(seg.p[1]) - sy(lastPt[1]);
+      const l = Math.hypot(dx, dy) || 1;
+      const side = dx < 0 ? -1 : 1;
+      at = [
+        (sx(lastPt[0]) + sx(seg.p[0])) / 2 + (dy / l) * 30 * side,
+        (sy(lastPt[1]) + sy(seg.p[1])) / 2 - (dx / l) * 30 * side,
+      ];
+    }
+    const [x, y] = at ?? [sx(cursor[0]) + 80, sy(cursor[1]) + 26 + i * 32];
+    // Siempre dentro del lienzo, aunque el lado quede fuera de la vista.
+    return {
+      left: Math.min(Math.max(x, 70), Math.max(70, size.w - 70)),
+      top: Math.min(Math.max(y, 18), Math.max(18, size.h - 18)),
+    };
+  };
+  // Medidas sin acotar de la figura elegida, una por lado (con un tope para no saturar polilíneas largas).
+  const ghosts =
+    sel && !drafting && !drag
+      ? sizeKeys(sel)
+          .filter((k) => !isDimmed(dims, sel, k))
+          .slice(0, 16)
+      : [];
 
   const hint =
     tool === 'line'
@@ -1087,6 +1178,20 @@ export function SketchEditor({
               />
             );
           })}
+          {sel &&
+            ghosts.map((k) => (
+              <Dimension
+                key={`ghost-${k}`}
+                id=""
+                ghost
+                shape={sel}
+                dimKey={k}
+                sx={sx}
+                sy={sy}
+                selected={false}
+                editing={false}
+              />
+            ))}
           {sel && tool === 'select' && <Handles shape={sel} sx={sx} sy={sy} onLocked={onHandleLocked} />}
           {tool === 'dimension' &&
             shapes.map((s) => (
@@ -1104,13 +1209,13 @@ export function SketchEditor({
             </text>
           )}
         </svg>
-        {dynPos && dynFields.length > 0 && (
-          <div className={styles.dynInput} style={dynPos}>
+        {cursor && dynFields.length > 0 && (
+          <div className={styles.dynInput}>
             {dynFields.map((f, i) => {
               const idx = i as 0 | 1;
               const active = dyn.field === idx;
               return (
-                <label key={f.label} data-active={active || undefined}>
+                <label key={f.label} data-active={active || undefined} style={dynPlace(i) ?? undefined}>
                   <span>{f.label}</span>
                   <input
                     ref={active ? dynRef : undefined}
@@ -1138,6 +1243,7 @@ export function SketchEditor({
         )}
         {editDim && editPos && (
           <input
+            ref={dimRef}
             className={styles.dimEdit}
             style={{ left: editPos[0], top: editPos[1] }}
             aria-label={t.dimEdit}
@@ -1150,11 +1256,13 @@ export function SketchEditor({
             onChange={(e) => {
               setEditDim({ ...editDim, text: e.target.value });
             }}
-            onBlur={applyEdit}
+            onBlur={() => {
+              applyEdit();
+            }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+              if (e.key === 'Enter' || e.key === 'Tab') {
                 e.preventDefault();
-                applyEdit();
+                applyEdit(e.key === 'Tab');
               } else if (e.key === 'Escape') {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1228,6 +1336,7 @@ function Dimension({
   sy,
   selected,
   editing,
+  ghost = false,
 }: {
   readonly id: string;
   readonly shape: SketchShape;
@@ -1236,11 +1345,14 @@ function Dimension({
   readonly sy: (v: number) => number;
   readonly selected: boolean;
   readonly editing: boolean;
+  /** Medida aún sin acotar: se muestra tenue y un clic la convierte en cota. */
+  readonly ghost?: boolean;
 }) {
   const g = dimGeom(shape, dimKey);
   if (!g) return null;
   const value = dimValue(shape, dimKey);
   const text = `${dimKey === 'd' ? 'Ø ' : ''}${formatNumber(Math.abs(value), 2)}`;
+  const mark = ghost ? { 'data-ghost': dimKey, 'data-id': shape.id } : { 'data-dim': id };
   const box = (cx: number, cy: number, angle: number) => (
     <g transform={`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${angle.toFixed(1)})`}>
       <rect x={-(text.length * 3.6 + 6)} y={-9} width={text.length * 7.2 + 12} height={18} rx={4} />
@@ -1258,7 +1370,7 @@ function Dimension({
     return (
       <g
         className={styles.dim}
-        data-dim={id}
+        {...mark}
         data-selected={selected || undefined}
         data-editing={editing || undefined}
       >
@@ -1296,7 +1408,7 @@ function Dimension({
   return (
     <g
       className={styles.dim}
-      data-dim={id}
+      {...mark}
       data-selected={selected || undefined}
       data-editing={editing || undefined}
     >

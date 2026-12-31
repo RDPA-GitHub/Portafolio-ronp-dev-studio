@@ -1,6 +1,18 @@
-import { AlertTriangle, Axis3d, Copy, Eye, EyeOff, Minus, Plus, SquaresIntersect, Trash } from 'lucide-react';
+import {
+  AlertTriangle,
+  Axis3d,
+  Copy,
+  Eye,
+  EyeOff,
+  Minus,
+  Plus,
+  Square,
+  SquaresIntersect,
+  Trash,
+} from 'lucide-react';
 import { useId, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import type { FeatureIssue } from '../lib/kernel';
+import { ORIGIN_PLANES, type OriginPlane } from '../lib/planes';
 import { FEATURE_SPECS, type Feature, type Instance, type Part } from '../lib/model';
 import type { CadTexts } from '../texts';
 import { FEATURE_ICONS } from './Ribbon';
@@ -41,6 +53,13 @@ interface FeatureTreeProps {
   readonly onEditFeature: (id: string) => void;
   /** Clic derecho (o tecla de menú) en una fila: menú circular de la operación. */
   readonly onContext: (id: string, x: number, y: number) => void;
+  readonly planesVisible: boolean;
+  readonly selectedPlane: OriginPlane | null;
+  readonly onTogglePlanes: () => void;
+  readonly onPlane: (plane: OriginPlane) => void;
+  /** Doble clic en un plano: croquis nuevo sobre él. */
+  readonly onPlaneSketch: (plane: OriginPlane) => void;
+  readonly onPlaneContext: (plane: OriginPlane, x: number, y: number) => void;
 }
 
 /** Coordenadas del menú: las del puntero, o la fila si se abrió con el teclado. */
@@ -123,13 +142,13 @@ export function FeatureTree(p: FeatureTreeProps) {
       </div>
 
       <ul className={styles.treeList} onKeyDown={rovingKeys}>
-        <li>
+        <li className={styles.treeItem}>
           <button
             type="button"
             data-row
             className={styles.treeRow}
             data-static
-            aria-pressed={p.selected === null}
+            aria-pressed={p.selected === null && p.selectedPlane === null}
             onClick={() => {
               p.onSelect(null);
             }}
@@ -137,6 +156,42 @@ export function FeatureTree(p: FeatureTreeProps) {
             <Axis3d aria-hidden="true" />
             <span className={styles.treeName}>{tx.tree.origin}</span>
           </button>
+          <button
+            type="button"
+            className={styles.rowAction}
+            aria-pressed={p.planesVisible}
+            aria-label={tx.planes.show}
+            title={tx.planes.show}
+            onClick={p.onTogglePlanes}
+          >
+            {p.planesVisible ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+          </button>
+          {ORIGIN_PLANES.map((plane) => (
+            <button
+              key={plane}
+              type="button"
+              data-row
+              data-child
+              data-origin-plane={plane}
+              className={styles.treeRow}
+              aria-pressed={p.selectedPlane === plane}
+              title={tx.planes.rowHint}
+              onClick={() => {
+                p.onPlane(plane);
+              }}
+              onDoubleClick={() => {
+                p.onPlaneSketch(plane);
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                const [x, y] = menuPoint(e);
+                p.onPlaneContext(plane, x, y);
+              }}
+            >
+              <Square aria-hidden="true" />
+              <span className={styles.treeName}>{tx.planes[plane]}</span>
+            </button>
+          ))}
         </li>
         {part.features.map((f, index) => (
           <FeatureRow

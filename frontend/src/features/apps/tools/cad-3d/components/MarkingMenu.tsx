@@ -104,6 +104,7 @@ export function MarkingMenu({
     e.preventDefault();
   };
 
+  // En pantalla completa solo se ve lo que está dentro de ese elemento: el menú va ahí, no en el body.
   // En un portal: un ancestro con transform convertiría «position: fixed» en relativo a él.
   return createPortal(
     <div
@@ -198,6 +199,6 @@ export function MarkingMenu({
         </div>
       )}
     </div>,
-    document.body,
+    document.fullscreenElement ?? document.body,
   );
 }

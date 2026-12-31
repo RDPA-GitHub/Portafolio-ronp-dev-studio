@@ -6,6 +6,7 @@ import {
   Box,
   Boxes,
   Camera,
+  Combine,
   Cog,
   Cone,
   Cylinder,
@@ -77,6 +78,8 @@ interface Props {
   readonly onPlay: () => void;
   readonly onRestart: () => void;
   readonly onInterference: () => void;
+  readonly onMate: () => void;
+  readonly mating: boolean;
   readonly onDrawingExport: (format: 'pdf' | 'png') => void;
   readonly onCapture: () => void;
   readonly canUndo: boolean;
@@ -193,6 +196,15 @@ export function Ribbon(p: Props) {
                   </ul>
                 )}
               </div>
+            </Group>
+            <Group title={tx.mate.group}>
+              <Command
+                icon={Combine}
+                label={tx.mate.label}
+                hint={tx.mate.hint}
+                onClick={p.onMate}
+                pressed={p.mating}
+              />
             </Group>
             <Group title={tx.groups.motion}>
               <Command

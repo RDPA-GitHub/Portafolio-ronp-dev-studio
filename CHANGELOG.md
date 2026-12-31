@@ -202,3 +202,11 @@
 - Al cerrar sesión, despedida «¡Nos vemos pronto!» con su propia animación.
 - No bloquea la página: se va sola, se detiene con el puntero o el foco encima y se cierra con el botón o Escape.
   Respeta el movimiento reducido y se anuncia a los lectores de pantalla.
+
+## Modelado 3D · Pieza desde cero al estilo Inventor (31 dic 2026)
+- Una pieza en blanco empieza mostrando los planos XY, XZ e YZ con su nombre; se eligen en la vista, en el aviso o en el árbol («Origen y planos»).
+- El croquis se dibuja de frente al plano, con la pieza detrás, y parte encuadrado y centrado.
+- Medidas en cada lado mientras se dibuja; después, un clic en la medida de cualquier lado permite escribir la exacta (Tab: lado siguiente). Polígonos: medida del lado y número de lados.
+- El menú del clic derecho ahora se ve también en pantalla completa y se abre con Control + clic en Mac; sobre un plano ofrece «Croquis en…».
+- Ensamblaje: «Unir caras» (cara contra cara o niveladas, con separación). Es una colocación única, no una restricción permanente.
+- La vista encuadra la primera geometría de la pieza.

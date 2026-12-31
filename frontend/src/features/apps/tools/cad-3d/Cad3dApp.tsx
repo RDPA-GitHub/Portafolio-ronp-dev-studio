@@ -4,6 +4,7 @@ import {
   Boxes,
   Check,
   CheckCircle2,
+  Combine,
   Cpu,
   Info,
   Loader2,
@@ -98,12 +99,21 @@ import type {
   Appearance,
   CadViewer,
   PickResult,
+  PlaneDisplay,
   PlanePick,
   RenderSettings,
   SceneSpec,
   SketchOverlay,
+  SketchView,
 } from './lib/viewer';
-import { matchOriginPlane, originPlacement, placementOnPlane } from './lib/planes';
+import { mateFaces, type FacePick, type MateKind } from './lib/mate';
+import {
+  matchOriginPlane,
+  originPlacement,
+  placementOnPlane,
+  worldToSketch,
+  type OriginPlane,
+} from './lib/planes';
 import { cloneProfile, shapeContour } from './lib/sketch';
 import { applyDraft, cutFlip, extrudeManipulator, type DraftKind, type FeatureDraft } from './lib/workflow';
 import { CAD_TEXTS, type CadTexts } from './texts';
@@ -167,6 +177,11 @@ export function Cad3dApp() {
   const [templatesOpen, setTemplatesOpen] = useState(true);
   /** «Elige un plano» para un croquis nuevo; `then` abre esa operación al terminar el croquis. */
   const [planePick, setPlanePick] = useState<{ then: DraftKind | null } | null>(null);
+  /** Planos de origen: siempre a la vista en una pieza vacía; después, si se piden. */
+  const [planesOn, setPlanesOn] = useState(false);
+  const [selectedPlane, setSelectedPlane] = useState<OriginPlane | null>(null);
+  /** «Unir caras» en curso: la primera cara elegida es la del componente que se mueve. */
+  const [mate, setMate] = useState<{ first: FacePick | null; kind: MateKind; offset: number } | null>(null);
   const [sketchThen, setSketchThen] = useState<DraftKind | null>(null);
   const [draft, setDraft] = useState<FeatureDraft | null>(null);
   const [readySketch, setReadySketch] = useState<string | null>(null);
@@ -354,6 +369,8 @@ export function Cad3dApp() {
     setSketchFeature(null);
     setDraft(null);
     setPlanePick(null);
+    setSelectedPlane(null);
+    setMate(null);
     setReadySketch(null);
     setPlaying(false);
     setExplode(0);
@@ -365,9 +382,14 @@ export function Cad3dApp() {
     const next = templateDocument(id, templateNames(tx));
     project.startNew(next);
     reset(next);
+    // Pieza en blanco: se empieza eligiendo el plano del primer croquis (como «Iniciar boceto 2D»).
+    if (id === 'blank') {
+      setPlanePick({ then: null });
+      window.setTimeout(() => rootRef.current?.scrollIntoView({ block: 'end' }), 60);
+    }
     setTemplatesOpen(false);
     // El espacio de trabajo se lleva entero a la vista cuando llega la primera geometría (diseño ya estable).
-    scrollPending.current = true;
+    scrollPending.current = id !== 'blank';
   };
 
   const editFeature = (id: string, fn: (f: Feature) => Feature, key?: string) => {
@@ -381,6 +403,8 @@ export function Cad3dApp() {
     setSketchFeature(null);
     setDraft(null);
     setPlanePick(null);
+    setSelectedPlane(null);
+    setMate(null);
     if (m === 'assembly' && !doc.instances.length) {
       const inst = newInstance(part, nextName(part.name, []));
       change({ ...doc, instances: [inst] });
@@ -400,7 +424,9 @@ export function Cad3dApp() {
     if (mode !== 'part') setModeSafe('part');
     setDraft(null);
     setReadySketch(null);
-    setPlanePick({ then });
+    // Con un plano ya seleccionado no se vuelve a preguntar.
+    if (selectedPlane) createSketch({ kind: 'origin', plane: selectedPlane }, then);
+    else setPlanePick({ then });
   };
 
   /** Paso 2: crear el croquis sobre el plano elegido y abrir el editor. */
@@ -409,7 +435,8 @@ export function Cad3dApp() {
       pick.kind === 'origin' ? originPlacement(pick.plane) : placementOnPlane(pick.point, pick.normal);
     const name = nextName(
       tx.planes.name,
-      part.features.map((f) => f.name),
+      // También cuentan los croquis que ya son parte de una operación.
+      part.features.flatMap((f) => (f.sketch ? [f.name, f.sketch.name] : [f.name])),
     );
     const f = newFeature('sketch', name, { position: placement.position, rotation: placement.rotation });
     const index = Math.max(0, insertIndex());
@@ -420,6 +447,7 @@ export function Cad3dApp() {
       })),
     );
     setPlanePick(null);
+    setSelectedPlane(null);
     setSelectedFeature(f.id);
     setSketchFeature(f.id);
     setSketchShape(null);
@@ -533,6 +561,9 @@ export function Cad3dApp() {
       return;
     }
     if (part.features.length >= LIMITS.features) return;
+    // Se empezó con otra operación: ya no se está eligiendo el plano de un croquis.
+    setPlanePick(null);
+    setSelectedPlane(null);
     const spec = FEATURE_SPECS[kind];
     const name = nextName(
       tx.kinds[kind],
@@ -623,6 +654,10 @@ export function Cad3dApp() {
     change({ ...doc, parts: [...doc.parts, p] });
     setActivePartId(p.id);
     setSelectedFeature(null);
+    setSelectedPlane(null);
+    setDraft(null);
+    setReadySketch(null);
+    if (mode === 'part') setPlanePick({ then: null });
   };
   const duplicatePart = () => {
     if (doc.parts.length >= LIMITS.parts) return;
@@ -673,12 +708,50 @@ export function Cad3dApp() {
     setSelectedInstance(inst.id);
   };
 
-  const onPick = (hit: PickResult | null) => {
+  /* ── Unir caras (ensamblaje) ─────────────────────────────────────────────────────────── */
+
+  const startMate = () => {
+    // Las caras se eligen con el ensamblaje quieto y armado.
+    setPlaying(false);
+    setExplode(0);
+    viewer?.resetSimulation();
+    setSelectedInstance(null);
+    setMate({ first: null, kind: 'against', offset: 0 });
+    // Con todos los componentes a la vista para poder tocar sus caras.
+    viewer?.fit();
+  };
+  const pickMate = (hit: PickResult | null) => {
+    if (!mate || !hit?.instanceId || !hit.point || !hit.normal) return;
+    const face: FacePick = { instanceId: hit.instanceId, point: hit.point, normal: hit.normal };
+    if (!mate.first) {
+      setSelectedInstance(face.instanceId);
+      setMate({ ...mate, first: face });
+      return;
+    }
+    const moving = doc.instances.find((i) => i.id === mate.first?.instanceId);
+    if (!moving || face.instanceId === moving.id) {
+      say('error', tx.mate.same);
+      return;
+    }
+    const placed = mateFaces(moving, mate.first, face, mate.kind, mate.offset);
+    change(updateInstance(doc, moving.id, (i) => ({ ...i, ...placed })));
+    setMate({ ...mate, first: null });
+    setSelectedInstance(null);
+    say('ok', format(tx.mate.done, { name: moving.name }));
+  };
+
+  const onPick = (hit: PickResult | null, plane: OriginPlane | null) => {
+    if (mate) {
+      pickMate(hit);
+      return;
+    }
     if (mode === 'assembly') {
       setSelectedInstance(hit?.instanceId ?? null);
       return;
     }
-    if (mode === 'part') setSelectedFeature(hit?.featureId ?? null);
+    if (mode !== 'part') return;
+    if (!draft) setSelectedPlane(plane);
+    setSelectedFeature(hit?.featureId ?? null);
   };
 
   /* ── Menú circular (clic derecho en la vista o en el árbol) ──────────────────────────── */
@@ -696,6 +769,9 @@ export function Cad3dApp() {
     home: () => viewer?.setView('iso'),
     newSketch: () => {
       startSketch(null);
+    },
+    sketchOnPlane: (plane) => {
+      createSketch({ kind: 'origin', plane }, null);
     },
     sketchOnFace: (point, normal) => {
       createSketch({ kind: 'face', point, normal }, null);
@@ -715,7 +791,7 @@ export function Cad3dApp() {
     },
   };
 
-  const openContext = (hit: PickResult | null, x: number, y: number) => {
+  const openContext = (hit: PickResult | null, x: number, y: number, plane: OriginPlane | null) => {
     if (sketching) return;
     if (mode === 'assembly') {
       const inst = doc.instances.find((i) => i.id === hit?.instanceId);
@@ -730,6 +806,7 @@ export function Cad3dApp() {
           change({ ...doc, instances: doc.instances.filter((i) => i.id !== inst.id) });
           setSelectedInstance(null);
         },
+        startMate,
         menuActions,
       );
       setCtxMenu({ x, y, ...content });
@@ -770,7 +847,13 @@ export function Cad3dApp() {
       });
       return;
     }
-    setCtxMenu({ x, y, ...emptyMenu(tx, history.past.length > 0, history.future.length > 0, menuActions) });
+    openPlaneContext(plane, x, y);
+  };
+  /** Menú del vacío o de un plano de origen (que además queda seleccionado). */
+  const openPlaneContext = (plane: OriginPlane | null, x: number, y: number) => {
+    if (plane) setSelectedPlane(plane);
+    const content = emptyMenu(tx, history.past.length > 0, history.future.length > 0, menuActions, plane);
+    setCtxMenu({ x, y, ...content });
   };
   const closeCtx = useCallback(() => {
     setCtxMenu(null);
@@ -812,6 +895,13 @@ export function Cad3dApp() {
         e.preventDefault();
         return;
       }
+      if (!typing && mate && e.key === 'Escape') {
+        if (mate.first) setMate({ ...mate, first: null });
+        else setMate(null);
+        setSelectedInstance(null);
+        e.preventDefault();
+        return;
+      }
       if (!typing && planePick && e.key === 'Escape') {
         setPlanePick(null);
         e.preventDefault();
@@ -841,6 +931,7 @@ export function Cad3dApp() {
       } else if (!typing && !sketchFeature && e.key === 'Escape') {
         setSelectedFeature(null);
         setSelectedInstance(null);
+        setSelectedPlane(null);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -1041,6 +1132,26 @@ export function Cad3dApp() {
     const plane = matchOriginPlane({ position: sketching.position, rotation: sketching.rotation });
     return plane ? tx.planes[plane] : tx.planes.face;
   })();
+  const partBox = partMesh?.stats.bbox;
+  const sketchBackdrop =
+    sketching && partBox
+      ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+          worldToSketch(
+            [
+              (i & 1 ? partBox.max : partBox.min)[0],
+              (i & 2 ? partBox.max : partBox.min)[1],
+              (i & 4 ? partBox.max : partBox.min)[2],
+            ],
+            sketching,
+          ),
+        )
+      : null;
+  const onSketchView = useCallback(
+    (view: SketchView) => {
+      viewer?.setSketchView(view);
+    },
+    [viewer],
+  );
   const sketchOverlay = sketching?.profile && (
     <SketchEditor
       tx={tx}
@@ -1054,8 +1165,39 @@ export function Cad3dApp() {
         editFeature(sketching.id, (f) => ({ ...f, profile }), `${key}-${sketching.id}`);
       }}
       onExit={finishSketch}
+      onView={onSketchView}
+      backdrop={sketchBackdrop}
     />
   );
+
+  // Plano del croquis en edición (estable mientras solo cambian las figuras).
+  const sketchPos = sketching?.profile ? sketching.position : null;
+  const sketchRot = sketching?.profile ? sketching.rotation : null;
+  const sketchPlacement = useMemo(
+    () => (sketchPos && sketchRot ? { position: sketchPos, rotation: sketchRot } : null),
+    [sketchPos, sketchRot],
+  );
+  const planesVisible = planesOn || !part.features.length;
+  const planeDisplay: PlaneDisplay = useMemo(
+    () => ({
+      visible: planesVisible && mode === 'part' && !sketchPlacement && !draft,
+      selected: selectedPlane,
+      labels: { xy: tx.planes.xy, xz: tx.planes.xz, yz: tx.planes.yz },
+    }),
+    [planesVisible, mode, sketchPlacement, draft, selectedPlane, tx],
+  );
+  const togglePlanes = () => {
+    setPlanesOn((v) => !v);
+  };
+  const choosePlane = (plane: OriginPlane) => {
+    if (draft || sketching) return;
+    if (planePick) createSketch({ kind: 'origin', plane }, planePick.then);
+    else {
+      setSelectedFeature(null);
+      setSelectedPlane(plane);
+      if (mode !== 'part') setMode('part');
+    }
+  };
 
   // Croquis visibles en 3D (sin consumir) y el perfil de la operación en curso.
   const sketchOverlays: SketchOverlay[] = useMemo(() => {
@@ -1117,6 +1259,70 @@ export function Cad3dApp() {
               title={tx.planes.cancel}
               onClick={() => {
                 setPlanePick(null);
+              }}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+      {selectedPlane && !planePick && !draft && !ready && mode === 'part' && (
+        <div className={styles.nextStep} role="status">
+          <PencilRuler aria-hidden="true" />
+          <span>{format(tx.planes.selected, { plane: tx.planes[selectedPlane] })}</span>
+          <button
+            type="button"
+            className={styles.primaryButton}
+            onClick={() => {
+              createSketch({ kind: 'origin', plane: selectedPlane }, null);
+            }}
+          >
+            <PencilRuler aria-hidden="true" />
+            {tx.menu.newSketch}
+          </button>
+        </div>
+      )}
+      {mate && (
+        <div className={styles.planePrompt} role="dialog" aria-label={tx.mate.label}>
+          <Combine aria-hidden="true" />
+          <div>
+            <strong>{tx.mate.label}</strong>
+            <span>{mate.first ? tx.mate.second : tx.mate.first}</span>
+          </div>
+          <div className={styles.planeButtons}>
+            <div className={styles.segmented} role="group" aria-label={tx.mate.label}>
+              {(['against', 'flush'] as const).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={mate.kind === kind}
+                  onClick={() => {
+                    setMate({ ...mate, kind });
+                  }}
+                >
+                  {tx.mate[kind]}
+                </button>
+              ))}
+            </div>
+            <NumberField
+              label={tx.mate.offset}
+              compact
+              value={mate.offset}
+              min={-2000}
+              max={2000}
+              unit="mm"
+              onChange={(offset) => {
+                setMate({ ...mate, offset });
+              }}
+            />
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label={tx.mate.cancel}
+              title={tx.mate.cancel}
+              onClick={() => {
+                setMate(null);
+                setSelectedInstance(null);
               }}
             >
               <X aria-hidden="true" />
@@ -1444,6 +1650,11 @@ export function Cad3dApp() {
           }}
           onRestart={() => viewer?.resetSimulation()}
           onInterference={() => void checkInterference()}
+          onMate={() => {
+            if (mate) setMate(null);
+            else startMate();
+          }}
+          mating={!!mate}
           onDrawingExport={exportDrawing}
           onCapture={() => void capture()}
           canUndo={history.past.length > 0}
@@ -1497,7 +1708,18 @@ export function Cad3dApp() {
                 onRenamePart={(name) => {
                   editPart((p) => ({ ...p, name }), `part-name-${part.id}`);
                 }}
+                planesVisible={planesVisible}
+                selectedPlane={selectedPlane}
+                onTogglePlanes={togglePlanes}
+                onPlane={choosePlane}
+                onPlaneSketch={(plane) => {
+                  if (!sketching) createSketch({ kind: 'origin', plane }, null);
+                }}
+                onPlaneContext={(plane, x, y) => {
+                  if (!sketching && !draft) openPlaneContext(plane, x, y);
+                }}
                 onSelect={(id) => {
+                  setSelectedPlane(null);
                   setSelectedFeature(id);
                   if (mode !== 'part' && mode !== 'render') setModeSafe('part');
                 }}
@@ -1544,6 +1766,9 @@ export function Cad3dApp() {
               onViewer={setViewer}
               overlay={sketchOverlay ?? workflowOverlay}
               sketches={sketchOverlays}
+              planes={planeDisplay}
+              onTogglePlanes={togglePlanes}
+              sketchPlane={sketchPlacement}
               planePick={!!planePick}
               manipulator={manipulator}
               onPlane={(pick) => {

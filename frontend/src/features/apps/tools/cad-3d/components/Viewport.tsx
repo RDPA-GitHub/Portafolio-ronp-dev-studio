@@ -1,4 +1,5 @@
 import {
+  Axis3d,
   Box,
   Camera,
   Check,
@@ -25,6 +26,7 @@ import {
   type DisplayStyle,
   type Manipulator,
   type PickResult,
+  type PlaneDisplay,
   type PlanePick,
   type RenderSettings,
   type SceneSpec,
@@ -32,6 +34,7 @@ import {
   type SketchOverlay,
   type ViewName,
 } from '../lib/viewer';
+import type { OriginPlane, Placement } from '../lib/planes';
 import type { CadTexts } from '../texts';
 import { formatNumber } from '../lib/numbers';
 import styles from '../Cad3dApp.module.css';
@@ -53,16 +56,20 @@ interface Props {
   readonly kernel: KernelState;
   readonly kernelMessage: string;
   readonly busy: boolean;
-  readonly onPick: (hit: PickResult | null) => void;
+  readonly onPick: (hit: PickResult | null, plane: OriginPlane | null) => void;
   readonly onViewer: (viewer: CadViewer | null) => void;
   readonly overlay?: ReactNode;
   /** Croquis que se ven en 3D. */
   readonly sketches?: readonly SketchOverlay[];
   /** Modo «elige un plano» para un croquis nuevo. */
   readonly planePick?: boolean;
+  readonly planes: PlaneDisplay;
+  readonly onTogglePlanes: () => void;
+  /** Plano del croquis en edición: la vista queda de frente a él. */
+  readonly sketchPlane: Placement | null;
   readonly manipulator?: Manipulator | null;
   readonly onPlane?: (pick: PlanePick) => void;
-  readonly onContext?: (hit: PickResult | null, x: number, y: number) => void;
+  readonly onContext?: (hit: PickResult | null, x: number, y: number, plane: OriginPlane | null) => void;
   readonly onManipulate?: (length: number, done: boolean) => void;
 }
 
@@ -124,14 +131,14 @@ export function Viewport(props: Props) {
   useEffect(() => {
     if (!supported || !host.current) return;
     const v = new CadViewer(host.current, {
-      onPick: (hit) => {
-        pickRef.current(hit);
+      onPick: (hit, plane) => {
+        pickRef.current(hit, plane);
       },
       onPlane: (pick) => {
         planeRef.current?.(pick);
       },
-      onContext: (hit, x, y) => {
-        contextRef.current?.(hit, x, y);
+      onContext: (hit, x, y, plane) => {
+        contextRef.current?.(hit, x, y, plane);
       },
       onManipulate: (length, done) => {
         manipRef.current?.(length, done);
@@ -170,6 +177,9 @@ export function Viewport(props: Props) {
   const sketches = props.sketches ?? NO_SKETCHES;
   useEffect(() => viewer.current?.setSketches(sketches), [sketches]);
   useEffect(() => viewer.current?.setPlanePick(props.planePick === true), [props.planePick]);
+  const { planes, sketchPlane } = props;
+  useEffect(() => viewer.current?.setPlanes(planes), [planes]);
+  useEffect(() => viewer.current?.setSketchPlane(sketchPlane), [sketchPlane]);
   const manipulator = props.manipulator ?? null;
   useEffect(() => viewer.current?.setManipulator(manipulator), [manipulator]);
   useEffect(() => viewer.current?.setTheme(dark), [dark]);
@@ -458,6 +468,9 @@ export function Viewport(props: Props) {
               }}
             >
               <Grid3x3 />
+            </HudButton>
+            <HudButton label={tx.planes.show} pressed={planes.visible} onClick={props.onTogglePlanes}>
+              <Axis3d />
             </HudButton>
             <span className={styles.hudSep} aria-hidden="true" />
             <HudButton label={tx.view.screenshot} onClick={() => void screenshot()}>

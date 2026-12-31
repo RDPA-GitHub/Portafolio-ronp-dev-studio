@@ -1025,8 +1025,8 @@
   z-index: 8;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  background: var(--color-background);
-  animation: cad-fade 160ms ease-out;
+  /* Transparente: detrás se ve la pieza, de frente al plano del croquis. */
+  background: transparent;
 }
 
 @keyframes cad-fade {
@@ -1060,7 +1060,9 @@
 .sketchCanvas {
   position: relative;
   overflow: hidden;
-  background: color-mix(in srgb, var(--color-background) 94%, var(--color-accent) 6%);
+  background: color-mix(in srgb, var(--color-background) 52%, transparent);
+  /* Aparece cuando la cámara termina de girar hacia el plano. */
+  animation: cad-fade 260ms ease-out 380ms backwards;
 }
 
 .sketchCanvas svg {
@@ -1102,7 +1104,7 @@
 }
 
 .sketchShape[data-op='cut'] {
-  fill: color-mix(in srgb, var(--color-background) 92%, var(--color-error) 8%);
+  fill: color-mix(in srgb, var(--color-background) 72%, transparent);
   stroke: var(--color-error);
   stroke-dasharray: 6 4;
 }
@@ -1429,8 +1431,14 @@
 
 .treeItem:hover .rowAction,
 .treeItem:focus-within .rowAction,
-.treeItem[data-suppressed] .rowAction {
+.treeItem[data-suppressed] .rowAction,
+.rowAction[aria-pressed] {
   opacity: 1;
+}
+
+/* Con filas anidadas (croquis, planos), el botón queda en la primera. */
+.treeItem:has(> .treeRow[data-child]) > .rowAction {
+  top: 3px;
 }
 
 .rowAction:hover {
@@ -2355,7 +2363,7 @@
   .spin,
   .menu,
   .toast,
-  .sketch {
+  .sketchCanvas {
     animation: none;
   }
 
@@ -2491,6 +2499,22 @@
   stroke: var(--color-accent);
 }
 
+/* Medidas de los lados aún sin acotar: tenues; un clic las fija y permite escribir la exacta. */
+.dim[data-ghost] line {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.dim[data-ghost] rect {
+  stroke: var(--color-accent);
+  stroke-dasharray: 3 2;
+  cursor: pointer;
+}
+
+.dim[data-ghost] text {
+  fill: var(--color-accent);
+}
+
 .centerMark {
   cursor: pointer;
 }
@@ -2512,14 +2536,15 @@
 
 .dynInput {
   position: absolute;
+  inset: 0;
   z-index: 3;
-  display: flex;
-  gap: 4px;
-  /* Sigue al cursor: no debe tapar el lienzo (se escribe con el teclado y Tab cambia de campo). */
+  /* Sobre el lienzo, sin taparlo: se escribe con el teclado y Tab cambia de campo. */
   pointer-events: none;
 }
 
 .dynInput label {
+  position: absolute;
+  transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -2586,6 +2611,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  width: max-content;
   max-width: calc(100% - 24px);
   padding: 8px 10px 8px 14px;
   border: 1px solid var(--color-border-subtle);
@@ -2596,6 +2622,22 @@
   font-size: 0.8rem;
   transform: translateX(-50%);
   animation: cad-fade 160ms ease-out;
+}
+
+/* Abajo: arriba taparía los planos y la barra de la vista. */
+.planePrompt,
+.nextStep {
+  top: auto;
+  bottom: 16px;
+}
+
+/* Los avisos breves salen por encima del panel en curso. */
+.workspace:has(.planePrompt) .toast {
+  bottom: 164px;
+}
+
+.planeButtons > div:not([role]) {
+  width: 160px;
 }
 
 .planePrompt > svg,

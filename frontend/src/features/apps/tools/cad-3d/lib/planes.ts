@@ -105,6 +105,16 @@ export function sketchToWorld(p: Vec2, placement: Placement): Vec3 {
   return [r[0] + placement.position[0], r[1] + placement.position[1], r[2] + placement.position[2]];
 }
 
+/** Punto del mundo proyectado sobre el plano del croquis (inversa de `sketchToWorld`). */
+export function worldToSketch(p: Vec3, placement: Placement): Vec2 {
+  const d: Vec3 = [p[0] - placement.position[0], p[1] - placement.position[1], p[2] - placement.position[2]];
+  const on = (axis: Vec3) => {
+    const a = rotate(axis, placement.rotation);
+    return d[0] * a[0] + d[1] * a[1] + d[2] * a[2];
+  };
+  return [on([1, 0, 0]), on([0, 1, 0])];
+}
+
 /** Normal (Z local) de un croquis colocado. */
 export function sketchNormal(placement: Placement): Vec3 {
   return rotate([0, 0, 1], placement.rotation);

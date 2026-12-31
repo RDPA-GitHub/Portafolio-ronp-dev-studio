@@ -173,7 +173,7 @@ describe('Modelado 3D · página', () => {
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: new RegExp(es.templates.items.blank.name) }));
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.queryByRole('dialog', { name: es.templates.title })).toBeNull();
     });
     expect(screen.getByText(es.view.noWebgl)).toBeVisible();
     expect(screen.getByText(es.tree.empty)).toBeVisible();

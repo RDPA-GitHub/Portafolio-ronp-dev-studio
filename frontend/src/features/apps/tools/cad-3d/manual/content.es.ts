@@ -385,13 +385,15 @@ export const MANUAL_ES: ManualContent = {
           img: 'plano-croquis',
           alt: 'Vista 3D con los tres planos de origen resaltados en naranja y el aviso para elegir uno.',
           caption:
-            'Al crear un croquis se muestran los planos de origen: elige uno o haz clic en una cara plana.',
+            'Una pieza en blanco empieza aquí: los planos de origen a la vista, listos para elegir uno.',
         },
         {
           type: 'steps',
           items: [
             'Pulsa **Croquis 2D** en la barra de comandos (o la tecla [[S]]).',
             'Elige **XY · superior**, **XZ · frontal** o **YZ · derecho**, en el aviso o haciendo clic sobre el plano naranja en la vista.',
+            'También están en el árbol, dentro de **Origen y planos**: un clic selecciona el plano, doble clic crea el croquis y el **ojo** los muestra u oculta.',
+            'Al elegir el plano, la vista gira hasta quedar de frente y dibujas **con la pieza detrás**.',
             'Para dibujar sobre la pieza, haz clic en una **cara plana**: el croquis se apoya en ella (también con clic derecho → **Croquis en esta cara**).',
           ],
         },
@@ -431,6 +433,7 @@ export const MANUAL_ES: ManualContent = {
             '**Doble clic en una cota** para cambiar su valor: la figura se ajusta a la medida nueva.',
             'Cada figura puede **Sumar** o **Restar** al perfil: un círculo que resta dentro de un rectángulo deja una ventana.',
             'El estado **Totalmente acotado** (verde) o **Faltan N cotas** (ámbar) ayuda a no dejar medidas al azar.',
+            '**Medida exacta en cada lado**: con una figura elegida, cada lado muestra su medida en línea punteada; haz clic en ella, escribe el valor y pulsa Enter (o Tab para pasar al lado siguiente).',
             'La rueda acerca; arrastra con el botón derecho para desplazar el lienzo. Un clic derecho sin arrastrar abre el menú de herramientas.',
           ],
         },
@@ -490,7 +493,7 @@ export const MANUAL_ES: ManualContent = {
         },
         {
           type: 'p',
-          text: 'Un **clic derecho sin arrastrar** abre un menú circular con hasta ocho comandos alrededor del cursor, y una lista con el resto. No hace falta acertar al botón: mueve el mouse hacia el comando y haz clic. Arrastrar con el botón derecho sigue desplazando la vista.',
+          text: 'Un **clic derecho sin arrastrar** (en Mac también **Control + clic**, o un toque con dos dedos) abre un menú circular con hasta ocho comandos alrededor del cursor, y una lista con el resto. No hace falta acertar al botón: mueve el mouse hacia el comando y haz clic. Arrastrar con el botón derecho sigue desplazando la vista.',
         },
         {
           type: 'table',
@@ -602,6 +605,19 @@ export const MANUAL_ES: ManualContent = {
             'Selecciona un componente (en la lista o en la vista) y ajusta su **Posición** y **Rotación** en mm y grados.',
             'Si cambias una pieza en el modo Pieza, todos sus componentes se actualizan.',
           ],
+        },
+        { type: 'h', text: 'Unir caras' },
+        {
+          type: 'steps',
+          items: [
+            'Pulsa **Unir caras** (o clic derecho en la vista → **Unir caras**).',
+            'Elige **Cara contra cara** (se tocan) o **Niveladas** (quedan en el mismo plano, mirando al mismo lado) y, si quieres, una **Separación**.',
+            'Haz clic en la cara del componente **que se mueve** y luego en la cara del otro. El primero gira y se desplaza hasta calzar.',
+          ],
+        },
+        {
+          type: 'tip',
+          text: '**Unir caras** coloca el componente una vez; no deja una restricción permanente. Si después mueves la otra pieza, vuelve a unirlas.',
         },
         { type: 'h', text: 'Movimiento' },
         {

@@ -4,6 +4,7 @@ import {
   Box3,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   Color,
   ConeGeometry,
   CylinderGeometry,
@@ -40,6 +41,8 @@ import {
   ShaderMaterial,
   ShadowMaterial,
   SphereGeometry,
+  Sprite,
+  SpriteMaterial,
   SRGBColorSpace,
   Vector2,
   Vector3,
@@ -53,7 +56,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { PartMesh } from './kernel';
 import type { Axis, Instance, Vec2, Vec3 } from './model';
-import type { OriginPlane } from './planes';
+import { rotate, type OriginPlane, type Placement } from './planes';
 
 /*
  * Vista 3D (three.js) con el comportamiento de un CAD:
@@ -124,6 +127,20 @@ export type PlanePick =
   | { readonly kind: 'origin'; readonly plane: OriginPlane }
   | { readonly kind: 'face'; readonly point: Vec3; readonly normal: Vec3 };
 
+/** Encuadre del editor de croquis (px del visor): origen del croquis en pantalla y px por mm. */
+export interface SketchView {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** Planos de origen a la vista, con su nombre. */
+export interface PlaneDisplay {
+  readonly visible: boolean;
+  readonly selected: OriginPlane | null;
+  readonly labels: Readonly<Record<OriginPlane, string>>;
+}
+
 /** Flecha de la extrusión: se arrastra a lo largo de la normal del croquis para cambiar la distancia. */
 export interface Manipulator {
   readonly origin: Vec3;
@@ -132,12 +149,13 @@ export interface Manipulator {
 }
 
 export interface ViewerCallbacks {
-  onPick(hit: PickResult | null): void;
+  /** `plane`: plano de origen bajo el puntero, cuando los planos están a la vista. */
+  onPick(hit: PickResult | null, plane: OriginPlane | null): void;
   onMeasure(points: readonly Vec3[]): void;
   /** Matriz de vista (para orientar el cubo de vistas), en cada cuadro dibujado. */
   onCamera(view: readonly number[]): void;
   /** Clic derecho sin arrastrar (el arrastre con el botón derecho desplaza la vista). */
-  onContext?(hit: PickResult | null, x: number, y: number): void;
+  onContext?(hit: PickResult | null, x: number, y: number, plane: OriginPlane | null): void;
   onPlane?(pick: PlanePick): void;
   /** Distancia nueva de la flecha; `done` al soltar. */
   onManipulate?(length: number, done: boolean): void;
@@ -187,7 +205,10 @@ function disposeTree(group: Group): void {
   for (const child of [...group.children]) {
     group.remove(child);
     child.traverse((o) => {
-      if (o instanceof Mesh || o instanceof LineSegments || o instanceof LineLoop) {
+      if (o instanceof Sprite) {
+        o.material.map?.dispose();
+        o.material.dispose();
+      } else if (o instanceof Mesh || o instanceof LineSegments || o instanceof LineLoop) {
         (o.geometry as BufferGeometry).dispose();
         const mat = o.material as Material | Material[];
         for (const m of Array.isArray(mat) ? mat : [mat]) m.dispose();
@@ -228,6 +249,12 @@ export class CadViewer {
   private readonly manipLayer = new Group();
   private planePicking = false;
   private hoverPlane: OriginPlane | null = null;
+  private planes: PlaneDisplay = { visible: false, selected: null, labels: { xy: 'XY', xz: 'XZ', yz: 'YZ' } };
+  /** Croquis en edición: la vista queda de frente a su plano, alineada con el editor 2D. */
+  private sketchPlacement: Placement | null = null;
+  private sketchView: SketchView | null = null;
+  private sketchCam: OrthographicCamera | null = null;
+  private beforeSketch: Vec3 | null = null;
   private manip: Manipulator | null = null;
   /** Arrastre de la flecha: `offset` = dónde se tomó respecto de la punta (sin saltos al empezar). */
   private manipDrag: { pointerId: number; length: number; offset: number } | null = null;
@@ -271,7 +298,7 @@ export class CadViewer {
   private showGrid = true;
   private needsCompile = true;
   private compiling = false;
-  private downAt: { x: number; y: number; t: number } | null = null;
+  private downAt: { x: number; y: number; t: number; secondary: boolean } | null = null;
   private hoverQueued = false;
   private disposed = false;
   private fitted = false;
@@ -395,6 +422,11 @@ export class CadViewer {
       changed = true;
     }
     if (changed) this.rebuild();
+    // Primera geometría de la pieza: se encuadra (antes la vista quedaba donde estaba).
+    if (changed && !this.fitted && !this.sketchPlacement && this.modelBox()) {
+      this.fitted = true;
+      this.fit();
+    }
   }
 
   setAppearance(partId: string, appearance: Appearance): void {
@@ -421,6 +453,9 @@ export class CadViewer {
     if (!this.fitted && this.modelBox()) {
       this.fit(false);
       this.fitted = true;
+    } else if (modeChanged && !this.fitted) {
+      // Pieza vacía: vista isométrica centrada en el origen, con los planos a la vista.
+      this.flyTo(VIEW_DIRECTIONS.iso, null, false);
     }
   }
 
@@ -581,48 +616,141 @@ export class CadViewer {
     this.requestRender();
   }
 
-  /** Modo «elige un plano»: muestra los planos de origen y acepta también caras de la pieza. */
+  /** Modo «elige un plano»: resalta los planos de origen y acepta también caras de la pieza. */
   setPlanePick(on: boolean): void {
     if (on === this.planePicking) return;
     this.planePicking = on;
     this.hoverPlane = null;
-    disposeTree(this.planeLayer);
-    if (on) {
-      const box = this.modelBox();
-      const span = box ? box.getSize(new Vector3()).length() * 0.75 : 80;
-      const size = Math.max(40, niceStep(span / 2) * 2);
-      const planes: [OriginPlane, (m: Mesh) => void][] = [
-        ['xy', () => undefined],
-        ['xz', (mesh) => mesh.rotateX(Math.PI / 2)],
-        ['yz', (mesh) => mesh.rotateY(Math.PI / 2)],
-      ];
-      for (const [plane, orient] of planes) {
-        const geo = new PlaneGeometry(size, size);
-        const mesh = new Mesh(
-          geo,
-          new MeshBasicMaterial({
-            color: PLANE,
-            transparent: true,
-            opacity: 0.1,
-            side: DoubleSide,
-            depthWrite: false,
-          }),
-        );
-        orient(mesh);
-        mesh.userData.plane = plane;
-        mesh.renderOrder = 6;
-        const edge = new LineSegments(
-          new EdgesGeometry(geo),
-          new LineBasicMaterial({ color: PLANE, transparent: true, opacity: 0.8 }),
-        );
-        edge.raycast = noRaycast;
-        mesh.add(edge);
-        this.planeLayer.add(mesh);
-      }
-    }
+    this.drawPlanes();
     this.renderer.domElement.style.cursor = on ? 'crosshair' : '';
+  }
+
+  /** Planos de origen permanentes (pieza vacía o «Mostrar planos»), con su nombre y selección. */
+  setPlanes(display: PlaneDisplay): void {
+    this.planes = display;
+    this.drawPlanes();
+  }
+
+  private get planesShown(): boolean {
+    return (this.planePicking || this.planes.visible) && this.spec?.mode === 'part' && !this.render.enabled;
+  }
+
+  private planeOpacity(plane: OriginPlane): number {
+    if (plane === this.hoverPlane) return 0.42;
+    if (plane === this.planes.selected) return 0.36;
+    return this.planePicking ? 0.2 : 0.13;
+  }
+
+  private drawPlanes(): void {
+    disposeTree(this.planeLayer);
     this.needsCompile = true;
     this.requestRender();
+    if (!this.planesShown) return;
+    const box = this.modelBox();
+    const span = box ? box.getSize(new Vector3()).length() * 0.75 : 80;
+    const size = Math.max(40, niceStep(span / 2) * 2);
+    const orient: Record<OriginPlane, (m: Mesh) => void> = {
+      xy: () => undefined,
+      xz: (mesh) => mesh.rotateX(Math.PI / 2),
+      yz: (mesh) => {
+        mesh.rotateZ(Math.PI / 2);
+        mesh.rotateX(Math.PI / 2);
+      },
+    };
+    for (const plane of ['xy', 'xz', 'yz'] as const) {
+      const geo = new PlaneGeometry(size, size);
+      const mesh = new Mesh(
+        geo,
+        new MeshBasicMaterial({
+          color: PLANE,
+          transparent: true,
+          opacity: this.planeOpacity(plane),
+          side: DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      orient[plane](mesh);
+      mesh.userData.plane = plane;
+      mesh.renderOrder = 6;
+      const edge = new LineSegments(
+        new EdgesGeometry(geo),
+        new LineBasicMaterial({ color: PLANE, transparent: true, opacity: 0.95 }),
+      );
+      edge.raycast = noRaycast;
+      const tag = planeTag(this.planes.labels[plane], size * 0.075);
+      // Esquina superior izquierda de cada plano, por dentro del borde.
+      tag.position.set(-size / 2, size / 2, 0);
+      mesh.add(edge, tag);
+      this.planeLayer.add(mesh);
+    }
+  }
+
+  /* ── Croquis sobre el modelo ─────────────────────────────────────────────────────────── */
+
+  /**
+   * Empieza a editar un croquis: la cámara gira hasta quedar de frente a su plano y después sigue el
+   * encuadre del editor 2D, con la pieza detrás. `null` = terminar y volver a la vista 3D anterior.
+   */
+  setSketchPlane(placement: Placement | null): void {
+    if (placement) {
+      if (!this.sketchPlacement) {
+        const d = this.camera.position.clone().sub(this.controls.target).normalize();
+        this.beforeSketch = [d.x, d.y, d.z];
+      }
+      this.sketchPlacement = placement;
+      const n = rotate([0, 0, 1], placement.rotation);
+      this.sketchCam = null;
+      // En los polos la órbita necesita una inclinación mínima (ver VIEW_DIRECTIONS).
+      this.flyTo(Math.abs(n[2]) > 0.999 ? [0, -0.0005, n[2]] : n, this.contentBox(), true);
+      this.updateSketchCam();
+      return;
+    }
+    if (!this.sketchPlacement) return;
+    this.sketchPlacement = null;
+    this.sketchView = null;
+    this.sketchCam = null;
+    const back = this.beforeSketch;
+    this.beforeSketch = null;
+    this.flyTo(back ?? VIEW_DIRECTIONS.iso, this.contentBox(), true);
+  }
+
+  setSketchView(view: SketchView): void {
+    this.sketchView = view;
+    this.updateSketchCam();
+  }
+
+  /** Cámara ortográfica que hace coincidir cada mm del croquis con el mismo píxel del editor 2D. */
+  private updateSketchCam(): void {
+    const p = this.sketchPlacement;
+    const v = this.sketchView;
+    // Mientras gira hacia el plano manda la animación; al terminar se llama de nuevo.
+    if (!p || !v || this.tween) return;
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    const reach = 20000;
+    const cam = (this.sketchCam ??= new OrthographicCamera(-1, 1, 1, -1, 1, 2 * reach));
+    cam.left = -v.x / v.z;
+    cam.right = (w - v.x) / v.z;
+    cam.top = v.y / v.z;
+    cam.bottom = -(h - v.y) / v.z;
+    const n = rotate([0, 0, 1], p.rotation);
+    cam.position.set(
+      p.position[0] + n[0] * reach,
+      p.position[1] + n[1] * reach,
+      p.position[2] + n[2] * reach,
+    );
+    cam.quaternion.setFromEuler(eulerOf(p.rotation));
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld(true);
+    this.requestRender();
+  }
+
+  /** Modelo más croquis visibles: así también se encuadra un croquis sin sólido. */
+  private contentBox(): Box3 | null {
+    const box = this.modelBox() ?? new Box3();
+    this.sketchLayer.updateMatrixWorld(true);
+    if (this.sketchLayer.children.length) box.expandByObject(this.sketchLayer);
+    return box.isEmpty() ? null : box;
   }
 
   setManipulator(manip: Manipulator | null): void {
@@ -693,27 +821,31 @@ export class CadViewer {
   private orthoHeight = 300;
 
   fit(animate = true): void {
-    const box = this.modelBox();
-    const dir = this.camera.position.clone().sub(this.controls.target).normalize();
+    const box = this.contentBox();
+    // Con un giro en curso cuenta la orientación de destino, no la de mitad de camino.
+    const tw = this.tween;
+    const dir = tw
+      ? new Vector3(...tw.to).sub(tw.targetTo).normalize()
+      : this.camera.position.clone().sub(this.controls.target).normalize();
     this.flyTo(dir.lengthSq() ? [dir.x, dir.y, dir.z] : VIEW_DIRECTIONS.iso, box, animate);
   }
 
   setView(view: ViewName): void {
-    this.flyTo(VIEW_DIRECTIONS[view], this.modelBox(), true);
+    this.flyTo(VIEW_DIRECTIONS[view], this.contentBox(), true);
   }
 
   private flyTo(direction: Vec3, box: Box3 | null, animate: boolean): void {
-    const b = box ?? new Box3(new Vector3(-50, -50, 0), new Vector3(50, 50, 50));
+    const b = box ?? new Box3(new Vector3(-45, -45, -45), new Vector3(45, 45, 45));
     const center = b.getCenter(new Vector3());
     const radius = Math.max(b.getSize(new Vector3()).length() / 2, 1);
     const dir = new Vector3(...direction).normalize();
     const fov = this.perspective.fov * DEG;
-    const distance = (radius / Math.sin(fov / 2)) * 1.08;
+    const distance = (radius / Math.sin(fov / 2)) * 1.22;
     this.perspective.near = Math.max(distance / 500, 0.05);
     this.perspective.far = distance * 40 + radius * 10;
     this.perspective.updateProjectionMatrix();
     const to: Vec3 = [center.x + dir.x * distance, center.y + dir.y * distance, center.z + dir.z * distance];
-    const height = radius * 2.25;
+    const height = radius * 2.5;
     const zoomTo = this.camera === this.ortho ? this.orthoHeight / height : 1;
     if (!animate || reducedMotion()) {
       this.camera.position.set(...to);
@@ -721,6 +853,8 @@ export class CadViewer {
       if (this.camera === this.ortho) this.ortho.zoom = zoomTo;
       this.onResize();
       this.controls.update();
+      this.tween = null;
+      this.updateSketchCam();
       this.requestRender();
       return;
     }
@@ -956,8 +1090,10 @@ export class CadViewer {
         this.ortho.updateProjectionMatrix();
       }
       this.controls.update();
-      if (t >= 1) this.tween = null;
-      else again = true;
+      if (t >= 1) {
+        this.tween = null;
+        this.updateSketchCam();
+      } else again = true;
       this.needsRender = true;
     }
     if (this.playing && this.spec?.mode === 'assembly') {
@@ -979,6 +1115,7 @@ export class CadViewer {
 
   private draw(): void {
     this.needsRender = false;
+    const camera = this.sketchCam ?? this.camera;
     // Luz de sombra ligada al modelo; el plano de sombra en la base.
     const box = this.modelBox();
     if (box && this.render.enabled) {
@@ -1014,13 +1151,13 @@ export class CadViewer {
         this.compiling = false;
         this.requestRender();
       };
-      this.renderer.compileAsync(this.scene, this.camera).then(finish, finish);
+      this.renderer.compileAsync(this.scene, camera).then(finish, finish);
       this.needsRender = true;
       return;
     }
-    this.renderer.render(this.scene, this.camera);
-    this.camera.updateMatrixWorld();
-    this.callbacks.onCamera(this.camera.matrixWorldInverse.elements);
+    this.renderer.render(this.scene, camera);
+    camera.updateMatrixWorld();
+    this.callbacks.onCamera(camera.matrixWorldInverse.elements);
     this.positionLabel();
   }
 
@@ -1036,6 +1173,7 @@ export class CadViewer {
     this.ortho.top = oh / 2;
     this.ortho.bottom = -oh / 2;
     this.ortho.updateProjectionMatrix();
+    this.updateSketchCam();
     this.requestRender();
   }
 
@@ -1114,6 +1252,7 @@ export class CadViewer {
     this.updateClip();
     this.applyMotion();
     this.updateGrid();
+    this.drawPlanes();
     this.requestRender();
   }
 
@@ -1391,19 +1530,30 @@ export class CadViewer {
     return first ? { plane: first.object.userData.plane as OriginPlane, distance: first.distance } : null;
   }
 
+  /** Lo que está más cerca bajo el puntero: una cara de la pieza o un plano de origen visible. */
+  private under(event: PointerEvent): { hit: PickResult | null; plane: OriginPlane | null } {
+    const face = this.pick(event);
+    const plane = this.planesShown ? this.pickPlane(event) : null;
+    return plane && (!face || plane.distance < face.distance)
+      ? { hit: null, plane: plane.plane }
+      : { hit: face?.hit ?? null, plane: null };
+  }
+
   private setHoverPlane(plane: OriginPlane | null): void {
     if (plane === this.hoverPlane) return;
     this.hoverPlane = plane;
     for (const child of this.planeLayer.children) {
       if (!(child instanceof Mesh)) continue;
-      (child.material as MeshBasicMaterial).opacity = child.userData.plane === plane ? 0.32 : 0.1;
+      (child.material as MeshBasicMaterial).opacity = this.planeOpacity(child.userData.plane as OriginPlane);
     }
     this.requestRender();
   }
 
   private readonly onPointerDown = (event: PointerEvent) => {
-    this.downAt = { x: event.clientX, y: event.clientY, t: performance.now() };
-    if (event.button !== 0 || !this.manip) return;
+    // En Mac, Control + clic es el clic derecho (llega como botón principal con ctrlKey).
+    const secondary = event.button === 2 || (event.button === 0 && event.ctrlKey);
+    this.downAt = { x: event.clientX, y: event.clientY, t: performance.now(), secondary };
+    if (secondary || event.button !== 0 || !this.manip) return;
     // ¿Se tomó la flecha de la extrusión?
     this.setPointer(event);
     this.raycaster.setFromCamera(this.pointer, this.camera);
@@ -1435,9 +1585,11 @@ export class CadViewer {
       return;
     }
     if (!down) return;
-    const still = Math.hypot(event.clientX - down.x, event.clientY - down.y) <= 5;
-    if (event.button === 2) {
-      if (still) this.callbacks.onContext?.(this.pick(event)?.hit ?? null, event.clientX, event.clientY);
+    const still = Math.hypot(event.clientX - down.x, event.clientY - down.y) <= (down.secondary ? 8 : 5);
+    if (down.secondary) {
+      if (!still) return;
+      const { hit, plane } = this.under(event);
+      this.callbacks.onContext?.(hit, event.clientX, event.clientY, plane);
       return;
     }
     if (event.button !== 0) return;
@@ -1459,7 +1611,8 @@ export class CadViewer {
       this.callbacks.onMeasure(this.measurePoints);
       return;
     }
-    this.callbacks.onPick(found?.hit ?? null);
+    const { hit, plane } = this.under(event);
+    this.callbacks.onPick(hit, plane);
   };
 
   private readonly onPointerMove = (event: PointerEvent) => {
@@ -1482,7 +1635,7 @@ export class CadViewer {
       const tris = [...this.geometries.values()].reduce((n, g) => n + g.mesh.stats.triangles, 0);
       if (tris > 400_000) return; // modelos enormes: sin preselección para no perder fluidez
       const found = this.pick(event);
-      if (this.planePicking) {
+      if (this.planesShown) {
         const plane = this.pickPlane(event);
         this.setHoverPlane(plane && (!found || plane.distance < found.distance) ? plane.plane : null);
       }
@@ -1497,6 +1650,7 @@ export class CadViewer {
   };
 
   private readonly onPointerLeave = () => {
+    this.setHoverPlane(null);
     if (!this.hoverFeature && !this.hoverInstance) return;
     this.hoverFeature = null;
     this.hoverInstance = null;
@@ -1547,6 +1701,35 @@ export class CadViewer {
 }
 
 /* ── Utilidades ──────────────────────────────────────────────────────────────────────────── */
+
+/** Nombre de un plano, dibujado como etiqueta que siempre mira a la cámara. */
+function planeTag(text: string, height: number): Sprite {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const font = '600 44px system-ui, sans-serif';
+  if (ctx) {
+    ctx.font = font;
+    canvas.width = Math.ceil(ctx.measureText(text).width) + 40;
+    canvas.height = 72;
+    ctx.font = font;
+    ctx.fillStyle = '#b45309';
+    ctx.beginPath();
+    ctx.roundRect(0, 0, canvas.width, canvas.height, 18);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 20, 38);
+  }
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  const sprite = new Sprite(
+    new SpriteMaterial({ map, depthTest: false, transparent: true, toneMapped: false }),
+  );
+  sprite.scale.set((height * canvas.width) / canvas.height, height, 1);
+  sprite.center.set(0, 1);
+  sprite.renderOrder = 7;
+  return sprite;
+}
 
 export function niceStep(raw: number): number {
   const p = 10 ** Math.floor(Math.log10(raw));
