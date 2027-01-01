@@ -28,12 +28,18 @@ const ready = (async () => {
   post({ type: 'failed', message: error instanceof Error ? error.message : String(error) });
 });
 
-const buffers = (m: PartMesh): Transferable[] => [
-  m.positions.buffer,
-  m.normals.buffer,
-  m.triFeature.buffer,
-  m.edges.buffer,
-];
+const buffers = (m: PartMesh): Transferable[] =>
+  [
+    m.positions.buffer,
+    m.normals.buffer,
+    m.triFeature.buffer,
+    m.edges.buffer,
+    m.pick.triFace.buffer,
+    m.pick.segments.buffer,
+    m.pick.segChain.buffer,
+    m.pick.segFaces.buffer,
+    // Un arreglo vacío puede ser compartido: transferirlo dos veces fallaría.
+  ].filter((b) => b.byteLength > 0);
 
 scope.onmessage = (event: MessageEvent<WorkerRequest>) => {
   void ready.then(() => {
@@ -73,6 +79,10 @@ function handle(req: WorkerRequest): void {
       for (const id of [...sent.keys()]) if (!alive.has(id)) sent.delete(id);
       unchanged.ms = performance.now() - started;
       post(unchanged, meshes.flatMap(buffers));
+      return;
+    }
+    if (req.type === 'regions') {
+      post({ type: 'regions', id: req.id, regions: k.regions(req.profile, req.quality) });
       return;
     }
     if (req.type === 'export') {

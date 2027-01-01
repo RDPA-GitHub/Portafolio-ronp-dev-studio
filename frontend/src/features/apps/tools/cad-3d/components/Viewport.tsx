@@ -24,7 +24,11 @@ import {
   webglAvailable,
   type Appearance,
   type DisplayStyle,
+  NO_MARKS,
   type Manipulator,
+  type Marks,
+  type PickFilter,
+  type RegionDisplay,
   type PickResult,
   type PlaneDisplay,
   type PlanePick,
@@ -68,6 +72,11 @@ interface Props {
   /** Plano del croquis en edición: la vista queda de frente a él. */
   readonly sketchPlane: Placement | null;
   readonly manipulator?: Manipulator | null;
+  /** Aristas y caras resaltadas, qué se puede elegir y zonas del croquis en curso. */
+  readonly marks?: Marks;
+  readonly pickFilter?: PickFilter;
+  readonly regions?: RegionDisplay | null;
+  readonly onRegion?: (index: number) => void;
   readonly onPlane?: (pick: PlanePick) => void;
   readonly onContext?: (hit: PickResult | null, x: number, y: number, plane: OriginPlane | null) => void;
   readonly onManipulate?: (length: number, done: boolean) => void;
@@ -119,12 +128,14 @@ export function Viewport(props: Props) {
   const planeRef = useRef(props.onPlane);
   const contextRef = useRef(props.onContext);
   const manipRef = useRef(props.onManipulate);
+  const regionRef = useRef(props.onRegion);
   useLayoutEffect(() => {
     pickRef.current = props.onPick;
     onViewerRef.current = props.onViewer;
     planeRef.current = props.onPlane;
     contextRef.current = props.onContext;
     manipRef.current = props.onManipulate;
+    regionRef.current = props.onRegion;
   });
 
   // Crear / destruir el visor.
@@ -139,6 +150,9 @@ export function Viewport(props: Props) {
       },
       onContext: (hit, x, y, plane) => {
         contextRef.current?.(hit, x, y, plane);
+      },
+      onRegion: (index) => {
+        regionRef.current?.(index);
       },
       onManipulate: (length, done) => {
         manipRef.current?.(length, done);
@@ -182,6 +196,12 @@ export function Viewport(props: Props) {
   useEffect(() => viewer.current?.setSketchPlane(sketchPlane), [sketchPlane]);
   const manipulator = props.manipulator ?? null;
   useEffect(() => viewer.current?.setManipulator(manipulator), [manipulator]);
+  const marks = props.marks ?? NO_MARKS;
+  const pickFilter = props.pickFilter ?? 'all';
+  const regions = props.regions ?? null;
+  useEffect(() => viewer.current?.setMarks(marks), [marks]);
+  useEffect(() => viewer.current?.setPickFilter(pickFilter), [pickFilter]);
+  useEffect(() => viewer.current?.setRegions(regions), [regions]);
   useEffect(() => viewer.current?.setTheme(dark), [dark]);
   useEffect(() => viewer.current?.setStyle(style), [style]);
   useEffect(() => viewer.current?.setProjection(projection), [projection]);

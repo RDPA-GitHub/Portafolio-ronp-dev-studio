@@ -53,9 +53,12 @@ import {
   type Texture,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { PartMesh } from './kernel';
-import type { Axis, Instance, Vec2, Vec3 } from './model';
+import type { Axis, EdgeRef, FaceRef, Instance, Vec2, Vec3 } from './model';
 import { rotate, type OriginPlane, type Placement } from './planes';
 
 /*
@@ -104,6 +107,38 @@ export type SceneSpec =
       readonly explode: number;
     };
 
+/** Arista elegida: su referencia para el documento y sus segmentos para dibujarla. */
+export interface PickedEdge {
+  readonly kind: 'edge';
+  readonly ref: EdgeRef;
+  readonly lines: readonly number[];
+}
+/** Cara elegida, con las aristas de su borde. */
+export interface PickedFace {
+  readonly kind: 'face';
+  readonly ref: FaceRef;
+  readonly tris: readonly number[];
+  readonly planar: boolean;
+  readonly borders: readonly PickedEdge[];
+}
+export type Picked = PickedEdge | PickedFace;
+
+/** Qué se puede elegir en la vista, según el comando en curso. */
+export type PickFilter = 'all' | 'edge' | 'face';
+
+/** Aristas y caras resaltadas (xyz seguidos, una lista por elemento). */
+export interface Marks {
+  readonly edges: readonly (readonly number[])[];
+  readonly faces: readonly (readonly number[])[];
+}
+export const NO_MARKS: Marks = { edges: [], faces: [] };
+
+/** Zonas del croquis que se pueden incluir o no en la extrusión. */
+export interface RegionDisplay {
+  readonly placement: Placement;
+  readonly items: readonly { readonly tris: readonly number[]; readonly on: boolean }[];
+}
+
 export interface PickResult {
   readonly partId: string;
   readonly featureId: string | null;
@@ -111,6 +146,12 @@ export interface PickResult {
   /** Punto y normal (en el mundo) de la cara tocada: sirven para croquizar sobre ella. */
   readonly point?: Vec3;
   readonly normal?: Vec3;
+  /** Arista o cara bajo el puntero (solo al modelar una pieza). */
+  readonly sub?: Picked;
+  /** Con Mayús o ⌘ se suma a la selección. */
+  readonly additive?: boolean;
+  /** Se tocó algo ya resaltado (índice en `Marks`). */
+  readonly marked?: { readonly kind: 'edge' | 'face'; readonly index: number };
 }
 
 /** Croquis dibujado en la vista 3D (líneas sobre su plano). */
@@ -146,6 +187,8 @@ export interface Manipulator {
   readonly origin: Vec3;
   readonly direction: Vec3;
   readonly length: number;
+  /** Admite distancias negativas (empujar una cara hacia dentro). */
+  readonly signed?: boolean;
 }
 
 export interface ViewerCallbacks {
@@ -157,6 +200,8 @@ export interface ViewerCallbacks {
   /** Clic derecho sin arrastrar (el arrastre con el botón derecho desplaza la vista). */
   onContext?(hit: PickResult | null, x: number, y: number, plane: OriginPlane | null): void;
   onPlane?(pick: PlanePick): void;
+  /** Clic en una zona del croquis (índice en `RegionDisplay.items`). */
+  onRegion?(index: number): void;
   /** Distancia nueva de la flecha; `done` al soltar. */
   onManipulate?(length: number, done: boolean): void;
 }
@@ -194,12 +239,17 @@ interface Tween {
 
 const DEG = Math.PI / 180;
 const SELECT = new Color('#1e88ff');
+/** Aristas y caras elegidas: cian, para que se distinga también en una pieza azul. */
+const MARK = new Color('#00e0ff');
 const HOVER = new Color('#ff9a1f');
 const SKETCH = new Color('#0b7a75');
 const SKETCH_ACTIVE = new Color('#1e88ff');
 /** Flecha de la extrusión: naranja, para destacar sobre la pieza (azul por defecto). */
 const MANIP = new Color('#ff7a1a');
 const PLANE = new Color('#f59e0b');
+const REGION = new Color('#16a34a');
+/** Distancia (px) a la que el puntero toma una arista. */
+const EDGE_PX = 8;
 
 function disposeTree(group: Group): void {
   for (const child of [...group.children]) {
@@ -247,6 +297,13 @@ export class CadViewer {
   private readonly sketchLayer = new Group();
   private readonly planeLayer = new Group();
   private readonly manipLayer = new Group();
+  private readonly markLayer = new Group();
+  private readonly hoverLayer = new Group();
+  private readonly regionLayer = new Group();
+  private marks: Marks = NO_MARKS;
+  private pickFilter: PickFilter = 'all';
+  private hoverSub = '';
+  private hoverRegion = -1;
   private planePicking = false;
   private hoverPlane: OriginPlane | null = null;
   private planes: PlaneDisplay = { visible: false, selected: null, labels: { xy: 'XY', xz: 'XZ', yz: 'YZ' } };
@@ -286,7 +343,6 @@ export class CadViewer {
   private section: SectionState = { enabled: false, axis: 'x', offset: 0.5, flip: false };
   private selectedFeature: string | null = null;
   private selectedInstance: string | null = null;
-  private hoverFeature: string | null = null;
   private hoverInstance: string | null = null;
   private measuring = false;
   private measurePoints: Vec3[] = [];
@@ -344,6 +400,9 @@ export class CadViewer {
       this.overlay,
       this.sketchLayer,
       this.planeLayer,
+      this.regionLayer,
+      this.markLayer,
+      this.hoverLayer,
       this.manipLayer,
       this.ground,
     );
@@ -421,7 +480,11 @@ export class CadViewer {
       this.geometries.delete(id);
       changed = true;
     }
-    if (changed) this.rebuild();
+    if (changed) {
+      // La cara o arista bajo el puntero era de la malla anterior.
+      this.setHoverSub(null, '');
+      this.rebuild();
+    }
     // Primera geometría de la pieza: se encuadra (antes la vista quedaba donde estaba).
     if (changed && !this.fitted && !this.sketchPlacement && this.modelBox()) {
       this.fitted = true;
@@ -753,6 +816,205 @@ export class CadViewer {
     return box.isEmpty() ? null : box;
   }
 
+  /* ── Selección de caras, aristas y zonas ─────────────────────────────────────────────── */
+
+  setPickFilter(filter: PickFilter): void {
+    this.pickFilter = filter;
+    this.setHoverSub(null, '');
+  }
+
+  /** Resalta las aristas y caras elegidas. */
+  setMarks(marks: Marks): void {
+    const had = this.marks.edges.length + this.marks.faces.length > 0;
+    this.marks = marks;
+    disposeTree(this.markLayer);
+    marks.faces.forEach((tris) => {
+      if (tris.length) this.markLayer.add(faceOverlay(tris, MARK, 0.55));
+    });
+    marks.edges.forEach((lines) => {
+      if (lines.length) this.markLayer.add(edgeOverlay(lines, MARK, 5));
+    });
+    this.needsCompile = true;
+    if (had !== marks.edges.length + marks.faces.length > 0) this.repaintAll();
+    else this.requestRender();
+  }
+
+  setRegions(display: RegionDisplay | null): void {
+    disposeTree(this.regionLayer);
+    this.hoverRegion = -1;
+    display?.items.forEach(({ tris, on }, i) => {
+      const flat: number[] = [];
+      for (let k = 0; k < tris.length; k += 2) flat.push(tris[k]!, tris[k + 1]!, 0);
+      const mesh = faceOverlay(flat, on ? REGION : SKETCH_ACTIVE, on ? 0.5 : 0.14);
+      const mat = mesh.material as MeshBasicMaterial;
+      // Siempre a la vista, aunque la vista previa del sólido lo cubra.
+      mat.depthTest = false;
+      mesh.userData = { region: i, opacity: mat.opacity };
+      mesh.renderOrder = 7;
+      mesh.position.set(...display.placement.position);
+      mesh.quaternion.setFromEuler(eulerOf(display.placement.rotation));
+      mesh.updateMatrixWorld(true);
+      this.regionLayer.add(mesh);
+    });
+    this.needsCompile = true;
+    this.requestRender();
+  }
+
+  private regionAt(event: PointerEvent): number {
+    if (!this.regionLayer.children.length) return -1;
+    this.setPointer(event);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const hit = this.raycaster.intersectObjects(this.regionLayer.children, false)[0];
+    return hit ? (hit.object.userData.region as number) : -1;
+  }
+
+  private setHoverRegion(index: number): void {
+    if (index === this.hoverRegion) return;
+    this.hoverRegion = index;
+    for (const child of this.regionLayer.children) {
+      if (!(child instanceof Mesh)) continue;
+      const { region, opacity } = child.userData as { region: number; opacity: number };
+      (child.material as MeshBasicMaterial).opacity = opacity + (region === index ? 0.25 : 0);
+    }
+    this.renderer.domElement.style.cursor = index >= 0 ? 'pointer' : '';
+    this.requestRender();
+  }
+
+  /** Segmentos a menos de `EDGE_PX` del puntero, del más cercano al más lejano. */
+  private nearSegments(event: PointerEvent, lines: ArrayLike<number>): { index: number; point: Vector3 }[] {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const px = event.clientX - rect.left;
+    const py = event.clientY - rect.top;
+    const e = new Matrix4().multiplyMatrices(
+      this.camera.projectionMatrix,
+      this.camera.matrixWorldInverse,
+    ).elements;
+    const project = (i: number) => {
+      const [x, y, z] = [lines[i]!, lines[i + 1]!, lines[i + 2]!];
+      const w = e[3] * x + e[7] * y + e[11] * z + e[15];
+      return {
+        w,
+        x: (((e[0] * x + e[4] * y + e[8] * z + e[12]) / w + 1) / 2) * rect.width,
+        y: ((1 - (e[1] * x + e[5] * y + e[9] * z + e[13]) / w) / 2) * rect.height,
+      };
+    };
+    const found: { d: number; index: number; t: number }[] = [];
+    for (let i = 0; i + 5 < lines.length; i += 6) {
+      const a = project(i);
+      const b = project(i + 3);
+      if (a.w <= 0 || b.w <= 0) continue; // detrás de la cámara
+      const l2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+      const s = l2 ? Math.min(1, Math.max(0, ((px - a.x) * (b.x - a.x) + (py - a.y) * (b.y - a.y)) / l2)) : 0;
+      const d = Math.hypot(a.x + (b.x - a.x) * s - px, a.y + (b.y - a.y) * s - py);
+      // El punto de la pantalla corresponde a otro punto del segmento por la perspectiva.
+      if (d <= EDGE_PX) found.push({ d, index: i / 6, t: s / b.w / ((1 - s) / a.w + s / b.w) });
+    }
+    return found
+      .sort((a, b) => a.d - b.d)
+      .map(({ index, t }) => {
+        const at = (k: number) =>
+          lines[index * 6 + k]! + (lines[index * 6 + k + 3]! - lines[index * 6 + k]!) * t;
+        return { index, point: new Vector3(at(0), at(1), at(2)) };
+      });
+  }
+
+  /** ¿Se ve el punto desde la cámara, o lo tapa la pieza? */
+  private visible(point: Vector3): boolean {
+    if (this.section.enabled && this.clip.distanceToPoint(point) < -1e-6) return false;
+    const ndc = point.clone().project(this.camera);
+    this.raycaster.setFromCamera(new Vector2(ndc.x, ndc.y), this.camera);
+    const { origin, direction } = this.raycaster.ray;
+    const reach = point.clone().sub(origin).dot(direction);
+    const box = this.modelBox();
+    const slack = Math.max(0.02, (box?.getSize(new Vector3()).length() ?? 10) * 0.004);
+    const first = this.firstHit();
+    return !first || first.distance >= reach - slack;
+  }
+
+  /** Arista visible bajo el puntero (índice de cadena), o −1. */
+  private edgeAt(event: PointerEvent): number {
+    const data = this.partGeometry()?.mesh.pick;
+    if (!data || this.pickFilter === 'face') return -1;
+    const tried = new Set<number>();
+    for (const { index, point } of this.nearSegments(event, data.segments)) {
+      const chain = data.segChain[index]!;
+      if (tried.has(chain)) continue;
+      if (tried.size >= 4) break;
+      tried.add(chain);
+      if (this.visible(point)) return chain;
+    }
+    return -1;
+  }
+
+  private partGeometry(): PartGeometry | undefined {
+    return this.spec?.mode === 'part' ? this.geometries.get(this.spec.partId) : undefined;
+  }
+
+  private pickedEdge(chain: number): PickedEdge | null {
+    const data = this.partGeometry()?.mesh.pick;
+    const ref = data?.edges[chain];
+    if (!data || !ref) return null;
+    const lines: number[] = [];
+    data.segChain.forEach((c, i) => {
+      if (c === chain) for (let k = 0; k < 6; k++) lines.push(data.segments[i * 6 + k]!);
+    });
+    return { kind: 'edge', ref, lines };
+  }
+
+  private faceTriangles(face: number): number[] {
+    const g = this.partGeometry();
+    const out: number[] = [];
+    g?.mesh.pick.triFace.forEach((f, t) => {
+      if (f === face) for (let k = 0; k < 9; k++) out.push(g.mesh.positions[t * 9 + k]!);
+    });
+    return out;
+  }
+
+  private pickedFace(face: number, hit: PickResult): PickedFace | null {
+    const data = this.partGeometry()?.mesh.pick;
+    if (!data || face < 0 || !hit.point || !hit.normal) return null;
+    const chains = new Set<number>();
+    data.segChain.forEach((c, i) => {
+      if (data.segFaces[i * 2] === face || data.segFaces[i * 2 + 1] === face) chains.add(c);
+    });
+    return {
+      kind: 'face',
+      ref: { p: hit.point, n: hit.normal, ...(hit.featureId ? { f: hit.featureId } : {}) },
+      tris: this.faceTriangles(face),
+      planar: data.planar[face] === 1,
+      borders: [...chains].map((c) => this.pickedEdge(c)).filter((x) => x !== null),
+    };
+  }
+
+  /** ¿El puntero está sobre algo ya resaltado? */
+  private markAt(event: PointerEvent, reach: number): PickResult['marked'] {
+    for (const [index, lines] of this.marks.edges.entries())
+      if (this.nearSegments(event, lines).length) return { kind: 'edge', index };
+    this.setPointer(event);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const { ray } = this.raycaster;
+    const v = [new Vector3(), new Vector3(), new Vector3()] as const;
+    for (const [index, tris] of this.marks.faces.entries())
+      for (let i = 0; i < tris.length; i += 9) {
+        v.forEach((p, k) => p.set(tris[i + k * 3]!, tris[i + k * 3 + 1]!, tris[i + k * 3 + 2]));
+        const at = ray.intersectTriangle(v[0], v[1], v[2], false, new Vector3());
+        if (at && at.distanceTo(ray.origin) <= reach + 0.05) return { kind: 'face', index };
+      }
+    return undefined;
+  }
+
+  /** Resalta lo que se elegiría con un clic. */
+  private setHoverSub(overlay: (() => Mesh) | null, key: string): void {
+    if (key === this.hoverSub) return;
+    this.hoverSub = key;
+    disposeTree(this.hoverLayer);
+    if (overlay) {
+      this.hoverLayer.add(overlay());
+      this.needsCompile = true;
+    }
+    this.requestRender();
+  }
+
   setManipulator(manip: Manipulator | null): void {
     this.manip = manip;
     if (this.manipDrag) return; // durante el arrastre la flecha ya sigue al puntero
@@ -1041,6 +1303,9 @@ export class CadViewer {
     disposeTree(this.sketchLayer);
     disposeTree(this.planeLayer);
     disposeTree(this.manipLayer);
+    disposeTree(this.markLayer);
+    disposeTree(this.hoverLayer);
+    disposeTree(this.regionLayer);
     for (const g of this.geometries.values()) {
       g.geometry.dispose();
       g.edges.dispose();
@@ -1426,15 +1691,15 @@ export class CadViewer {
     const base = new Color(look?.color ?? '#9aa4b0');
     const partMode = this.spec?.mode === 'part';
     const sel = partMode && this.selectedFeature ? g.mesh.featureIds.indexOf(this.selectedFeature) : -1;
-    const hov = partMode && this.hoverFeature ? g.mesh.featureIds.indexOf(this.hoverFeature) : -1;
     const tri = g.mesh.triFeature;
     const c = g.colors;
     const blend = (target: Color, k: number) => base.clone().lerp(target, k);
-    const selC = blend(SELECT, 0.62);
-    const hovC = blend(HOVER, 0.5);
+    // Con una cara o arista elegida, la operación a la que pertenece queda apenas teñida.
+    const marked = this.marks.edges.length + this.marks.faces.length > 0;
+    const selC = blend(SELECT, marked ? 0.16 : 0.62);
     for (let t = 0; t < tri.length; t++) {
       const f = tri[t];
-      const color = f === sel && sel >= 0 ? selC : f === hov && hov >= 0 ? hovC : base;
+      const color = f === sel && sel >= 0 ? selC : base;
       for (let k = 0; k < 3; k++) {
         const o = t * 9 + k * 3;
         c[o] = color.r;
@@ -1490,15 +1755,22 @@ export class CadViewer {
     );
   }
 
-  private pick(event: PointerEvent): { hit: PickResult; point: Vector3; distance: number } | null {
-    this.setPointer(event);
-    this.raycaster.setFromCamera(this.pointer, this.camera);
+  /** Primer punto de la pieza que toca el rayo actual. */
+  private firstHit() {
     const targets: Object3D[] = [];
     this.model.traverse((o) => {
       if (o instanceof Mesh && o.userData.primary) targets.push(o);
     });
     const hits = this.raycaster.intersectObjects(targets, false);
-    const first = hits.find((h) => !this.section.enabled || this.clip.distanceToPoint(h.point) >= -1e-6);
+    return hits.find((h) => !this.section.enabled || this.clip.distanceToPoint(h.point) >= -1e-6);
+  }
+
+  private pick(
+    event: PointerEvent,
+  ): { hit: PickResult; point: Vector3; distance: number; face: number } | null {
+    this.setPointer(event);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const first = this.firstHit();
     if (first?.faceIndex == null) return null;
     const data = first.object.userData as { partId: string; instanceId: string | null };
     const g = this.geometries.get(data.partId);
@@ -1518,6 +1790,7 @@ export class CadViewer {
       },
       point: first.point,
       distance: first.distance,
+      face: g?.mesh.pick.triFace[first.faceIndex] ?? -1,
     };
   }
 
@@ -1534,9 +1807,22 @@ export class CadViewer {
   private under(event: PointerEvent): { hit: PickResult | null; plane: OriginPlane | null } {
     const face = this.pick(event);
     const plane = this.planesShown ? this.pickPlane(event) : null;
-    return plane && (!face || plane.distance < face.distance)
-      ? { hit: null, plane: plane.plane }
-      : { hit: face?.hit ?? null, plane: null };
+    if (plane && (!face || plane.distance < face.distance)) return { hit: null, plane: plane.plane };
+    if (this.spec?.mode !== 'part') return { hit: face?.hit ?? null, plane: null };
+    const marked = this.markAt(event, face?.distance ?? Infinity);
+    const chain = this.edgeAt(event);
+    const sub = chain >= 0 ? this.pickedEdge(chain) : face ? this.pickedFace(face.face, face.hit) : null;
+    if (!face && !sub && !marked) return { hit: null, plane: null };
+    const hit = face?.hit ?? { partId: this.spec.partId, featureId: null, instanceId: null };
+    return {
+      hit: {
+        ...hit,
+        ...(sub ? { sub } : {}),
+        ...(marked ? { marked } : {}),
+        additive: event.shiftKey || event.metaKey,
+      },
+      plane: null,
+    };
   }
 
   private setHoverPlane(plane: OriginPlane | null): void {
@@ -1552,7 +1838,7 @@ export class CadViewer {
   private readonly onPointerDown = (event: PointerEvent) => {
     // En Mac, Control + clic es el clic derecho (llega como botón principal con ctrlKey).
     const secondary = event.button === 2 || (event.button === 0 && event.ctrlKey);
-    this.downAt = { x: event.clientX, y: event.clientY, t: performance.now(), secondary };
+    this.downAt = { x: event.clientX, y: event.clientY, t: event.timeStamp, secondary };
     if (secondary || event.button !== 0 || !this.manip) return;
     // ¿Se tomó la flecha de la extrusión?
     this.setPointer(event);
@@ -1580,9 +1866,14 @@ export class CadViewer {
       const length = this.manipDrag.length;
       this.manipDrag = null;
       this.controls.enabled = true;
-      this.callbacks.onManipulate?.(length, true);
+      // Un clic sin arrastrar sobre la flecha es para lo que hay debajo (una zona, una arista…).
+      const moved =
+        !down ||
+        length !== this.manip?.length ||
+        Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5;
+      if (moved) this.callbacks.onManipulate?.(length, true);
       this.drawManipulator();
-      return;
+      if (moved) return;
     }
     if (!down) return;
     const still = Math.hypot(event.clientX - down.x, event.clientY - down.y) <= (down.secondary ? 8 : 5);
@@ -1593,7 +1884,7 @@ export class CadViewer {
       return;
     }
     if (event.button !== 0) return;
-    if (!still || performance.now() - down.t > 600) return;
+    if (!still || event.timeStamp - down.t > 600) return;
     if (this.planePicking) {
       const plane = this.pickPlane(event);
       const face = this.pick(event);
@@ -1601,6 +1892,13 @@ export class CadViewer {
         this.callbacks.onPlane?.({ kind: 'face', point: face.hit.point, normal: face.hit.normal });
       else if (plane) this.callbacks.onPlane?.({ kind: 'origin', plane: plane.plane });
       return;
+    }
+    if (!this.measuring) {
+      const region = this.regionAt(event);
+      if (region >= 0) {
+        this.callbacks.onRegion?.(region);
+        return;
+      }
     }
     const found = this.pick(event);
     if (this.measuring) {
@@ -1620,7 +1918,8 @@ export class CadViewer {
       const t = this.axisParam(event);
       if (t === null) return;
       // Pasos de 0,5 mm (como el ajuste a la rejilla), nunca por debajo de 0,1 mm.
-      const length = Math.max(0.1, Math.round((t - this.manipDrag.offset) * 2) / 2);
+      const raw = Math.round((t - this.manipDrag.offset) * 2) / 2;
+      const length = this.manip?.signed ? raw : Math.max(0.1, raw);
       if (length === this.manipDrag.length) return;
       this.manipDrag.length = length;
       this.drawManipulator(length);
@@ -1639,20 +1938,40 @@ export class CadViewer {
         const plane = this.pickPlane(event);
         this.setHoverPlane(plane && (!found || plane.distance < found.distance) ? plane.plane : null);
       }
-      const feature = this.spec?.mode === 'part' ? (found?.hit.featureId ?? null) : null;
+      if (this.spec?.mode === 'part') {
+        // Al modelar se resalta la arista o la cara concreta, no la operación entera.
+        const region = this.regionAt(event);
+        this.setHoverRegion(region);
+        if (region >= 0 || this.hoverPlane || this.planePicking) this.setHoverSub(null, '');
+        else {
+          const chain = this.edgeAt(event);
+          const face = found?.face ?? -1;
+          if (chain >= 0)
+            this.setHoverSub(
+              () => edgeOverlay(this.pickedEdge(chain)?.lines ?? [], HOVER, 4),
+              `e${String(chain)}`,
+            );
+          else if (face >= 0)
+            this.setHoverSub(() => faceOverlay(this.faceTriangles(face), HOVER, 0.4), `f${String(face)}`);
+          else this.setHoverSub(null, '');
+          this.renderer.domElement.style.cursor = chain >= 0 || face >= 0 ? 'pointer' : '';
+        }
+        if (region < 0 && this.planePicking) this.renderer.domElement.style.cursor = 'crosshair';
+        return;
+      }
       const instance = this.spec?.mode === 'assembly' ? (found?.hit.instanceId ?? null) : null;
-      if (feature === this.hoverFeature && instance === this.hoverInstance) return;
-      this.hoverFeature = feature;
+      if (instance === this.hoverInstance) return;
       this.hoverInstance = instance;
-      this.renderer.domElement.style.cursor = this.planePicking ? 'crosshair' : found ? 'pointer' : '';
+      this.renderer.domElement.style.cursor = found ? 'pointer' : '';
       this.repaintAll();
     });
   };
 
   private readonly onPointerLeave = () => {
     this.setHoverPlane(null);
-    if (!this.hoverFeature && !this.hoverInstance) return;
-    this.hoverFeature = null;
+    this.setHoverSub(null, '');
+    this.setHoverRegion(-1);
+    if (!this.hoverInstance) return;
     this.hoverInstance = null;
     this.repaintAll();
   };
@@ -1698,6 +2017,37 @@ export class CadViewer {
     const h = this.container.clientHeight;
     this.label.style.transform = `translate(${((mid.x + 1) / 2) * w}px, ${((1 - mid.y) / 2) * h}px) translate(-50%, -140%)`;
   }
+}
+
+/* ── Resaltados ──────────────────────────────────────────────────────────────────────────── */
+
+function edgeOverlay(lines: readonly number[], color: Color, width: number): Mesh {
+  const geo = new LineSegmentsGeometry();
+  geo.setPositions([...lines]);
+  const line = new LineSegments2(geo, new LineMaterial({ color, linewidth: width, depthTest: false }));
+  line.renderOrder = 9;
+  line.raycast = noRaycast;
+  return line;
+}
+
+function faceOverlay(tris: readonly number[], color: Color, opacity: number): Mesh {
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute([...tris], 3));
+  const mesh = new Mesh(
+    geo,
+    new MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      side: DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+  );
+  mesh.renderOrder = 5;
+  return mesh;
 }
 
 /* ── Utilidades ──────────────────────────────────────────────────────────────────────────── */

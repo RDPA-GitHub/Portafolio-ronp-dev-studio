@@ -28,6 +28,7 @@ import { format } from '../../../../../i18n/config';
 import { STANDARD_SCALES, scaleLabel } from '../lib/drawing';
 import type { FeatureIssue, Interference, PartMesh } from '../lib/kernel';
 import {
+  isRepeatable,
   AXES,
   FEATURE_SPECS,
   MATERIAL_IDS,
@@ -47,6 +48,7 @@ import {
   type Quality,
 } from '../lib/model';
 import type { Environment, RenderSettings } from '../lib/viewer';
+import { hasDraft } from '../lib/workflow';
 import type { CadTexts } from '../texts';
 import { must } from '../lib/document';
 import { formatNumber } from '../lib/numbers';
@@ -96,6 +98,8 @@ interface FeaturePanelProps {
   readonly issue: FeatureIssue | undefined;
   readonly onChange: (fn: (f: Feature) => Feature, key: string) => void;
   readonly onEditSketch: () => void;
+  /** Abre el panel de la operación (zonas, aristas o caras elegidas). */
+  readonly onEditOperation: () => void;
   readonly onDuplicate: () => void;
   readonly onRemove: () => void;
   readonly onMove: (direction: -1 | 1) => void;
@@ -191,10 +195,23 @@ export function FeaturePanel(p: FeaturePanelProps) {
             );
           })}
         </div>
-      ) : spec.ops.length === 0 ? (
+      ) : spec.group === 'pattern' ? (
         <p className={styles.fieldHint}>{tx.ops.inherited}</p>
       ) : null}
 
+      {hasDraft(f.kind) && (
+        <button
+          type="button"
+          className={spec.group === 'modify' ? styles.primaryButton : styles.ghostButton}
+          data-full
+          onClick={p.onEditOperation}
+        >
+          <Icon aria-hidden="true" />
+          {spec.group === 'modify'
+            ? tx.modify.editSelection
+            : format(tx.menu.edit, { kind: tx.kinds[f.kind] })}
+        </button>
+      )}
       {spec.profile && (
         <button type="button" className={styles.primaryButton} data-full onClick={p.onEditSketch}>
           <PenTool aria-hidden="true" />
@@ -238,7 +255,7 @@ export function FeaturePanel(p: FeaturePanelProps) {
               if (ps.kind === 'source') {
                 const options = p.features
                   .slice(0, index)
-                  .filter((x) => FEATURE_SPECS[x.kind].group !== 'pattern' && !x.suppressed)
+                  .filter((x) => isRepeatable(x.kind) && !x.suppressed)
                   .map((x) => ({ value: x.id, label: x.name }));
                 return (
                   <SelectField

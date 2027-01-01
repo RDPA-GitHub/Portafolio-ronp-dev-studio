@@ -14,6 +14,7 @@ import { useId, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from 'r
 import type { FeatureIssue } from '../lib/kernel';
 import { ORIGIN_PLANES, type OriginPlane } from '../lib/planes';
 import { FEATURE_SPECS, type Feature, type Instance, type Part } from '../lib/model';
+import { hasDraft } from '../lib/workflow';
 import type { CadTexts } from '../texts';
 import { FEATURE_ICONS } from './Ribbon';
 import styles from '../Cad3dApp.module.css';
@@ -237,7 +238,7 @@ function FeatureRow({
   const pattern = spec.group === 'pattern';
   const Op = OP_ICON[f.op];
   const SketchIcon = FEATURE_ICONS.sketch;
-  const operation = f.kind === 'extrude' || f.kind === 'revolve';
+  const operation = hasDraft(f.kind);
   return (
     <li
       className={styles.treeItem}
@@ -270,7 +271,7 @@ function FeatureRow({
           {f.name}
           {f.suppressed && <span className={styles.srOnly}> ({tx.tree.suppressed})</span>}
         </span>
-        {!pattern && !spec.construction && (
+        {!pattern && spec.group !== 'modify' && !spec.construction && (
           <span className={styles.opBadge} data-op={f.op} title={tx.ops[f.op]}>
             <Op aria-label={tx.ops[f.op]} />
           </span>

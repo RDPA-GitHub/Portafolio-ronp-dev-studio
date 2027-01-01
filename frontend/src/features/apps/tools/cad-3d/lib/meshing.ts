@@ -10,6 +10,7 @@ import type { Vec3 } from './model';
 
 const CREASE_COS = Math.cos((30 * Math.PI) / 180);
 const EDGE_COS = Math.cos((20 * Math.PI) / 180);
+const SEAM_COS = Math.cos((1 * Math.PI) / 180);
 
 export interface RenderData {
   readonly positions: Float32Array;
@@ -60,6 +61,8 @@ export function buildRenderData(
   verts: ArrayLike<number>,
   stride: number,
   tris: ArrayLike<number>,
+  /** Operación de cada triángulo: también se dibuja la línea donde un redondeo se encuentra con la cara. */
+  owner?: ArrayLike<number>,
 ): RenderData {
   const triCount = tris.length / 3;
   const vertCount = verts.length / stride;
@@ -132,7 +135,7 @@ export function buildRenderData(
         fn[t * 4]! * fn[other * 4]! +
         fn[t * 4 + 1]! * fn[other * 4 + 1]! +
         fn[t * 4 + 2]! * fn[other * 4 + 2]!;
-      if (dot < EDGE_COS) {
+      if (dot < EDGE_COS || (owner && dot < SEAM_COS && owner[t] !== owner[other])) {
         edges.push(verts[lo * stride]!, verts[lo * stride + 1]!, verts[lo * stride + 2]!);
         edges.push(verts[hi * stride]!, verts[hi * stride + 1]!, verts[hi * stride + 2]!);
       }

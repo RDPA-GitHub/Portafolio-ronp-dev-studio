@@ -33,12 +33,15 @@ import { Ribbon, type ExportFormat, type Mode } from './components/Ribbon';
 import { SketchEditor, SketchShapePanel } from './components/SketchEditor';
 import { TemplateDialog } from './components/TemplateDialog';
 import { FeatureDialog } from './components/FeatureDialog';
+import { ModifyDialog } from './components/ModifyDialog';
 import { MarkingMenu, type MarkingMenuSpec } from './components/MarkingMenu';
 import {
   assemblyMenu,
   draftMenu,
+  edgeMenu,
   emptyMenu,
   featureMenu,
+  pickItems,
   planeMenu,
   type MenuActions,
 } from './components/contextMenus';
@@ -74,11 +77,12 @@ import {
   toStl,
   type ExportItem,
 } from './lib/exporters';
-import type { Interference, PartMesh } from './lib/kernel';
+import type { Interference, PartMesh, SketchRegion } from './lib/kernel';
 import { createKernelClient, type KernelClient } from './lib/kernelClient';
 import {
   dependents,
   FEATURE_SPECS,
+  isRepeatable,
   LIMITS,
   MATERIALS,
   newFeature,
@@ -88,6 +92,7 @@ import {
   num,
   openSketches,
   type CadDocument,
+  type EdgeRef,
   type Feature,
   type FeatureKind,
   type Instance,
@@ -98,7 +103,10 @@ import { templateDocument, type TemplateId, type TemplateNames } from './lib/tem
 import type {
   Appearance,
   CadViewer,
+  Marks,
+  Picked,
   PickResult,
+  RegionDisplay,
   PlaneDisplay,
   PlanePick,
   RenderSettings,
@@ -110,12 +118,28 @@ import { mateFaces, type FacePick, type MateKind } from './lib/mate';
 import {
   matchOriginPlane,
   originPlacement,
+  type Placement,
   placementOnPlane,
   worldToSketch,
   type OriginPlane,
 } from './lib/planes';
-import { cloneProfile, shapeContour } from './lib/sketch';
-import { applyDraft, cutFlip, extrudeManipulator, type DraftKind, type FeatureDraft } from './lib/workflow';
+import { cloneProfile, inTriangles, shapeContour } from './lib/sketch';
+import {
+  applyDraft,
+  circleCenter,
+  cutFlip,
+  draftReady,
+  extrudeManipulator,
+  faceManipulator,
+  hasDraft,
+  holePlacement,
+  isModify,
+  picksEdges,
+  previewDraft,
+  type DraftKind,
+  type FeatureDraft,
+  type ModifyKind,
+} from './lib/workflow';
 import { CAD_TEXTS, type CadTexts } from './texts';
 import styles from './Cad3dApp.module.css';
 
@@ -126,6 +150,21 @@ interface Notice {
   readonly kind: 'ok' | 'error' | 'info';
   readonly text: string;
 }
+
+const NO_PICKS: readonly Picked[] = [];
+/** ¿Es la misma arista o cara? (misma malla: basta comparar su geometría) */
+const samePick = (a: Picked, b: Picked) => {
+  const x = a.kind === 'edge' ? a.lines : a.tris;
+  const y = b.kind === 'edge' ? b.lines : b.tris;
+  return a.kind === b.kind && x.length === y.length && x.slice(0, 9).every((v, i) => v === y[i]);
+};
+const sameEdge = (a: EdgeRef, b: EdgeRef) =>
+  JSON.stringify([a.p, a.n1, a.n2]) === JSON.stringify([b.p, b.n1, b.n2]);
+/** Aristas de lo elegido: las sueltas y el borde de cada cara. */
+const edgesOf = (items: readonly Picked[]): EdgeRef[] =>
+  items
+    .flatMap((x) => (x.kind === 'edge' ? [x.ref] : x.borders.map((b) => b.ref)))
+    .filter((r, i, all) => all.findIndex((q) => sameEdge(q, r)) === i);
 
 const templateNames = (tx: CadTexts): TemplateNames => ({
   part: tx.partName,
@@ -140,6 +179,10 @@ const templateNames = (tx: CadTexts): TemplateNames => ({
 /** Copia profunda de una pieza con identificadores nuevos (y referencias de patrones reasignadas). */
 function clonePart(part: Part, name: string): Part {
   const ids = new Map(part.features.map((f) => [f.id, newId('f')]));
+  const owner = (key: 'f' | 'f1' | 'f2', id: string | undefined) => {
+    const next = id === undefined ? undefined : ids.get(id);
+    return next ? { [key]: next } : {};
+  };
   return {
     ...part,
     id: newId('p'),
@@ -152,8 +195,19 @@ function clonePart(part: Part, name: string): Part {
           ? { ...f.params, source: must(ids.get(f.params.source)) }
           : f.params,
       ...(f.profile ? { profile: cloneProfile(f.profile) } : {}),
+      ...(f.edges
+        ? { edges: f.edges.map((e) => ({ ...e, ...owner('f1', e.f1), ...owner('f2', e.f2) })) }
+        : {}),
+      ...(f.faces ? { faces: f.faces.map((e) => ({ ...e, ...owner('f', e.f) })) } : {}),
     })),
   };
+}
+
+/** Plano del croquis en edición (estable mientras solo cambian las figuras). */
+function useSketchPlacement(feature: Feature | undefined): Placement | null {
+  const position = feature?.profile ? feature.position : null;
+  const rotation = feature?.profile ? feature.rotation : null;
+  return useMemo(() => (position && rotation ? { position, rotation } : null), [position, rotation]);
 }
 
 export function Cad3dApp() {
@@ -185,6 +239,12 @@ export function Cad3dApp() {
   const [sketchThen, setSketchThen] = useState<DraftKind | null>(null);
   const [draft, setDraft] = useState<FeatureDraft | null>(null);
   const [readySketch, setReadySketch] = useState<string | null>(null);
+  /** Aristas y caras elegidas; valen solo para la malla (`key`) en que se eligieron. */
+  const [picks, setPicks] = useState<{ key: string; items: readonly Picked[] } | null>(null);
+  /** Zonas del croquis de la operación en curso. */
+  const [zoneState, setZones] = useState<{ profile: Profile; list: readonly SketchRegion[] } | null>(null);
+  /** Operación recién creada cuyo croquis tiene zonas sin usar. */
+  const [leftover, setLeftover] = useState<string | null>(null);
   const [ctxMenu, setCtxMenu] = useState<MarkingMenuSpec | null>(null);
   const [manual, setManual] = useState<{ open: boolean; chapter: string | null; loaded: boolean }>({
     open: false,
@@ -283,7 +343,7 @@ export function Cad3dApp() {
 
   // Con una extrusión en curso se calcula la vista previa (el documento no cambia hasta Aceptar).
   const previewParts = useMemo(
-    () => (draft ? applyDraft(doc, activePartId, draft).parts : doc.parts),
+    () => (draft ? previewDraft(doc, activePartId, draft).parts : doc.parts),
     [doc, activePartId, draft],
   );
   useEffect(() => {
@@ -302,6 +362,36 @@ export function Cad3dApp() {
   const sketching = sketchFeature ? part.features.find((f) => f.id === sketchFeature) : undefined;
   const partMesh = meshes.get(part.id);
   const issues = partMesh?.issues ?? {};
+  const draftFeature = draft
+    ? (draft.fresh ?? part.features.find((f) => f.id === draft.targetId))
+    : undefined;
+  const picked =
+    mode === 'part' && !draft && !sketching && picks && picks.key === partMesh?.key ? picks.items : NO_PICKS;
+  const lastFace = picked.findLast((x) => x.kind === 'face' && x.planar);
+  const pickedFace = lastFace?.kind === 'face' ? lastFace : undefined;
+
+  const zoneProfile =
+    draft?.kind === 'extrude' || draft?.kind === 'revolve' ? draftFeature?.profile : undefined;
+  useEffect(() => {
+    if (!zoneProfile) return;
+    let alive = true;
+    clientRef.current?.regions(zoneProfile, doc.quality).then(
+      (list) => {
+        if (alive) setZones({ profile: zoneProfile, list });
+      },
+      () => undefined, // sin zonas: se extruye el perfil completo
+    );
+    return () => {
+      alive = false;
+    };
+  }, [zoneProfile, doc.quality]);
+  const zones =
+    zoneProfile && zoneState?.profile === zoneProfile && zoneState.list.length > 1 ? zoneState.list : null;
+  const draftRegions = draft?.regions;
+  const chosenZones = useMemo(
+    () => (zones ?? []).map((z) => (draftRegions ? draftRegions.some((p) => inTriangles(p, z.tris)) : z.on)),
+    [zones, draftRegions],
+  );
 
   const appearances = useMemo(() => {
     const map = new Map<string, Appearance>();
@@ -372,6 +462,8 @@ export function Cad3dApp() {
     setSelectedPlane(null);
     setMate(null);
     setReadySketch(null);
+    setPicks(null);
+    setLeftover(null);
     setPlaying(false);
     setExplode(0);
     setMode(next.instances.length && next.parts.length > 1 ? 'assembly' : 'part');
@@ -415,9 +507,6 @@ export function Cad3dApp() {
     setMode(m);
   };
 
-  const insertIndex = () =>
-    selectedFeature ? part.features.findIndex((f) => f.id === selectedFeature) + 1 : part.features.length;
-
   /** Paso 1: elegir el plano (de origen o una cara). */
   const startSketch = (then: DraftKind | null) => {
     if (part.features.length >= LIMITS.features) return;
@@ -426,6 +515,8 @@ export function Cad3dApp() {
     setReadySketch(null);
     // Con un plano ya seleccionado no se vuelve a preguntar.
     if (selectedPlane) createSketch({ kind: 'origin', plane: selectedPlane }, then);
+    else if (pickedFace)
+      createSketch({ kind: 'face', point: pickedFace.ref.p, normal: pickedFace.ref.n }, then);
     else setPlanePick({ then });
   };
 
@@ -439,13 +530,10 @@ export function Cad3dApp() {
       part.features.flatMap((f) => (f.sketch ? [f.name, f.sketch.name] : [f.name])),
     );
     const f = newFeature('sketch', name, { position: placement.position, rotation: placement.rotation });
-    const index = Math.max(0, insertIndex());
-    change(
-      updatePart(doc, part.id, (p) => ({
-        ...p,
-        features: [...p.features.slice(0, index), f, ...p.features.slice(index)],
-      })),
-    );
+    // Siempre al final: se dibuja sobre la pieza tal como se ve.
+    change(updatePart(doc, part.id, (p) => ({ ...p, features: [...p.features, f] })));
+    setPicks(null);
+    setLeftover(null);
     setPlanePick(null);
     setSelectedPlane(null);
     setSelectedFeature(f.id);
@@ -488,6 +576,8 @@ export function Cad3dApp() {
     if (mode !== 'part') setModeSafe('part');
     setPlanePick(null);
     setReadySketch(null);
+    setPicks(null);
+    setLeftover(null);
     setSelectedFeature(sketch.id);
     setDraft({
       kind,
@@ -506,7 +596,7 @@ export function Cad3dApp() {
   const editDraft = (id: string) => {
     const f = part.features.find((x) => x.id === id);
     if (!f) return;
-    if (f.kind !== 'extrude' && f.kind !== 'revolve') return;
+    if (!hasDraft(f.kind)) return;
     if (mode !== 'part') setModeSafe('part');
     setSelectedFeature(f.id);
     setDraft({
@@ -517,6 +607,145 @@ export function Cad3dApp() {
       op: f.op,
       params: f.params,
       directionSet: true,
+      ...(f.regions ? { regions: f.regions } : {}),
+      ...(f.edges ? { edges: f.edges } : {}),
+      ...(f.faces ? { faces: f.faces } : {}),
+    });
+  };
+
+  const freshName = (kind: FeatureKind) =>
+    nextName(
+      tx.kinds[kind],
+      part.features.map((f) => f.name),
+    );
+
+  /** Redondeo, chaflán, vaciado o empujar cara, con lo que ya esté elegido en la vista. */
+  const startModify = (kind: ModifyKind) => {
+    if (part.features.length >= LIMITS.features) return;
+    if (!part.features.some((f) => !f.suppressed && !FEATURE_SPECS[f.kind].construction)) {
+      say('error', tx.modify.needSolid);
+      return;
+    }
+    if (mode !== 'part') setModeSafe('part');
+    const name = freshName(kind);
+    const fresh = newFeature(kind, name);
+    setPlanePick(null);
+    setSelectedPlane(null);
+    setReadySketch(null);
+    setPicks(null);
+    setLeftover(null);
+    setSelectedFeature(null);
+    setDraft({
+      kind,
+      mode: 'create',
+      targetId: fresh.id,
+      fresh,
+      name,
+      op: 'add',
+      params: fresh.params,
+      directionSet: true,
+      ...(picksEdges(kind)
+        ? { edges: edgesOf(picked) }
+        : { faces: picked.flatMap((x) => (x.kind === 'face' ? [x.ref] : [])) }),
+    });
+  };
+
+  /** Otra extrusión con una copia del croquis de una operación (como compartir el boceto). */
+  const reuseSketch = (id: string, pickZones = false) => {
+    const src = part.features.find((f) => f.id === id);
+    if (!src?.profile || part.features.length >= LIMITS.features) return;
+    const name = freshName('extrude');
+    const fresh = newFeature('extrude', name, {
+      position: src.position,
+      rotation: src.rotation,
+      profile: cloneProfile(src.profile),
+      sketch: { name: src.sketch?.name ?? src.name },
+    });
+    if (mode !== 'part') setModeSafe('part');
+    setPlanePick(null);
+    setReadySketch(null);
+    setPicks(null);
+    setLeftover(null);
+    setSelectedFeature(null);
+    setDraft({
+      kind: 'extrude',
+      mode: 'create',
+      targetId: fresh.id,
+      fresh,
+      name,
+      op: 'add',
+      params: { ...fresh.params, symmetric: src.params.symmetric === true },
+      directionSet: false,
+      ...(pickZones ? { regions: [] } : {}),
+    });
+  };
+
+  /** Perfil elegido en el panel: un croquis sin usar o el de otra operación. */
+  const chooseProfile = (id: string) => {
+    if (draft?.kind !== 'extrude' && draft?.kind !== 'revolve') return;
+    if (openSketches(part.features).some((f) => f.id === id)) startDraft(draft.kind, id);
+    else reuseSketch(id);
+  };
+
+  /** Clic en una zona del croquis: la primera vez usa solo esa; después suma o quita. */
+  const toggleZone = (index: number) => {
+    const zone = zones?.[index];
+    if (!draft || !zone) return;
+    // Sobre el estado más reciente: dos clics seguidos pueden llegar antes de volver a dibujar.
+    setDraft((d) => {
+      if (!d) return d;
+      const now = d.regions;
+      const regions = !now
+        ? [zone.p]
+        : now.some((p) => inTriangles(p, zone.tris))
+          ? now.filter((p) => !inTriangles(p, zone.tris))
+          : [...now, zone.p];
+      return { ...d, regions };
+    });
+  };
+
+  /** Clic en la pieza con el panel de una operación abierto: suma o quita aristas o caras. */
+  const pickForDraft = (hit: PickResult | null) => {
+    if (!draft || !hit || !isModify(draft.kind)) return;
+    const { sub, marked } = hit;
+    const without = <T,>(list: readonly T[] | undefined, i: number) => (list ?? []).filter((_, k) => k !== i);
+    if (marked) {
+      if (marked.kind === 'edge') setDraft({ ...draft, edges: without(draft.edges, marked.index) });
+      else setDraft({ ...draft, faces: without(draft.faces, marked.index) });
+      return;
+    }
+    if (!sub) return;
+    if (picksEdges(draft.kind)) {
+      const now = draft.edges ?? [];
+      // Las aristas que crea la propia operación no estaban en la pieza de partida.
+      const add = edgesOf([sub]).filter(
+        (r) => r.f1 !== draft.targetId && r.f2 !== draft.targetId && !now.some((q) => sameEdge(q, r)),
+      );
+      if (add.length)
+        setDraft((d) => {
+          if (!d) return d;
+          const have = d.edges ?? [];
+          const fresh = add.filter((x) => !have.some((q) => sameEdge(q, x)));
+          return { ...d, edges: [...have, ...fresh].slice(0, LIMITS.refs) };
+        });
+      return;
+    }
+    if (sub.kind !== 'face' || sub.ref.f === draft.targetId) return;
+    const now = draft.faces ?? [];
+    const shift = draft.kind === 'moveFace' ? num(draft.params.shift, 0) : 0;
+    // La cara ya movida se ve desplazada: se reconoce por su plano.
+    const same = now.findIndex(({ p, n }) => {
+      const q = sub.ref;
+      const height = (q.p[0] - p[0]) * n[0] + (q.p[1] - p[1]) * n[1] + (q.p[2] - p[2]) * n[2];
+      return (
+        q.n[0] * n[0] + q.n[1] * n[1] + q.n[2] * n[2] > 0.9999 &&
+        Math.abs(height - shift) < 0.01 &&
+        sub.planar
+      );
+    });
+    setDraft({
+      ...draft,
+      faces: same >= 0 ? without(now, same) : [...now, sub.ref].slice(0, LIMITS.refs),
     });
   };
 
@@ -524,7 +753,7 @@ export function Cad3dApp() {
   const changeDraft = (next: FeatureDraft) => {
     let d = next;
     if (draft && next.op !== draft.op && !next.directionSet && next.params.symmetric !== true) {
-      const target = part.features.find((f) => f.id === next.targetId);
+      const target = draftFeature;
       const flip =
         next.op === 'add'
           ? false
@@ -533,20 +762,22 @@ export function Cad3dApp() {
             : false;
       d = { ...next, params: { ...next.params, flip } };
     }
-    // Otro perfil elegido en el panel: se resalta ese croquis.
-    if (draft && next.targetId !== draft.targetId) setSelectedFeature(next.targetId);
     setDraft(d);
   };
 
   const acceptDraft = () => {
-    if (!draft) return;
+    if (!draft || !draftReady(draft)) return;
     change(applyDraft(doc, part.id, draft));
     setSelectedFeature(draft.targetId);
-    if (draft.mode === 'create') say('ok', format(tx.featureDialog.applied, { name: draft.name }));
+    if (draft.mode === 'create') {
+      say('ok', format(tx.featureDialog.applied, { name: draft.name }));
+      if (draft.kind === 'extrude' && draft.regions && chosenZones.includes(false))
+        setLeftover(draft.targetId);
+    }
     setDraft(null);
   };
   const cancelDraft = () => {
-    if (draft?.mode === 'create') setReadySketch(draft.targetId);
+    if (draft?.mode === 'create' && !draft.fresh) setReadySketch(draft.targetId);
     setDraft(null);
   };
 
@@ -556,8 +787,12 @@ export function Cad3dApp() {
       startSketch(null);
       return;
     }
-    if (kind === 'extrude' || kind === 'revolve') {
+    if (kind === 'extrude' || kind === 'revolve' || kind === 'rib') {
       startDraft(kind);
+      return;
+    }
+    if (isModify(kind)) {
+      startModify(kind);
       return;
     }
     if (part.features.length >= LIMITS.features) return;
@@ -570,12 +805,14 @@ export function Cad3dApp() {
       part.features.map((f) => f.name),
     );
     const bbox = partMesh?.stats.bbox;
-    const index = selectedFeature
-      ? part.features.findIndex((f) => f.id === selectedFeature) + 1
-      : part.features.length;
-    const before = part.features.slice(0, index);
+    const before = part.features;
     const patch: { -readonly [K in keyof Feature]?: Feature[K] } = {};
-    if (kind === 'hole' && bbox) {
+    if (kind === 'hole' && pickedFace) {
+      // Sobre la cara elegida; en una cara redonda, en su centro.
+      const centers = pickedFace.borders.map((b) => circleCenter(b.lines));
+      const round = centers.length > 0 && centers.every((c) => c !== null);
+      Object.assign(patch, holePlacement(pickedFace.ref, round ? (centers[0] ?? null) : null));
+    } else if (kind === 'hole' && bbox) {
       patch.position = [
         Math.round((bbox.min[0] + bbox.max[0]) / 2),
         Math.round((bbox.min[1] + bbox.max[1]) / 2),
@@ -583,13 +820,15 @@ export function Cad3dApp() {
       ];
     }
     if (spec.group === 'pattern') {
-      const candidates = before.filter((f) => FEATURE_SPECS[f.kind].group !== 'pattern' && !f.suppressed);
+      const candidates = before.filter((f) => isRepeatable(f.kind) && !f.suppressed);
       const src = candidates.find((f) => f.id === selectedFeature) ?? candidates.at(-1);
       patch.params = { ...spec.defaults, source: src?.id ?? '' };
     }
     if (!before.length && spec.ops.includes('add')) patch.op = 'add';
     const f = newFeature(kind, name, patch);
-    change(updatePart(doc, part.id, (p) => ({ ...p, features: [...before, f, ...p.features.slice(index)] })));
+    change(updatePart(doc, part.id, (p) => ({ ...p, features: [...before, f] })));
+    setPicks(null);
+    setLeftover(null);
     setSelectedFeature(f.id);
     if (spec.profile) {
       setSketchFeature(f.id);
@@ -750,8 +989,22 @@ export function Cad3dApp() {
       return;
     }
     if (mode !== 'part') return;
-    if (!draft) setSelectedPlane(plane);
-    setSelectedFeature(hit?.featureId ?? null);
+    if (draft) {
+      pickForDraft(hit);
+      return;
+    }
+    setSelectedPlane(plane);
+    const sub = hit?.sub;
+    if (!sub || !partMesh) {
+      setPicks(null);
+      setSelectedFeature(hit?.featureId ?? null);
+      return;
+    }
+    const at = picked.findIndex((x) => samePick(x, sub));
+    const items = !hit.additive ? [sub] : at >= 0 ? picked.filter((_, i) => i !== at) : [...picked, sub];
+    setPicks({ key: partMesh.key, items });
+    // Una cara muestra las medidas de la operación que la creó.
+    setSelectedFeature(sub.kind === 'face' && !hit.additive ? hit.featureId : null);
   };
 
   /* ── Menú circular (clic derecho en la vista o en el árbol) ──────────────────────────── */
@@ -779,6 +1032,8 @@ export function Cad3dApp() {
     startDraft,
     editOperation: editDraft,
     editSketch: openSketchEditor,
+    modify: startModify,
+    reuseSketch,
     duplicate: duplicateFeature,
     toggleSuppress,
     remove: removeFeature,
@@ -831,6 +1086,14 @@ export function Cad3dApp() {
       setCtxMenu({ x, y, ...draftMenu(tx, draft, changeDraft, acceptDraft, cancelDraft) });
       return;
     }
+    const sub = hit?.sub;
+    if (sub && partMesh && !picked.some((x) => samePick(x, sub)))
+      setPicks({ key: partMesh.key, items: [sub] });
+    if (sub?.kind === 'edge') {
+      setSelectedFeature(null);
+      setCtxMenu({ x, y, ...edgeMenu(tx, menuActions) });
+      return;
+    }
     const f = part.features.find((x) => x.id === hit?.featureId);
     if (f) {
       setSelectedFeature(f.id);
@@ -840,9 +1103,10 @@ export function Cad3dApp() {
         ...featureMenu(
           tx,
           { id: f.id, kind: f.kind, suppressed: f.suppressed },
-          hit?.point,
-          hit?.normal,
+          sub?.planar ? hit?.point : undefined,
+          sub?.planar ? hit?.normal : undefined,
           menuActions,
+          sub ? pickItems(tx, 'face', sub.planar, menuActions) : [],
         ),
       });
       return;
@@ -932,6 +1196,8 @@ export function Cad3dApp() {
         setSelectedFeature(null);
         setSelectedInstance(null);
         setSelectedPlane(null);
+        setPicks(null);
+        setLeftover(null);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -1146,12 +1412,14 @@ export function Cad3dApp() {
           ),
         )
       : null;
+  const sketchPick = partMesh?.pick;
   const onSketchView = useCallback(
     (view: SketchView) => {
       viewer?.setSketchView(view);
     },
     [viewer],
   );
+  const sketchPlacement = useSketchPlacement(sketching);
   const sketchOverlay = sketching?.profile && (
     <SketchEditor
       tx={tx}
@@ -1167,16 +1435,11 @@ export function Cad3dApp() {
       onExit={finishSketch}
       onView={onSketchView}
       backdrop={sketchBackdrop}
+      piece={sketchPick ?? null}
+      placement={sketchPlacement}
     />
   );
 
-  // Plano del croquis en edición (estable mientras solo cambian las figuras).
-  const sketchPos = sketching?.profile ? sketching.position : null;
-  const sketchRot = sketching?.profile ? sketching.rotation : null;
-  const sketchPlacement = useMemo(
-    () => (sketchPos && sketchRot ? { position: sketchPos, rotation: sketchRot } : null),
-    [sketchPos, sketchRot],
-  );
   const planesVisible = planesOn || !part.features.length;
   const planeDisplay: PlaneDisplay = useMemo(
     () => ({
@@ -1202,7 +1465,7 @@ export function Cad3dApp() {
   // Croquis visibles en 3D (sin consumir) y el perfil de la operación en curso.
   const sketchOverlays: SketchOverlay[] = useMemo(() => {
     if (mode !== 'part') return [];
-    const list = part.features.filter(
+    const list = [...part.features, ...(draftFeature && draft?.fresh ? [draftFeature] : [])].filter(
       (f) => !f.suppressed && (f.kind === 'sketch' || f.id === draft?.targetId) && f.profile,
     );
     return list.map((f) => ({
@@ -1212,19 +1475,52 @@ export function Cad3dApp() {
       loops: (f.profile?.shapes ?? []).map((sh) => shapeContour(sh)),
       active: f.id === selectedFeature || f.id === draft?.targetId,
     }));
-  }, [mode, part.features, draft?.targetId, selectedFeature]);
+  }, [mode, part.features, draft?.targetId, draft?.fresh, draftFeature, selectedFeature]);
 
   const sketchList = useMemo(() => openSketches(part.features), [part.features]);
-  const draftFeature = draft ? part.features.find((f) => f.id === draft.targetId) : undefined;
   const manipulator = useMemo(
-    () => (draft?.kind === 'extrude' && draftFeature ? extrudeManipulator(draftFeature, draft.params) : null),
+    () =>
+      draft?.kind === 'extrude' && draftFeature
+        ? extrudeManipulator(draftFeature, draft.params)
+        : draft
+          ? faceManipulator(draft)
+          : null,
     [draft, draftFeature],
   );
   const onManipulate = useCallback((length: number) => {
     setDraft((d) =>
-      d ? { ...d, params: { ...d.params, depth: d.params.symmetric === true ? length * 2 : length } } : d,
+      d?.kind === 'moveFace'
+        ? { ...d, params: { ...d.params, shift: length } }
+        : d
+          ? { ...d, params: { ...d.params, depth: d.params.symmetric === true ? length * 2 : length } }
+          : d,
     );
   }, []);
+
+  // Resaltado: lo elegido en la vista o lo que usa la operación en curso (o la seleccionada en el árbol).
+  const usedBy = draft ? draft.targetId : picked.length ? null : selectedFeature;
+  const used = usedBy ? partMesh?.used[usedBy] : undefined;
+  const marks: Marks = useMemo(
+    () =>
+      mode !== 'part' || sketchPlacement
+        ? { edges: [], faces: [] }
+        : (used ?? {
+            edges: picked.flatMap((x) => (x.kind === 'edge' ? [x.lines] : [])),
+            faces: picked.flatMap((x) => (x.kind === 'face' ? [x.tris] : [])),
+          }),
+    [mode, sketchPlacement, used, picked],
+  );
+  const regionDisplay: RegionDisplay | null = useMemo(
+    () =>
+      zones && draftFeature
+        ? {
+            placement: { position: draftFeature.position, rotation: draftFeature.rotation },
+            items: zones.map((z, i) => ({ tris: z.tris, on: chosenZones[i] === true })),
+          }
+        : null,
+    [zones, chosenZones, draftFeature],
+  );
+  const leftoverFeature = leftover ? part.features.find((f) => f.id === leftover) : undefined;
 
   const ready = readySketch ? sketchList.find((f) => f.id === readySketch) : undefined;
   const workflowOverlay = (
@@ -1264,6 +1560,84 @@ export function Cad3dApp() {
               <X aria-hidden="true" />
             </button>
           </div>
+        </div>
+      )}
+      {picked.length > 0 && !planePick && !ready && (
+        <div
+          className={`${styles.nextStep ?? ''} ${styles.pickBar ?? ''}`}
+          role="toolbar"
+          aria-label={tx.modify.selection}
+        >
+          <span role="status">
+            {picked.length > 1
+              ? format(tx.modify.mixed, { n: picked.length })
+              : picked[0]?.kind === 'edge'
+                ? tx.modify.edge
+                : tx.modify.face}
+          </span>
+          {pickedFace && (
+            <button
+              type="button"
+              className={styles.ghostButton}
+              onClick={() => {
+                startSketch(null);
+              }}
+            >
+              <PencilRuler aria-hidden="true" />
+              {tx.modify.sketchHere}
+            </button>
+          )}
+          {pickItems(
+            tx,
+            picked.some((x) => x.kind === 'face') ? 'face' : 'edge',
+            !!pickedFace,
+            menuActions,
+          ).map(({ id, label, icon: Icon, run }) => (
+            <button key={id} type="button" className={styles.ghostButton} onClick={run}>
+              <Icon aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label={tx.modify.clear}
+            title={tx.modify.clear}
+            onClick={() => {
+              setPicks(null);
+              setSelectedFeature(null);
+            }}
+          >
+            <X aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      {leftoverFeature && !picked.length && !draft && !planePick && !ready && mode === 'part' && (
+        <div className={styles.nextStep} role="status">
+          <PencilRuler aria-hidden="true" />
+          <span>
+            {format(tx.modify.leftover, { name: leftoverFeature.sketch?.name ?? leftoverFeature.name })}
+          </span>
+          <button
+            type="button"
+            className={styles.primaryButton}
+            onClick={() => {
+              reuseSketch(leftoverFeature.id, true);
+            }}
+          >
+            <ArrowUpFromLine aria-hidden="true" />
+            {tx.modify.leftoverNow}
+          </button>
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label={tx.close}
+            onClick={() => {
+              setLeftover(null);
+            }}
+          >
+            <X aria-hidden="true" />
+          </button>
         </div>
       )}
       {selectedPlane && !planePick && !draft && !ready && mode === 'part' && (
@@ -1425,13 +1799,47 @@ export function Cad3dApp() {
   );
 
   const rightPanel = (() => {
+    if (draft && !sketching && (draft.kind === 'rib' || isModify(draft.kind)))
+      return (
+        <ModifyDialog
+          key={`${draft.mode}-${draft.targetId}`}
+          tx={tx}
+          draft={draft}
+          issue={issues[draft.targetId]}
+          onChange={changeDraft}
+          onOk={acceptDraft}
+          onCancel={cancelDraft}
+        />
+      );
     if (draft && !sketching)
       return (
         <FeatureDialog
           key={`${draft.mode}-${draft.targetId}`}
           tx={tx}
           draft={draft}
-          sketches={draft.mode === 'create' ? sketchList : []}
+          sketches={
+            draft.mode === 'create'
+              ? [
+                  ...sketchList,
+                  ...(draft.fresh
+                    ? [{ ...draft.fresh, name: draft.fresh.sketch?.name ?? draft.fresh.name }]
+                    : []),
+                ]
+              : []
+          }
+          reusable={part.features
+            .filter((f) => f.sketch && f.profile)
+            .map((f) => ({
+              id: f.id,
+              name: format(tx.modify.reuseName, { sketch: f.sketch?.name ?? '', name: f.name }),
+            }))}
+          zones={zones && { total: zones.length, chosen: chosenZones.filter(Boolean).length }}
+          onProfile={chooseProfile}
+          onAllZones={() => {
+            const all = { ...draft };
+            delete all.regions;
+            setDraft(all);
+          }}
           issue={issues[draft.targetId]}
           {...(draftFeature?.sketch ? { profileName: draftFeature.sketch.name } : {})}
           onChange={changeDraft}
@@ -1544,6 +1952,9 @@ export function Cad3dApp() {
           issue={issues[feature.id]}
           onChange={(fn, key) => {
             editFeature(feature.id, fn, key);
+          }}
+          onEditOperation={() => {
+            editDraft(feature.id);
           }}
           onEditSketch={() => {
             setSketchFeature(feature.id);
@@ -1719,6 +2130,8 @@ export function Cad3dApp() {
                   if (!sketching && !draft) openPlaneContext(plane, x, y);
                 }}
                 onSelect={(id) => {
+                  if (draft) return;
+                  setPicks(null);
                   setSelectedPlane(null);
                   setSelectedFeature(id);
                   if (mode !== 'part' && mode !== 'render') setModeSafe('part');
@@ -1771,6 +2184,10 @@ export function Cad3dApp() {
               sketchPlane={sketchPlacement}
               planePick={!!planePick}
               manipulator={manipulator}
+              marks={marks}
+              pickFilter={draft && (draft.kind === 'shell' || draft.kind === 'moveFace') ? 'face' : 'all'}
+              regions={regionDisplay}
+              onRegion={toggleZone}
               onPlane={(pick) => {
                 if (planePick) createSketch(pick, planePick.then);
               }}

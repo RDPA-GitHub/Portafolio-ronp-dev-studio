@@ -28,6 +28,11 @@ export type FeatureKind =
   | 'torus'
   | 'extrude'
   | 'revolve'
+  | 'rib'
+  | 'fillet'
+  | 'chamfer'
+  | 'shell'
+  | 'moveFace'
   | 'hole'
   | 'gear'
   | 'linearPattern'
@@ -51,7 +56,7 @@ export type ParamSpec =
   | { readonly key: string; readonly kind: 'select'; readonly options: readonly string[] }
   | { readonly key: string; readonly kind: 'source' };
 
-export type FeatureGroup = 'solid' | 'sketch' | 'mechanical' | 'pattern';
+export type FeatureGroup = 'solid' | 'sketch' | 'modify' | 'mechanical' | 'pattern';
 
 export interface FeatureSpec {
   readonly group: FeatureGroup;
@@ -221,6 +226,44 @@ export const FEATURE_SPECS: Readonly<Record<FeatureKind, FeatureSpec>> = {
     profile: true,
     placed: true,
   },
+  // Nervio: una pared desde una línea abierta del croquis hasta encontrar la pieza.
+  rib: {
+    group: 'sketch',
+    params: [len('thickness', 0.1, MAX_LEN, 0.5), bool('flip')],
+    defaults: { thickness: 5, flip: false },
+    ops: [],
+    profile: true,
+    placed: true,
+  },
+  // Operaciones sobre el sólido ya hecho: usan las aristas o caras elegidas en la vista.
+  fillet: {
+    group: 'modify',
+    params: [len('radius', 0.05, 500, 0.5)],
+    defaults: { radius: 2 },
+    ops: [],
+    placed: false,
+  },
+  chamfer: {
+    group: 'modify',
+    params: [len('distance', 0.05, 500, 0.5)],
+    defaults: { distance: 2 },
+    ops: [],
+    placed: false,
+  },
+  shell: {
+    group: 'modify',
+    params: [len('wall', 0.1, 500, 0.5)],
+    defaults: { wall: 2 },
+    ops: [],
+    placed: false,
+  },
+  moveFace: {
+    group: 'modify',
+    params: [len('shift', -MAX_LEN, MAX_LEN, 1)],
+    defaults: { shift: 5 },
+    ops: [],
+    placed: false,
+  },
   hole: {
     group: 'mechanical',
     params: [
@@ -298,6 +341,10 @@ export const FEATURE_SPECS: Readonly<Record<FeatureKind, FeatureSpec>> = {
 };
 
 export const FEATURE_KINDS = Object.keys(FEATURE_SPECS) as FeatureKind[];
+export const isModifyKind = (kind: FeatureKind) => FEATURE_SPECS[kind].group === 'modify';
+/** ¿La puede repetir un patrón? Solo las que tienen un cuerpo propio. */
+export const isRepeatable = (kind: FeatureKind) =>
+  kind !== 'rib' && !['modify', 'pattern'].includes(FEATURE_SPECS[kind].group);
 export const isPatternKind = (kind: FeatureKind) => FEATURE_SPECS[kind].group === 'pattern';
 
 /* ── Croquis 2D ──────────────────────────────────────────────────────────────────────────── */
@@ -348,6 +395,22 @@ export interface SketchRef {
   readonly name: string;
 }
 
+/** Arista de la pieza: un punto de su recorrido, las normales a cada lado y las operaciones que las crearon. */
+export interface EdgeRef {
+  readonly p: Vec3;
+  readonly n1: Vec3;
+  readonly n2: Vec3;
+  readonly f1?: string;
+  readonly f2?: string;
+}
+
+/** Cara de la pieza: un punto sobre ella, su normal y la operación que la creó. */
+export interface FaceRef {
+  readonly p: Vec3;
+  readonly n: Vec3;
+  readonly f?: string;
+}
+
 /* ── Piezas, operaciones y ensamblaje ───────────────────────────────────────────────────── */
 
 export interface Feature {
@@ -365,6 +428,11 @@ export interface Feature {
    * en una revolución el eje es el eje Y del croquis.
    */
   readonly sketch?: SketchRef;
+  /** Zonas del croquis que se extruyen o giran (un punto dentro de cada una). Sin zonas: todo el perfil. */
+  readonly regions?: readonly Vec2[];
+  /** Aristas y caras elegidas (redondeo, chaflán, vaciado, mover cara). */
+  readonly edges?: readonly EdgeRef[];
+  readonly faces?: readonly FaceRef[];
 }
 
 export type MaterialId =
@@ -463,6 +531,7 @@ export const LIMITS = {
   shapes: 64,
   dims: 256,
   points: 256,
+  refs: 200,
   text: 60,
 } as const;
 
@@ -617,7 +686,9 @@ export function num(value: ParamValue | undefined, fallback: number): number {
 
 /** Operaciones anteriores que un patrón o una simetría pueden repetir. */
 export function patternSources(features: readonly Feature[], index: number): Feature[] {
-  return features.slice(0, index).filter((f) => !f.suppressed && !FEATURE_SPECS[f.kind].construction);
+  return features
+    .slice(0, index)
+    .filter((f) => !f.suppressed && !FEATURE_SPECS[f.kind].construction && isRepeatable(f.kind));
 }
 
 /** Croquis sin consumir de una pieza (los que una extrusión o una revolución pueden usar). */

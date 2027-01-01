@@ -210,3 +210,12 @@
 - El menú del clic derecho ahora se ve también en pantalla completa y se abre con Control + clic en Mac; sobre un plano ofrece «Croquis en…».
 - Ensamblaje: «Unir caras» (cara contra cara o niveladas, con separación). Es una colocación única, no una restricción permanente.
 - La vista encuadra la primera geometría de la pieza.
+
+## Modelado 3D · Seguir editando la pieza (31 dic 2026)
+- Las aristas y las caras del sólido se eligen con un clic (Mayús suma más) y ofrecen sus comandos en una barra, en el clic derecho y en el grupo «Modificar»: redondeo, chaflán, vaciado, empujar cara, taladro en el punto tocado y croquis sobre la cara.
+- Estas operaciones quedan en el árbol, se editan con doble clic y avisan si la medida no cabe, sin estropear la pieza.
+- Un croquis con figuras que se cruzan se divide en zonas: se extruyen solo las elegidas y el mismo dibujo sirve para otra extrusión con distinta distancia (copia independiente).
+- Croquis apoyado en la pieza: ajuste a extremos, puntos medios, centros y tangencias, «Proyectar geometría» y líneas sueltas para la operación nueva «Nervio».
+- Corregido: al dibujar, un clic sobre una cota ya no impide poner el punto (por ejemplo, un segundo círculo concéntrico).
+- Manual integrado con el capítulo «Seguir trabajando la pieza» en ambos idiomas.
+- Límites: el motor trabaja con mallas, no con superficies exactas; los redondeos se aproximan con facetas y algunas esquinas complejas pueden rechazarse.

@@ -1,6 +1,6 @@
-import type { IndexedMesh, Interference, PartMesh } from './kernel';
+import type { IndexedMesh, Interference, PartMesh, SketchRegion } from './kernel';
 import type { UnchangedPart, WorkerRequest, WorkerResponse } from './kernelProtocol';
-import type { Instance, Part, Quality } from './model';
+import type { Instance, Part, Profile, Quality } from './model';
 
 export interface EvaluateResult {
   readonly meshes: readonly PartMesh[];
@@ -12,6 +12,8 @@ export interface KernelClient {
   /** Pide recalcular; si hay otra petición en curso, solo se conserva la última (la más reciente gana). */
   evaluate(parts: readonly Part[], quality: Quality, force?: boolean): void;
   exportMeshes(parts: readonly Part[], quality: Quality): Promise<{ partId: string; mesh: IndexedMesh }[]>;
+  /** Zonas cerradas de un croquis. */
+  regions(profile: Profile, quality: Quality): Promise<SketchRegion[]>;
   interferences(
     parts: readonly Part[],
     instances: readonly Instance[],
@@ -77,10 +79,11 @@ export function createKernelClient(listener: KernelListener): KernelClient | nul
         flush();
         return;
       case 'exported':
+      case 'regions':
       case 'interferences': {
         const w = waiters.get(msg.id);
         waiters.delete(msg.id);
-        w?.resolve(msg.type === 'exported' ? msg.meshes : msg.result);
+        w?.resolve(msg.type === 'exported' ? msg.meshes : msg.type === 'regions' ? msg.regions : msg.result);
         return;
       }
       case 'error': {
@@ -111,6 +114,7 @@ export function createKernelClient(listener: KernelListener): KernelClient | nul
       flush();
     },
     exportMeshes: (parts, quality) => request((id) => ({ type: 'export', id, parts, quality })),
+    regions: (profile, quality) => request((id) => ({ type: 'regions', id, profile, quality })),
     interferences: (parts, instances, quality) =>
       request((id) => ({ type: 'interferences', id, parts, instances, quality })),
     dispose() {

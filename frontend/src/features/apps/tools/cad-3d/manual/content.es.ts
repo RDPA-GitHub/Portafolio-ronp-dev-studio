@@ -479,6 +479,75 @@ export const MANUAL_ES: ManualContent = {
       ],
     },
     {
+      id: 'modificar',
+      icon: 'features',
+      title: 'Seguir trabajando la pieza',
+      lead: 'Elige una arista o una cara del sólido y modifícala: chaflán, redondeo, taladro, vaciado o empujar.',
+      blocks: [
+        {
+          type: 'figure',
+          img: 'modificar',
+          alt: 'Prisma hexagonal con dos aristas achaflanadas resaltadas y el panel del chaflán a la derecha.',
+          caption:
+            'Un chaflán en edición: las aristas elegidas se resaltan y el resultado se ve al instante.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Haz clic en una **arista** o en una **cara** de la pieza. Con [[Mayús]] + clic sumas más.',
+            'Elige el comando en la barra que aparece abajo, con **clic derecho** o en el grupo **Modificar**.',
+            'Escribe la medida. Con el panel abierto, cada clic en la pieza agrega o quita aristas o caras.',
+            'Pulsa **Aceptar**. Para cambiarlo después, haz **doble clic** en la operación del árbol.',
+          ],
+        },
+        {
+          type: 'table',
+          head: ['Comando', 'Qué hace'],
+          rows: [
+            [
+              'Redondeo',
+              'Redondea las aristas elegidas. Un clic en una cara toma todo su borde. En un rincón agrega material.',
+            ],
+            ['Chaflán', 'Bisela las aristas a 45° con la distancia indicada.'],
+            [
+              'Empujar cara',
+              'Mueve la cara y alarga o acorta la pieza; arrastra la flecha o escribe la distancia (negativa: hacia dentro). En la pared de un agujero cambia su diámetro.',
+            ],
+            ['Vaciado', 'Deja la pieza hueca con paredes iguales. Las caras elegidas quedan abiertas.'],
+            [
+              'Taladro aquí',
+              'Pone un taladro perpendicular en el punto tocado; en una cara redonda, en su centro.',
+            ],
+            ['Croquis', 'Abre un croquis sobre la cara elegida para extruir o cortar desde ella.'],
+            [
+              'Nervio',
+              'Pared de refuerzo: dibuja una **línea suelta** de un lado a otro de la pieza (Línea, dos clics y [[Enter]]) y pulsa **Nervio**.',
+            ],
+          ],
+        },
+        { type: 'h', text: 'Extruir solo una parte del croquis' },
+        {
+          type: 'list',
+          items: [
+            'Si las figuras se cruzan o están una dentro de otra, el croquis queda dividido en **zonas**. Al extruir, haz clic en la zona que quieres; más clics suman o quitan otras.',
+            'Al aceptar, **Extruir otra zona** usa el mismo dibujo con otra distancia. También con clic derecho → **Usar otra vez su croquis**. Es una copia: cambiar un croquis no cambia el otro.',
+          ],
+        },
+        { type: 'h', text: 'Apoyarse en la pieza al dibujar' },
+        {
+          type: 'list',
+          items: [
+            'Las aristas de la pieza se ven punteadas. El cursor se ajusta a **extremos, puntos medios, centros y tangencias**.',
+            '**Proyectar geometría** ([[P]]) copia al croquis la arista o el contorno de la cara en que haces clic.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Si una medida no cabe, la operación lo avisa y la pieza no cambia: prueba con una menor. Cuando dos redondeos distintos se juntan en una esquina conviene elegir todas esas aristas en la misma operación.',
+        },
+      ],
+    },
+    {
       id: 'menu-contextual',
       icon: 'menu',
       title: 'Menú del clic derecho',

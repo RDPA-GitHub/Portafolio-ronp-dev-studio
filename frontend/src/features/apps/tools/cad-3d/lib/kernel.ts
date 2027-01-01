@@ -1,8 +1,10 @@
+import { BlendError, ballCorners, blendMesh, facePrism, offsetFaces, type RawMesh } from './blend';
 import type { CircularQuality, CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
 import {
   FEATURE_SPECS,
   THROUGH_ALL,
   holeDims,
+  isRepeatable,
   num,
   type Axis,
   type Feature,
@@ -10,10 +12,13 @@ import {
   type Part,
   type Profile,
   type Quality,
+  type Vec2,
   type Vec3,
 } from './model';
 import { buildRenderData, meshStats, type PartStats } from './meshing';
-import { gearContour, shapeContour, type CurveQuality } from './sketch';
+import { rotate } from './planes';
+import { gearContour, isLine, shapeContour, type CurveQuality } from './sketch';
+import { EMPTY_PICK, buildTopology, findEdge, findFace, pickData, vertexAt, type PickData } from './topology';
 
 /*
  * Núcleo geométrico (corre en un Web Worker; en las pruebas, en Node). Convierte el árbol de operaciones
@@ -30,7 +35,8 @@ export const QUALITY_SETTINGS: Readonly<Record<Quality, { edge: number; minAngle
   high: { edge: 0.25, minAngle: 3.6 },
 };
 
-export type FeatureIssue = 'invalid' | 'noEffect' | 'sourceMissing' | 'empty';
+export type FeatureIssue =
+  'invalid' | 'noEffect' | 'sourceMissing' | 'empty' | 'refMissing' | 'size' | 'line' | 'ribOpen';
 
 export interface PartMesh {
   readonly partId: string;
@@ -42,6 +48,10 @@ export interface PartMesh {
   readonly triFeature: Uint16Array;
   readonly featureIds: readonly string[];
   readonly edges: Float32Array;
+  /** Caras y aristas que se pueden elegir. */
+  readonly pick: PickData;
+  /** Aristas y caras que usa cada operación (redondeo, vaciado…), para resaltarlas al editarla. */
+  readonly used: Readonly<Record<string, UsedRefs>>;
   readonly stats: PartStats;
   readonly issues: Readonly<Record<string, FeatureIssue>>;
 }
@@ -57,6 +67,23 @@ export interface Interference {
   readonly volume: number;
 }
 
+/** Geometría de lo elegido por una operación: segmentos de arista y triángulos de cara (xyz seguidos). */
+export interface UsedRefs {
+  /** Una lista por cada arista o cara elegida, en el mismo orden (vacía si ya no existe). */
+  readonly edges: readonly (readonly number[])[];
+  readonly faces: readonly (readonly number[])[];
+}
+
+/** Zona cerrada de un croquis (entre sus contornos), que se puede extruir por separado. */
+export interface SketchRegion {
+  /** Punto interior: identifica la zona. */
+  readonly p: Vec2;
+  /** ¿Forma parte del perfil completo? */
+  readonly on: boolean;
+  /** Triángulos de la zona (x, y seguidos). */
+  readonly tris: readonly number[];
+}
+
 interface Disposable {
   delete(): void;
 }
@@ -66,6 +93,9 @@ interface StepEntry {
   readonly issue: FeatureIssue | null;
   /** originalID del cuerpo de la operación (para saber qué triángulo es de qué operación). */
   readonly originalId: number;
+  /** Otros cuerpos de la misma operación (un redondeo puede sumar y restar). */
+  readonly moreIds?: readonly number[];
+  readonly used?: UsedRefs;
 }
 
 interface PartResult {
@@ -74,6 +104,7 @@ interface PartResult {
   readonly issues: Record<string, FeatureIssue>;
   readonly origin: Map<number, number>;
   readonly featureIds: string[];
+  readonly used: Record<string, UsedRefs>;
 }
 
 /* ── Huellas ─────────────────────────────────────────────────────────────────────────────── */
@@ -102,6 +133,17 @@ const EULER: Readonly<Record<string, Vec3>> = {
 
 const axisOf = (v: unknown, fallback: Axis): Axis => (v === 'x' || v === 'y' || v === 'z' ? v : fallback);
 const AXIS_VEC: Readonly<Record<Axis, Vec3>> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+
+/** Radio menor de un cilindro o taladro: fija la cuerda para que tenga al menos 24 lados. */
+function smallest(f: Feature): number {
+  const p = f.params;
+  if (f.kind === 'hole') return holeDims(p).d / 2;
+  if (f.kind === 'cylinder') return Math.max(0.05, num(p.radius, 15) - num(p.shell, 0));
+  if (f.kind === 'gear' && num(p.bore, 0) > 0) return num(p.bore, 5) / 2;
+  if (f.kind === 'torus') return num(p.minorRadius, 5);
+  if (f.kind === 'sphere') return num(p.radius, 15);
+  return Infinity;
+}
 
 const isZero = (v: Vec3) => v[0] === 0 && v[1] === 0 && v[2] === 0;
 
@@ -208,6 +250,7 @@ export class CadKernel {
     const origin = new Map<number, number>();
     const featureIds = part.features.map((f) => f.id);
     const byId = new Map(part.features.map((f, i) => [f.id, { f, i }]));
+    const used: Record<string, UsedRefs> = {};
     let chain: string = quality;
     let acc: Manifold | null = null;
 
@@ -220,14 +263,19 @@ export class CadKernel {
       const stepKey = 'step:' + chain;
       let step = this.get(stepKey) as StepEntry | undefined;
       if (!step) {
-        step = this.computeStep(feature, index, byId, featureKeys, acc, q, quality);
+        step = this.computeStep(feature, index, byId, featureKeys, acc, q, quality, (id) => {
+          const at = origin.get(id);
+          return at === undefined ? undefined : featureIds[at];
+        });
         this.put(stepKey, step);
       }
       if (step.issue) issues[feature.id] = step.issue;
       if (step.originalId >= 0) origin.set(step.originalId, index);
+      for (const id of step.moreIds ?? []) origin.set(id, index);
+      if (step.used) used[feature.id] = step.used;
       acc = step.acc;
     });
-    return { key: chain, acc, issues, origin, featureIds };
+    return { key: chain, acc, issues, origin, featureIds, used };
   }
 
   private featureKey(
@@ -247,6 +295,9 @@ export class CadKernel {
       // Las cotas no cambian la geometría (ya están aplicadas a las figuras).
       shapes: f.profile?.shapes,
       onSketch: f.sketch !== undefined,
+      regions: f.regions,
+      edges: f.edges,
+      faces: f.faces,
     };
     const src = typeof f.params.source === 'string' ? f.params.source : '';
     const srcKey = src && byId.has(src) ? (keys.get(src) ?? 'pending') : '';
@@ -261,14 +312,23 @@ export class CadKernel {
     acc: Manifold | null,
     q: { edge: number; minAngle: number },
     quality: Quality,
+    ownerOf: (originalId: number) => string | undefined,
   ): StepEntry {
     const spec = FEATURE_SPECS[feature.kind];
+    if (spec.group === 'modify' || feature.kind === 'rib') {
+      if (!acc) return { acc: null, issue: 'noEffect', originalId: -1 };
+      try {
+        return feature.kind === 'rib' ? this.rib(feature, acc) : this.modify(feature, acc, q, ownerOf);
+      } catch (error) {
+        return { acc, issue: error instanceof BlendError ? 'size' : 'invalid', originalId: -1 };
+      }
+    }
     let tool: Manifold;
     let op = feature.op;
     try {
       if (spec.group === 'pattern') {
         const src = byId.get(String(feature.params.source ?? ''));
-        if (!src || src.i >= index || src.f.suppressed || FEATURE_SPECS[src.f.kind].group === 'pattern') {
+        if (!src || src.i >= index || src.f.suppressed || !isRepeatable(src.f.kind)) {
           return { acc, issue: 'sourceMissing', originalId: -1 };
         }
         op = src.f.op;
@@ -305,7 +365,7 @@ export class CadKernel {
     const cacheKey = 'tool:' + key + quality;
     const cached = this.get(cacheKey) as Manifold | undefined;
     if (cached) return cached;
-    const cq: CircularQuality = { minAngle: q.minAngle, minEdgeLength: q.edge };
+    const cq: CircularQuality = { minAngle: q.minAngle, minEdgeLength: Math.min(q.edge, smallest(f) * 0.26) };
     const curve: CurveQuality = { edge: q.edge, maxSeg: Math.ceil(360 / q.minAngle) };
     let m = this.build(f, cq, curve);
     if (FEATURE_SPECS[f.kind].placed) {
@@ -372,7 +432,7 @@ export class CadKernel {
         return this.track(this.track(CS.circle(minor, cq).translate([major, 0])).revolve(cq));
       }
       case 'extrude': {
-        const cs = this.profile(f.profile, curve);
+        const cs = this.profile(f.profile, curve, f.regions);
         // «A través de todo» solo tiene sentido al cortar o intersecar (al unir crearía un bloque enorme).
         const through = p.extent === 'through' && f.op !== 'add';
         const depth = through ? THROUGH_ALL : pos(num(p.depth, 10));
@@ -385,7 +445,7 @@ export class CadKernel {
         return p.flip === true && !symmetric ? this.track(solid.translate([0, 0, -depth])) : solid;
       }
       case 'revolve': {
-        const cs = this.profile(f.profile, curve);
+        const cs = this.profile(f.profile, curve, f.regions);
         const angle = Math.min(360, Math.max(1, num(p.angle, 360)));
         let solid = this.track(cs.revolve(cq, angle));
         if (p.flip === true && angle < 360) solid = this.track(solid.mirror([0, 1, 0]));
@@ -458,8 +518,19 @@ export class CadKernel {
     return this.track(M.cube([w, d, h], true).translate([0, 0, h / 2]));
   }
 
-  private profile(profile: Profile | undefined, curve: CurveQuality): CrossSection {
+  private profile(
+    profile: Profile | undefined,
+    curve: CurveQuality,
+    regions?: readonly Vec2[],
+  ): CrossSection {
     const { CrossSection: CS } = this.wasm;
+    if (regions) {
+      const chosen = this.cells(profile, curve).filter((c) =>
+        c.windingNumber(regions as Vec2[]).some((n) => n > 0),
+      );
+      if (!chosen.length) throw new Error('profile');
+      return chosen.reduce((a, b) => this.track(a.add(b)));
+    }
     let cs: CrossSection | null = null;
     for (const shape of profile?.shapes ?? []) {
       const contour = shapeContour(shape, curve);
@@ -473,6 +544,269 @@ export class CadKernel {
     }
     if (!cs || cs.isEmpty()) throw new Error('profile');
     return cs;
+  }
+
+  /** Zonas cerradas que forman los contornos del croquis al cruzarse. */
+  private cells(profile: Profile | undefined, curve: CurveQuality): CrossSection[] {
+    const { CrossSection: CS } = this.wasm;
+    const solid = (cs: CrossSection) => cs.area() > 1e-4;
+    let cells: CrossSection[] = [];
+    let cover: CrossSection | null = null;
+    for (const shape of profile?.shapes ?? []) {
+      const contour = shapeContour(shape, curve);
+      if (contour.length < 3) continue;
+      const piece = this.track(shape.type === 'poly' ? CS.evenOdd([contour]) : new CS([contour]));
+      cells = cells
+        .flatMap((c) => [this.track(c.intersect(piece)), this.track(c.subtract(piece))])
+        .concat(cover ? this.track(piece.subtract(cover)) : piece)
+        .filter(solid);
+      cover = cover ? this.track(cover.add(piece)) : piece;
+    }
+    return cells.flatMap((c) => c.decompose().map((x) => this.track(x))).filter(solid);
+  }
+
+  /** Zonas de un croquis, para elegirlas en la vista al extruir. */
+  regions(profile: Profile, quality: Quality): SketchRegion[] {
+    try {
+      const q = QUALITY_SETTINGS[quality];
+      const curve: CurveQuality = { edge: q.edge, maxSeg: Math.ceil(360 / q.minAngle) };
+      let all: CrossSection | null = null;
+      try {
+        all = this.profile(profile, curve);
+      } catch {
+        /* sin perfil completo: igual se pueden elegir zonas sueltas */
+      }
+      return this.cells(profile, curve).map((cell) => {
+        const polygons = cell.toPolygons();
+        const points = polygons.flat();
+        const tris: number[] = [];
+        let best: Vec2 = [0, 0];
+        let most = -1;
+        for (const t of this.wasm.triangulate(polygons)) {
+          const [a, b, c] = [points[t[0]]!, points[t[1]]!, points[t[2]]!];
+          tris.push(a[0], a[1], b[0], b[1], c[0], c[1]);
+          const area = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+          if (area <= most) continue;
+          most = area;
+          best = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3];
+        }
+        return { p: best, on: !!all && all.windingNumber([best])[0]! > 0, tris };
+      });
+    } finally {
+      this.endRun();
+    }
+  }
+
+  /* ── Operaciones sobre el sólido ─────────────────────────────────────────────────────── */
+
+  /** Malla del sólido con sus caras y aristas. */
+  private topology(solid: Manifold, ownerOf: (originalId: number) => string | undefined) {
+    const mesh = this.meshOf(solid);
+    const owners: (string | undefined)[] = [];
+    const runs = new Int32Array(mesh.tris.length / 3).fill(-1);
+    for (let r = 0; r < mesh.raw.runOriginalID.length; r++) {
+      owners.push(ownerOf(mesh.raw.runOriginalID[r]!));
+      runs.fill(r, mesh.raw.runIndex[r]! / 3, mesh.raw.runIndex[r + 1]! / 3);
+    }
+    // Dos tramos de la misma operación son el mismo origen.
+    const same = owners.map((o) => (o === undefined ? -1 : owners.indexOf(o)));
+    const topo = buildTopology(
+      mesh.verts,
+      mesh.tris,
+      runs.map((r) => same[r] ?? -1),
+    );
+    return { ...mesh, topo, ownerId: (tri: number) => owners[runs[tri]!] };
+  }
+
+  /** Posiciones y triángulos con los vértices repetidos ya unidos. */
+  private meshOf(solid: Manifold) {
+    const raw = solid.getMesh64();
+    const n = raw.numProp;
+    const verts = new Float64Array((raw.vertProperties.length / n) * 3);
+    for (let i = 0; i < verts.length / 3; i++)
+      for (let k = 0; k < 3; k++) verts[i * 3 + k] = raw.vertProperties[i * n + k]!;
+    const to = new Map<number, number>();
+    raw.mergeFromVert.forEach((v, i) => to.set(v, raw.mergeToVert[i]!));
+    const tris = Uint32Array.from(raw.triVerts, (v) => to.get(v) ?? v);
+    return { raw, verts, tris, to };
+  }
+
+  private fromRaw(raw: RawMesh): Manifold {
+    const { Manifold: M, Mesh64 } = this.wasm;
+    return this.track(new M(new Mesh64({ numProp: 3, vertProperties: raw.verts, triVerts: raw.tris })));
+  }
+
+  private modify(
+    f: Feature,
+    acc: Manifold,
+    q: { edge: number; minAngle: number },
+    ownerOf: (originalId: number) => string | undefined,
+  ): StepEntry {
+    const t = this.topology(acc, ownerOf);
+    const { topo } = t;
+    if (f.kind === 'fillet' || f.kind === 'chamfer') {
+      const found = (f.edges ?? []).map((ref) => findEdge(topo, ref, t.ownerId));
+      const chains = [...new Set(found)].filter((c) => c !== null);
+      const used: UsedRefs = {
+        edges: found.map(
+          (c) => c?.segs.flatMap((s) => [...vertexAt(topo, s.a), ...vertexAt(topo, s.b)]) ?? [],
+        ),
+        faces: [],
+      };
+      if (!chains.length) return { acc, issue: 'refMissing', originalId: -1, used };
+      const size = num(f.kind === 'fillet' ? f.params.radius : f.params.distance, 2);
+      const step = Math.max(q.minAngle, Math.min(15, (q.edge / size) * (180 / Math.PI)));
+      const cuts: Manifold[] = [];
+      const fills: Manifold[] = [];
+      try {
+        for (const chain of chains)
+          (chain.convex ? cuts : fills).push(
+            this.fromRaw(blendMesh(topo, chain, { kind: f.kind, size, step })),
+          );
+        if (f.kind === 'fillet')
+          for (const c of ballCorners(topo, chains, size)) {
+            const ball = this.track(this.sphere(size, step).translate(c.center));
+            const zone = this.track(this.wasm.Manifold.hull(c.hull));
+            (c.convex ? cuts : fills).push(this.track(zone.subtract(ball)));
+          }
+      } catch (error) {
+        return { acc, issue: error instanceof BlendError ? 'size' : 'invalid', originalId: -1, used };
+      }
+      const [fill, cut] = [fills, cuts].map((list) =>
+        list.length ? this.track(this.track(this.wasm.Manifold.union(list)).asOriginal()) : null,
+      );
+      let next = acc;
+      if (fill) next = this.track(next.add(fill));
+      if (cut) next = this.track(next.subtract(cut));
+      const ids = [fill, cut].flatMap((m) => (m ? [m.originalID()] : []));
+      return this.changed(acc, next, {
+        originalId: ids[0] ?? -1,
+        moreIds: ids.slice(1),
+        used,
+        issue: found.includes(null) ? 'refMissing' : null,
+      });
+    }
+
+    const refs = f.faces ?? [];
+    const found = refs.map((ref) => findFace(topo, ref, t.ownerId));
+    const faces = new Set(found.filter((i) => i >= 0));
+    const tris = found.map((): number[] => []);
+    topo.face.forEach((face, i) => {
+      const at = found.indexOf(face);
+      if (at >= 0) for (let k = 0; k < 3; k++) tris[at]!.push(...vertexAt(topo, topo.tris[i * 3 + k]!));
+    });
+    const used: UsedRefs = { edges: [], faces: tris };
+    const missing = found.includes(-1);
+    if (f.kind === 'shell') {
+      if (refs.length && !faces.size) return { acc, issue: 'refMissing', originalId: -1, used };
+      const wall = Math.max(0.01, num(f.params.wall, 2));
+      try {
+        // El hueco es la misma pieza con las paredes hacia dentro y las caras abiertas hacia fuera.
+        const verts = offsetFaces(topo, (i) => (faces.has(topo.face[i]!) ? 0.5 : -wall));
+        const hollow = this.track(this.fromRaw({ verts, tris: t.tris }).asOriginal());
+        const next = this.track(acc.subtract(hollow));
+        return this.changed(acc, next, {
+          originalId: hollow.originalID(),
+          used,
+          issue: missing ? 'refMissing' : null,
+        });
+      } catch {
+        return { acc, issue: 'size', originalId: -1, used };
+      }
+    }
+    if (!faces.size) return { acc, issue: 'refMissing', originalId: -1, used };
+    const shift = num(f.params.shift, 5);
+    if (!shift) return { acc, issue: 'noEffect', originalId: -1, used };
+    try {
+      const verts = offsetFaces(topo, (i) => (faces.has(topo.face[i]!) ? shift : 0));
+      const { raw } = t;
+      for (let i = 0; i < verts.length / 3; i++) {
+        const v = t.to.get(i) ?? i;
+        for (let k = 0; k < 3; k++) raw.vertProperties[i * raw.numProp + k] = verts[v * 3 + k]!;
+      }
+      const next = this.track(new this.wasm.Manifold(raw));
+      return this.changed(acc, next, { originalId: -1, used, issue: missing ? 'refMissing' : null });
+    } catch {
+      // Las paredes vecinas no se pueden prolongar (p. ej. junto a un redondeo): se extruye la cara.
+      if ([...faces].some((i) => !topo.planar[i])) return { acc, issue: 'size', originalId: -1, used };
+      const e = Math.min(0.01, Math.abs(shift) / 10);
+      const tool = this.track(
+        this.track(
+          this.wasm.Manifold.union(
+            [...faces].map((i) =>
+              this.fromRaw(facePrism(topo, i, shift > 0 ? -e : shift, shift > 0 ? shift : e)),
+            ),
+          ),
+        ).asOriginal(),
+      );
+      const next = this.track(shift > 0 ? acc.add(tool) : acc.subtract(tool));
+      return this.changed(acc, next, {
+        originalId: tool.originalID(),
+        used,
+        issue: missing ? 'refMissing' : null,
+      });
+    }
+  }
+
+  /** Resultado de una operación sobre el sólido, marcando si no cambió nada o si lo hizo desaparecer. */
+  private changed(before: Manifold, next: Manifold, step: Omit<StepEntry, 'acc'>): StepEntry {
+    const a = before.volume();
+    const b = next.volume();
+    if (next.isEmpty() || !(b > 0)) return { ...step, acc: before, issue: 'size', originalId: -1 };
+    if (Math.abs(a - b) <= Math.max(1e-6, a * 1e-9)) return { ...step, acc: next, issue: 'noEffect' };
+    return { ...step, acc: next };
+  }
+
+  /** Esfera con meridianos alineados a los arcos de los redondeos. */
+  private sphere(r: number, step: number): Manifold {
+    return this.track(this.wasm.Manifold.sphere(r, { minAngle: step, minEdgeLength: 1e-3 }));
+  }
+
+  /** Nervio: pared centrada en el plano del croquis, desde cada línea abierta hasta la pieza. */
+  private rib(f: Feature, acc: Manifold): StepEntry {
+    const { CrossSection: CS, Manifold: M } = this.wasm;
+    const lines = (f.profile?.shapes ?? []).filter(isLine).map((s) => shapeContour(s));
+    if (!lines.length) return { acc, issue: 'line', originalId: -1 };
+    const t = Math.max(0.05, num(f.params.thickness, 5));
+    const box = acc.boundingBox();
+    const span = [0, 1, 2].map((k) => box.max[k]! - box.min[k]!);
+    const reach = 2 * Math.hypot(...span) + Math.hypot(...f.position) + 10;
+    const place = (p: Vec3): Vec3 => {
+      const r = rotate(p, f.rotation);
+      return [r[0] + f.position[0], r[1] + f.position[1], r[2] + f.position[2]];
+    };
+    const walls: Manifold[] = [];
+    for (const [a, b] of lines as [Vec2, Vec2][]) {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (l < 1e-6) continue;
+      const sides = f.params.flip === true ? [-1, 1] : [1, -1];
+      for (const side of sides) {
+        const d: Vec2 = [((b[1] - a[1]) / l) * side, (-(b[0] - a[0]) / l) * side];
+        const far = (p: Vec2): Vec2 => [p[0] + d[0] * reach, p[1] + d[1] * reach];
+        const quad = side > 0 ? [b, a, far(a), far(b)] : [a, b, far(b), far(a)];
+        const flat = this.track(this.track(new CS([quad])).extrude(t));
+        const wall = this.track(
+          this.track(this.track(flat.translate([0, 0, -t / 2])).rotate(f.rotation)).translate(f.position),
+        );
+        const loose = this.track(wall.subtract(acc))
+          .decompose()
+          .map((m) => this.track(m));
+        const at = (k: number, depth: number) =>
+          place([a[0] + (b[0] - a[0]) * k + d[0] * depth, a[1] + (b[1] - a[1]) * k + d[1] * depth, 0]);
+        // Trozos que nacen en la línea y no se escapan por el otro lado de la pieza.
+        const near = [0.1, 0.3, 0.5, 0.7, 0.9].map((k) => at(k, 1e-3));
+        const end = [0.02, 0.25, 0.5, 0.75, 0.98].map((k) => at(k, reach * 0.999));
+        const good = loose.filter(
+          (m) => m.windingNumber(near).some((n) => n > 0) && !m.windingNumber(end).some((n) => n > 0),
+        );
+        if (!good.length) continue;
+        walls.push(...good);
+        break;
+      }
+    }
+    if (!walls.length) return { acc, issue: 'ribOpen', originalId: -1 };
+    const tool = this.track(this.track(M.union(walls)).asOriginal());
+    return this.changed(acc, this.track(acc.add(tool)), { originalId: tool.originalID(), issue: null });
   }
 
   /** Copias del cuerpo de origen (sin el original) para patrones y simetría. */
@@ -539,26 +873,28 @@ export class CadKernel {
       triFeature: new Uint16Array(0),
       featureIds: result.featureIds,
       edges: new Float32Array(0),
+      pick: EMPTY_PICK,
+      used: result.used,
       stats: { volume: 0, area: 0, bbox: null, centroid: null, triangles: 0, genus: 0 },
       issues: result.issues,
     };
     const acc = result.acc;
     if (!acc || acc.isEmpty()) return empty;
-    const mesh = acc.getMesh();
-    const triCount = mesh.triVerts.length / 3;
-    const triFeature = new Uint16Array(triCount).fill(0xffff);
-    for (let r = 0; r < mesh.runOriginalID.length; r++) {
-      const featureIndex = result.origin.get(mesh.runOriginalID[r]!);
-      if (featureIndex === undefined) continue;
-      triFeature.fill(featureIndex, mesh.runIndex[r]! / 3, mesh.runIndex[r + 1]! / 3);
-    }
-    const render = buildRenderData(mesh.vertProperties, mesh.numProp, mesh.triVerts);
-    const stats = meshStats(mesh.vertProperties, mesh.numProp, mesh.triVerts);
+    const { featureIds, origin } = result;
+    const t = this.topology(acc, (id) => {
+      const at = origin.get(id);
+      return at === undefined ? undefined : featureIds[at];
+    });
+    const index = new Map(featureIds.map((id, i) => [id, i]));
+    const triFeature = Uint16Array.from(t.topo.face, (_, i) => index.get(t.ownerId(i) ?? '') ?? 0xffff);
+    const render = buildRenderData(t.verts, 3, t.tris, triFeature);
+    const stats = meshStats(t.verts, 3, t.tris);
     return {
       ...empty,
       positions: render.positions,
       normals: render.normals,
       edges: render.edges,
+      pick: pickData(t.topo, t.ownerId),
       triFeature,
       stats: { ...stats, volume: acc.volume(), area: acc.surfaceArea(), genus: acc.genus() },
     };

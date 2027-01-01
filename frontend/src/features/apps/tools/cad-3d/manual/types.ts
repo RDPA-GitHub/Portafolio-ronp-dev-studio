@@ -13,6 +13,7 @@ export type ManualImage =
   | 'plano-croquis'
   | 'extrusion'
   | 'menu'
+  | 'modificar'
   | 'engranaje'
   | 'seccion'
   | 'impresion'

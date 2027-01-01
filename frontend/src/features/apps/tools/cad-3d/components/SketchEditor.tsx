@@ -6,6 +6,7 @@ import {
   Magnet,
   MousePointer2,
   Pill,
+  Projector,
   RectangleHorizontal,
   RulerDimensionLine,
   Slash,
@@ -35,6 +36,7 @@ import {
   type SketchShape,
   type Vec2,
 } from '../lib/model';
+import type { PickData } from '../lib/topology';
 import { evaluateExpression, formatNumber } from '../lib/numbers';
 import {
   applyDim,
@@ -48,10 +50,19 @@ import {
   signedArea,
   sizeKeys,
 } from '../lib/sketch';
+import {
+  buildGuides,
+  nearestSnap,
+  projectAt,
+  shapeSnapPoints,
+  tangentPoints,
+  type SnapPoint,
+} from '../lib/guides';
 import { niceStep, type SketchView } from '../lib/viewer';
 import type { CadTexts } from '../texts';
 import { NumberField, PanelSection } from './fields';
 import { MarkingMenu, type MarkingMenuSpec, type MenuItem } from './MarkingMenu';
+import type { Placement } from '../lib/planes';
 import styles from '../Cad3dApp.module.css';
 
 /*
@@ -66,7 +77,7 @@ import styles from '../Cad3dApp.module.css';
  *   - clic derecho abre el menú circular con las herramientas del croquis.
  */
 
-export type SketchTool = 'select' | 'line' | 'rect' | 'circle' | 'slot' | 'polygon' | 'dimension';
+export type SketchTool = 'select' | 'line' | 'rect' | 'circle' | 'slot' | 'polygon' | 'project' | 'dimension';
 type DrawTool = 'rect' | 'circle' | 'slot' | 'polygon';
 
 interface View {
@@ -90,10 +101,25 @@ interface Props {
   readonly onView?: (view: SketchView) => void;
   /** Contorno de la pieza en el plano: encuadra un croquis que empieza vacío. */
   readonly backdrop?: readonly Vec2[] | null;
+  /** Aristas de la pieza sobre el plano, para alinearse con ellas o proyectarlas. */
+  readonly piece?: PickData | null;
+  readonly placement?: Placement | null;
 }
 
+const ORIGIN: SnapPoint = { p: [0, 0], kind: 'center' };
+const SNAP_PX = 10;
+
 const CURVE = { edge: 0.4, maxSeg: 96 };
-const TOOLS: readonly SketchTool[] = ['select', 'line', 'rect', 'circle', 'slot', 'polygon', 'dimension'];
+const TOOLS: readonly SketchTool[] = [
+  'select',
+  'line',
+  'rect',
+  'circle',
+  'slot',
+  'polygon',
+  'project',
+  'dimension',
+];
 const TOOL_ICONS: Readonly<Record<SketchTool, LucideIcon>> = {
   select: MousePointer2,
   line: Slash,
@@ -101,6 +127,7 @@ const TOOL_ICONS: Readonly<Record<SketchTool, LucideIcon>> = {
   circle: Circle,
   slot: Pill,
   polygon: Hexagon,
+  project: Projector,
   dimension: RulerDimensionLine,
 };
 const SHAPE_ICONS: Readonly<Record<ShapeType, LucideIcon>> = {
@@ -115,6 +142,7 @@ const TOOL_KEYS: Readonly<Partial<Record<SketchTool, string>>> = {
   line: 'L',
   rect: 'R',
   circle: 'C',
+  project: 'P',
   dimension: 'D',
 };
 const CLOSE_PX = 9;
@@ -285,6 +313,8 @@ export function SketchEditor({
   onExit,
   onView,
   backdrop = null,
+  piece = null,
+  placement = null,
 }: Props) {
   const t = tx.sketch;
   const host = useRef<HTMLDivElement>(null);
@@ -304,6 +334,8 @@ export function SketchEditor({
   const [selectedDim, setSelectedDim] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [menu, setMenu] = useState<MarkingMenuSpec | null>(null);
+  /** Punto notable bajo el cursor (extremo, medio, centro o tangencia). */
+  const [mark, setMark] = useState<SnapPoint | null>(null);
   const dimRef = useRef<HTMLInputElement>(null);
   const fittedRef = useRef(false);
 
@@ -322,6 +354,32 @@ export function SketchEditor({
   );
   const sx = (x: number) => x * view.z + view.ox;
   const sy = (y: number) => -y * view.z + view.oy;
+
+  const guides = useMemo(
+    () => (piece && placement ? buildGuides(piece, placement) : null),
+    [piece, placement],
+  );
+  const snapPoints = useMemo(
+    () => [...shapes.flatMap(shapeSnapPoints), ...(guides?.points ?? []), ORIGIN],
+    [shapes, guides],
+  );
+  /** Punto notable cercano: el ajuste a la geometría manda sobre la rejilla. */
+  const objectSnap = (p: Vec2, from: Vec2 | null, skip?: SketchShape): SnapPoint | null => {
+    const radius = SNAP_PX / view.z;
+    const own = skip ? shapeSnapPoints(skip).map((s) => s.p.join()) : [];
+    const list = own.length ? snapPoints.filter((s) => !own.includes(s.p.join())) : snapPoints;
+    const hit = nearestSnap(p, radius, list);
+    if (hit || !from) return hit;
+    const circles = [
+      ...shapes.filter((s) => s.type === 'circle').map((s) => ({ c: [s.x, s.y] as Vec2, r: s.r })),
+      ...(guides?.circles ?? []),
+    ];
+    return nearestSnap(
+      p,
+      radius,
+      circles.flatMap((c) => tangentPoints(from, c)).map((q) => ({ p: q, kind: 'tangent' as const })),
+    );
+  };
 
   const setTool = (next: SketchTool) => {
     setToolState(next);
@@ -482,6 +540,8 @@ export function SketchEditor({
       Math.hypot(sx(to[0]) - sx(first[0]), sy(to[1]) - sy(first[1])) <= CLOSE_PX
     )
       return { p: first, hv: null, closes: true };
+    const exact = typed(0) === null && typed(1) === null ? objectSnap(to, from) : null;
+    if (exact) return { p: [round3(exact.p[0]), round3(exact.p[1])], hv: null, closes: false };
     let ang = Math.atan2(to[1] - from[1], to[0] - from[0]);
     let len = Math.hypot(to[0] - from[0], to[1] - from[1]);
     const L = typed(0);
@@ -507,7 +567,8 @@ export function SketchEditor({
     setChain([]);
     setChainDims([]);
     resetDyn();
-    if (pts.length < 3) return;
+    // Dos puntos son una línea suelta (la de un nervio).
+    if (pts.length < 2) return;
     const [ox, oy] = pts[0] ?? [0, 0];
     add(
       newShape('poly', {
@@ -627,7 +688,30 @@ export function SketchEditor({
 
   const snapped = (cx: number, cy: number): Vec2 => {
     const p = toWorld(cx, cy);
+    const hit = objectSnap(p, chain.at(-1) ?? null);
+    if (hit) return [round3(hit.p[0]), round3(hit.p[1])];
     return [snapV(p[0]), snapV(p[1])];
+  };
+
+  /** Copia en el croquis la arista (o el contorno de la cara) más cercana. */
+  const projectGuide = (p: Vec2) => {
+    const found = guides && projectAt(guides, p, (SNAP_PX + 2) / view.z);
+    if (!found) {
+      setFlash(guides?.lines.length || guides?.circles.length ? t.projectNone : t.projectEmpty);
+      return;
+    }
+    if (found.type === 'circle')
+      add(newShape('circle', { x: found.circle.c[0], y: found.circle.c[1], r: found.circle.r }));
+    else {
+      const [ox, oy] = found.points[0] ?? [0, 0];
+      add(
+        newShape('poly', {
+          x: ox,
+          y: oy,
+          points: found.points.slice(0, 256).map(([x, y]): Vec2 => [round3(x - ox), round3(y - oy)]),
+        }),
+      );
+    }
   };
 
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
@@ -653,10 +737,14 @@ export function SketchEditor({
       target?.getAttribute('data-id') ??
       target?.getAttribute('data-center');
     const shape = shapes.find((s) => s.id === shapeId);
-    const dimId = target?.getAttribute('data-dim');
+    // Al dibujar, las líneas de cota no estorban: el clic pone el punto. Su número sí se puede pulsar
+    // mientras no haya una figura a medio hacer.
+    const onLabel = e.target instanceof Element && ['rect', 'text'].includes(e.target.tagName);
+    const dimming = tool === 'select' || tool === 'dimension' || (onLabel && !drafting);
+    const dimId = dimming ? target?.getAttribute('data-dim') : null;
 
     // Medida de un lado aún sin acotar: el clic la fija y abre su valor.
-    const ghost = target?.getAttribute('data-ghost');
+    const ghost = dimming ? target?.getAttribute('data-ghost') : null;
     if (ghost && shape && !drafting) {
       dimension(shape, ghost);
       return;
@@ -676,6 +764,10 @@ export function SketchEditor({
         const base = dimmed(shape.id, 'y') ? dims : [...dims, { id: newId('d'), shape: shape.id, key: 'y' }];
         dimension(shape, 'x', base);
       } else if (shape) dimension(shape, dimKeyAt(shape, p));
+      return;
+    }
+    if (tool === 'project') {
+      projectGuide(p);
       return;
     }
     if (tool === 'line') {
@@ -711,7 +803,10 @@ export function SketchEditor({
 
   const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
     const p = toWorld(e.clientX, e.clientY);
-    setCursor([snapV(p[0]), snapV(p[1])]);
+    const drawing = tool !== 'select' && tool !== 'dimension' && tool !== 'project';
+    const near = drawing && !drag ? objectSnap(p, chain.at(-1) ?? null) : null;
+    setMark(near);
+    setCursor(near ? [round3(near.p[0]), round3(near.p[1])] : [snapV(p[0]), snapV(p[1])]);
     if (!drag) return;
     if (drag.kind === 'pan') {
       setView({ ...drag.view, ox: drag.view.ox + e.clientX - drag.x, oy: drag.view.oy + e.clientY - drag.y });
@@ -723,11 +818,15 @@ export function SketchEditor({
       const lx = dimmed(s.id, 'x');
       const ly = dimmed(s.id, 'y');
       if (lx && ly) return;
+      const at: Vec2 = [s.x + p[0] - drag.start[0], s.y + p[1] - drag.start[1]];
+      const current = shapes.find((x) => x.id === drag.id);
+      const near = objectSnap(at, null, current);
+      setMark(near);
       update(
         drag.id,
         {
-          x: lx ? s.x : snapV(s.x + p[0] - drag.start[0]),
-          y: ly ? s.y : snapV(s.y + p[1] - drag.start[1]),
+          x: lx ? s.x : near ? round3(near.p[0]) : snapV(at[0]),
+          y: ly ? s.y : near ? round3(near.p[1]) : snapV(at[1]),
         },
         key,
       );
@@ -763,6 +862,7 @@ export function SketchEditor({
   const onPointerUp = (e: ReactPointerEvent<SVGSVGElement>) => {
     const d = drag;
     setDrag(null);
+    setMark(null);
     // El clic en el lienzo le quita el foco a la entrada dinámica: se devuelve para poder escribir.
     if (drafting)
       window.requestAnimationFrame(() => {
@@ -828,6 +928,7 @@ export function SketchEditor({
         },
       });
     }
+    list.push(toolItem('polygon'));
     list.push({ id: 'fit', label: tx.menu.sketchFit, icon: Focus, run: fit });
     setMenu({
       x,
@@ -838,7 +939,7 @@ export function SketchEditor({
         toolItem('circle'),
         toolItem('slot'),
         toolItem('dimension'),
-        toolItem('polygon'),
+        toolItem('project'),
         { ...toolItem('select'), shortcut: 'Esc' },
         { id: 'finish', label: tx.menu.finish, icon: Check, run: onExit },
       ],
@@ -873,7 +974,7 @@ export function SketchEditor({
         else if (selected) onSelect(null);
         else return;
       } else if (hot) setTool(hot);
-      else if (e.key === 'Enter' && chain.length >= 3) finishChain(chain, chainDims);
+      else if (e.key === 'Enter' && chain.length >= 2) finishChain(chain, chainDims);
       else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedDim) removeDim(selectedDim);
       else if ((e.key === 'Delete' || e.key === 'Backspace') && selected) remove(selected);
       else return;
@@ -895,6 +996,8 @@ export function SketchEditor({
       e.preventDefault();
       const at = cursor ?? draft?.start ?? chain.at(-1) ?? [0, 0];
       if (draft) finishDraft(at);
+      // Sin medida escrita, Enter termina la línea (dos puntos: línea suelta; más: contorno cerrado).
+      else if (chain.length >= 2 && typed(0) === null && typed(1) === null) finishChain(chain, chainDims);
       else if (chain.length) addChainPoint(at);
     } else if (e.key === 'Escape') {
       e.preventDefault();
@@ -992,9 +1095,11 @@ export function SketchEditor({
           ? t.circleHint
           : tool === 'slot'
             ? t.slotHint
-            : tool === 'dimension'
-              ? t.dimensionHint
-              : t.selectHint;
+            : tool === 'project'
+              ? t.projectHint
+              : tool === 'dimension'
+                ? t.dimensionHint
+                : t.selectHint;
   const status = !shapes.length
     ? null
     : missing === 0
@@ -1072,7 +1177,11 @@ export function SketchEditor({
           onPointerUp={onPointerUp}
           onPointerLeave={(e) => {
             // Pasar sobre la entrada dinámica o una cota en edición no es salir del lienzo.
-            if (!host.current?.contains(e.relatedTarget as Node | null)) setCursor(null);
+            const to = e.relatedTarget;
+            if (!(to instanceof Node && host.current?.contains(to))) {
+              setCursor(null);
+              setMark(null);
+            }
           }}
           onContextMenu={(e) => {
             e.preventDefault();
@@ -1123,6 +1232,16 @@ export function SketchEditor({
               <text x={sx(0) + 6} y={16}>
                 {t.axis}
               </text>
+            </g>
+          )}
+          {guides && (
+            <g className={styles.sketchGuides} data-active={tool === 'project' || undefined}>
+              {guides.lines.map(([a, b], i) => (
+                <line key={`l${String(i)}`} x1={sx(a[0])} y1={sy(a[1])} x2={sx(b[0])} y2={sy(b[1])} />
+              ))}
+              {guides.circles.map(({ c, r }, i) => (
+                <circle key={`c${String(i)}`} cx={sx(c[0])} cy={sy(c[1])} r={r * view.z} />
+              ))}
             </g>
           )}
           {shapes.map((s) => (
@@ -1200,6 +1319,17 @@ export function SketchEditor({
                 <path d={`M${sx(s.x) - 4},${sy(s.y)}h8M${sx(s.x)},${sy(s.y) - 4}v8`} />
               </g>
             ))}
+          {mark && (
+            <g
+              className={styles.snapMark}
+              transform={`translate(${String(sx(mark.p[0]))} ${String(sy(mark.p[1]))})`}
+            >
+              {mark.kind === 'mid' ? <path d="M0,-6 L6,5 L-6,5 Z" /> : <circle r={6} />}
+              <text x={10} y={-9}>
+                {t.snaps[mark.kind]}
+              </text>
+            </g>
+          )}
           <g className={styles.sketchOrigin}>
             <circle cx={sx(0)} cy={sy(0)} r={3.5} />
           </g>

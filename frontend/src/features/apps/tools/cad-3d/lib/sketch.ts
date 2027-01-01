@@ -17,7 +17,7 @@ export interface CurveQuality {
 export const DEFAULT_CURVE: CurveQuality = { edge: 0.8, maxSeg: 48 };
 
 /** Segmentos para un arco completo de radio r según la tolerancia de calidad (mm de cuerda). */
-export function segmentsFor(r: number, edge: number, minSeg = 12, maxSeg = 160): number {
+export function segmentsFor(r: number, edge: number, minSeg = 24, maxSeg = 160): number {
   if (!(r > 0)) return minSeg;
   const n = Math.ceil((2 * Math.PI * r) / Math.max(edge, 0.05));
   return Math.min(maxSeg, Math.max(minSeg, Math.ceil(n / 4) * 4));
@@ -53,9 +53,12 @@ function arc(cx: number, cy: number, r: number, from: number, to: number, n: num
   return out;
 }
 
+/** Línea abierta de dos puntos. */
+export const isLine = (shape: SketchShape) => shape.type === 'poly' && shape.points.length === 2;
+
 /** Contorno local (sin posición ni giro) de una figura. */
 export function localContour(shape: SketchShape, q: CurveQuality = DEFAULT_CURVE): Contour {
-  const seg = (r: number, min = 12) => segmentsFor(r, q.edge, min, Math.max(min, q.maxSeg));
+  const seg = (r: number, min = 24) => segmentsFor(r, q.edge, min, Math.max(min, q.maxSeg));
   switch (shape.type) {
     case 'rect': {
       const w = Math.max(shape.w, 0.01) / 2;
@@ -69,7 +72,7 @@ export function localContour(shape: SketchShape, q: CurveQuality = DEFAULT_CURVE
           [-w, h],
         ];
       }
-      const n = Math.max(2, seg(r, 8) / 4);
+      const n = Math.max(2, seg(r) / 4);
       const q = Math.PI / 2;
       return [
         ...arc(w - r, -h + r, r, -q, 0, n),
@@ -93,21 +96,22 @@ export function localContour(shape: SketchShape, q: CurveQuality = DEFAULT_CURVE
     case 'slot': {
       const r = Math.max(shape.r, 0.01);
       const l = Math.max(shape.w, 0) / 2;
-      const n = Math.max(4, seg(r, 8) / 2);
+      const n = Math.max(4, seg(r) / 2);
       return [
         ...arc(l, 0, r, -Math.PI / 2, Math.PI / 2, n),
         ...arc(-l, 0, r, Math.PI / 2, (3 * Math.PI) / 2, n),
       ];
     }
     case 'poly':
-      return shape.points.length >= 3 ? shape.points.map(([px, py]) => [px, py]) : [];
+      // Con dos puntos es una línea abierta (la de un nervio): no encierra área.
+      return shape.points.length >= 2 ? shape.points.map(([px, py]) => [px, py]) : [];
   }
 }
 
 /** Contorno de la figura en coordenadas del croquis, siempre CCW. */
 export function shapeContour(shape: SketchShape, q: CurveQuality = DEFAULT_CURVE): Contour {
   const local = localContour(shape, q);
-  if (local.length < 3) return [];
+  if (local.length < 2) return [];
   return ensureCcw(transform(local, shape.x, shape.y, shape.rotation));
 }
 
@@ -199,7 +203,7 @@ export function dimKeys(shape: SketchShape): string[] {
     case 'slot':
       return ['w', 'width', ...pos];
     case 'poly':
-      return [...shape.points.map((_, i) => `seg${String(i)}`), ...pos];
+      return [...shape.points.slice(isLine(shape) ? 1 : 0).map((_, i) => `seg${String(i)}`), ...pos];
   }
 }
 
@@ -310,6 +314,17 @@ export function cleanDims(shapes: readonly SketchShape[], dims: readonly SketchD
     seen.add(k);
     return true;
   });
+}
+
+/** ¿El punto está en la zona (triángulos x, y seguidos)? */
+export function inTriangles([x, y]: Vec2, tris: readonly number[]): boolean {
+  for (let i = 0; i + 5 < tris.length; i += 6) {
+    const side = (a: number, b: number) =>
+      (tris[b]! - tris[a]!) * (y - tris[a + 1]!) - (tris[b + 1]! - tris[a + 1]!) * (x - tris[a]!);
+    const s = [side(i, i + 2), side(i + 2, i + 4), side(i + 4, i)];
+    if (s.every((v) => v >= 0) || s.every((v) => v <= 0)) return true;
+  }
+  return false;
 }
 
 /** Contornos del croquis (figuras que suman) y su centro, para colocar la flecha de la extrusión. */

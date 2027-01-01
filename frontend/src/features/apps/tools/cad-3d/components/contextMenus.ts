@@ -25,7 +25,7 @@ import {
 import { format } from '../../../../../i18n/config';
 import { FEATURE_SPECS, type FeatureKind, type Vec3 } from '../lib/model';
 import type { OriginPlane } from '../lib/planes';
-import type { DraftKind, FeatureDraft } from '../lib/workflow';
+import { hasDraft, type DraftKind, type FeatureDraft, type ModifyKind } from '../lib/workflow';
 import type { CadTexts } from '../texts';
 import type { MenuItem } from './MarkingMenu';
 import { FEATURE_ICONS } from './Ribbon';
@@ -63,6 +63,59 @@ export interface MenuActions {
   readonly add: (kind: FeatureKind) => void;
   readonly undo: () => void;
   readonly redo: () => void;
+  /** Redondeo, chaflán, vaciado o empujar, con lo elegido en la vista. */
+  readonly modify: (kind: ModifyKind) => void;
+  /** Otra operación con una copia del mismo croquis. */
+  readonly reuseSketch: (id: string) => void;
+}
+
+/** Comandos para la arista o las caras elegidas. */
+export function pickItems(tx: CadTexts, kind: 'edge' | 'face', planar: boolean, a: MenuActions): MenuItem[] {
+  const modify = (id: ModifyKind): MenuItem => ({
+    id,
+    label: tx.kinds[id],
+    icon: FEATURE_ICONS[id],
+    run: () => {
+      a.modify(id);
+    },
+  });
+  if (kind === 'edge') return [modify('fillet'), modify('chamfer')];
+  return [
+    modify('moveFace'),
+    ...(planar
+      ? [
+          {
+            id: 'hole',
+            label: tx.modify.holeHere,
+            icon: Drill,
+            shortcut: 'H',
+            run: () => {
+              a.add('hole');
+            },
+          },
+        ]
+      : []),
+    modify('shell'),
+    modify('fillet'),
+    modify('chamfer'),
+  ];
+}
+
+export function edgeMenu(tx: CadTexts, a: MenuActions): MenuContent {
+  const [fillet, chamfer] = pickItems(tx, 'edge', false, a);
+  return {
+    radial: [
+      fillet ?? null,
+      null,
+      chamfer ?? null,
+      null,
+      { id: 'fit', label: tx.menu.fit, icon: Focus, shortcut: 'F', run: a.fit },
+      null,
+      { id: 'home', label: tx.menu.home, icon: Home, run: a.home },
+      null,
+    ],
+    list: [],
+  };
 }
 
 export function featureMenu(
@@ -71,8 +124,9 @@ export function featureMenu(
   point: Vec3 | undefined,
   normal: Vec3 | undefined,
   a: MenuActions,
+  picks: readonly MenuItem[] = [],
 ): MenuContent {
-  const isOp = f.kind === 'extrude' || f.kind === 'revolve';
+  const isOp = hasDraft(f.kind);
   const hasSketch = !!FEATURE_SPECS[f.kind].profile;
   return {
     radial: [
@@ -157,6 +211,19 @@ export function featureMenu(
         : null,
     ],
     list: [
+      ...picks,
+      ...(hasSketch && f.kind !== 'sketch'
+        ? [
+            {
+              id: 'reuse',
+              label: tx.modify.reuse,
+              icon: PencilRuler,
+              run: () => {
+                a.reuseSketch(f.id);
+              },
+            },
+          ]
+        : []),
       { id: 'new-sketch', label: tx.menu.newSketch, icon: PencilRuler, shortcut: 'S', run: a.newSketch },
       { id: 'home', label: tx.menu.home, icon: Home, run: a.home },
     ],
@@ -275,6 +342,8 @@ export function draftMenu(
   accept: () => void,
   cancel: () => void,
 ): MenuContent {
+  // Unir, cortar e invertir solo valen para las operaciones con perfil.
+  const profiled = d.kind === 'extrude' || d.kind === 'revolve';
   const op = (o: 'add' | 'cut' | 'intersect', icon: MenuItem['icon']): MenuItem => ({
     id: o,
     label: tx.featureDialog[o === 'add' ? 'join' : o],
@@ -290,22 +359,24 @@ export function draftMenu(
   return {
     radial: [
       { id: 'ok', label: tx.featureDialog.ok, icon: Check, shortcut: 'Enter', run: accept },
-      op('add', Plus),
-      {
-        id: 'flip',
-        label: tx.menu.flip,
-        icon: ArrowLeftRight,
-        run: () => {
-          change({
-            ...d,
-            directionSet: true,
-            params: { ...d.params, flip: d.params.flip !== true, symmetric: false },
-          });
-        },
-      },
-      op('cut', Minus),
+      profiled ? op('add', Plus) : null,
+      profiled
+        ? {
+            id: 'flip',
+            label: tx.menu.flip,
+            icon: ArrowLeftRight,
+            run: () => {
+              change({
+                ...d,
+                directionSet: true,
+                params: { ...d.params, flip: d.params.flip !== true, symmetric: false },
+              });
+            },
+          }
+        : null,
+      profiled ? op('cut', Minus) : null,
       { id: 'cancel', label: tx.featureDialog.cancel, icon: X, shortcut: 'Esc', run: cancel },
-      op('intersect', SquaresIntersect),
+      profiled ? op('intersect', SquaresIntersect) : null,
       d.kind === 'extrude'
         ? {
             id: 'sym',

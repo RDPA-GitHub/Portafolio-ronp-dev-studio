@@ -21,6 +21,9 @@ import {
   LoaderPinwheel,
   Maximize2,
   Minimize2,
+  MoveVertical,
+  Octagon,
+  PackageOpen,
   Pause,
   Play,
   Plus,
@@ -29,7 +32,9 @@ import {
   Rotate3d,
   ShieldAlert,
   Sparkles,
+  SquareRoundCorner,
   Torus,
+  TriangleRight,
   Undo2,
   type LucideIcon,
 } from 'lucide-react';
@@ -57,6 +62,11 @@ export const FEATURE_ICONS: Readonly<Record<FeatureKind, LucideIcon>> = {
   linearPattern: Grid2x2,
   circularPattern: LoaderPinwheel,
   mirror: ArrowLeftRight,
+  rib: TriangleRight,
+  fillet: SquareRoundCorner,
+  chamfer: Octagon,
+  shell: PackageOpen,
+  moveFace: MoveVertical,
 };
 
 const MODE_ICONS: Readonly<Record<Mode, LucideIcon>> = {
@@ -65,7 +75,7 @@ const MODE_ICONS: Readonly<Record<Mode, LucideIcon>> = {
   drawing: FileText,
   render: Sparkles,
 };
-const GROUPS: readonly FeatureGroup[] = ['solid', 'sketch', 'mechanical', 'pattern'];
+const GROUPS: readonly FeatureGroup[] = ['sketch', 'modify', 'solid', 'mechanical', 'pattern'];
 
 interface Props {
   readonly tx: CadTexts;

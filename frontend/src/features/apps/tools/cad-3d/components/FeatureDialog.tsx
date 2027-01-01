@@ -5,6 +5,7 @@ import {
   ArrowUpFromLine,
   Check,
   Minus,
+  MousePointerClick,
   Plus,
   SquaresIntersect,
   X,
@@ -13,7 +14,7 @@ import { useId } from 'react';
 import { format } from '../../../../../i18n/config';
 import type { FeatureIssue } from '../lib/kernel';
 import { num, type Feature, type Params } from '../lib/model';
-import type { FeatureDraft } from '../lib/workflow';
+import { draftReady, type FeatureDraft } from '../lib/workflow';
 import type { CadTexts } from '../texts';
 import { FEATURE_ICONS } from './Ribbon';
 import { NumberField, PanelSection, ToggleField } from './fields';
@@ -39,6 +40,10 @@ export function FeatureDialog({
   sketches,
   issue,
   profileName,
+  reusable,
+  zones,
+  onProfile,
+  onAllZones,
   onChange,
   onOk,
   onCancel,
@@ -50,6 +55,12 @@ export function FeatureDialog({
   readonly issue: FeatureIssue | undefined;
   /** Nombre del croquis (al editar una operación ya creada). */
   readonly profileName?: string;
+  /** Croquis ya usados por otra operación: se puede extruir una copia. */
+  readonly reusable: readonly { readonly id: string; readonly name: string }[];
+  /** Zonas del croquis: cuántas hay y cuántas se usan (null si solo hay una). */
+  readonly zones: { readonly total: number; readonly chosen: number } | null;
+  readonly onProfile: (id: string) => void;
+  readonly onAllZones: () => void;
   readonly onChange: (draft: FeatureDraft) => void;
   readonly onOk: () => void;
   readonly onCancel: () => void;
@@ -112,7 +123,7 @@ export function FeatureDialog({
         </div>
       </header>
 
-      {issue && (
+      {issue && draftReady(draft) && (
         <p className={styles.issueBanner} role="status">
           <AlertTriangle aria-hidden="true" />
           {tx.issues[issue]}
@@ -130,10 +141,15 @@ export function FeatureDialog({
               className={styles.select}
               value={draft.targetId}
               onChange={(e) => {
-                onChange({ ...draft, targetId: e.target.value });
+                onProfile(e.target.value);
               }}
             >
               {sketches.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+              {reusable.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
@@ -144,6 +160,28 @@ export function FeatureDialog({
           <p className={styles.fieldHint}>
             {t.profile}: <strong>{profileName ?? draft.name}</strong>
           </p>
+        )}
+        {zones && (
+          <>
+            <div className={styles.pickCount} data-empty={zones.chosen === 0 || undefined}>
+              <MousePointerClick aria-hidden="true" />
+              <strong role="status">
+                {format(tx.modify.zones, { n: zones.chosen, total: zones.total })}
+              </strong>
+              {draft.regions && (
+                <button
+                  type="button"
+                  className={styles.ghostButton}
+                  onClick={() => {
+                    onAllZones();
+                  }}
+                >
+                  {tx.modify.allZones}
+                </button>
+              )}
+            </div>
+            <p className={styles.fieldHint}>{tx.modify.zonesHint}</p>
+          </>
         )}
         {!extrude && <p className={styles.fieldHint}>{t.axisHint}</p>}
       </PanelSection>
@@ -289,7 +327,7 @@ export function FeatureDialog({
       {extrude && !through && <p className={styles.fieldHint}>{t.dragHint}</p>}
 
       <div className={styles.dialogActions}>
-        <button type="submit" className={styles.primaryButton} title={t.okHint}>
+        <button type="submit" className={styles.primaryButton} title={t.okHint} disabled={!draftReady(draft)}>
           <Check aria-hidden="true" />
           {t.ok}
         </button>

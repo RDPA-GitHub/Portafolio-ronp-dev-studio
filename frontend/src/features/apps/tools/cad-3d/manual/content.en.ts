@@ -477,6 +477,74 @@ export const MANUAL_EN: ManualContent = {
       ],
     },
     {
+      id: 'modificar',
+      icon: 'features',
+      title: 'Keep working on the part',
+      lead: 'Pick an edge or a face of the solid and modify it: chamfer, fillet, hole, shell or push.',
+      blocks: [
+        {
+          type: 'figure',
+          img: 'modificar',
+          alt: 'Hexagonal prism with two highlighted chamfered edges and the chamfer panel on the right.',
+          caption: 'Editing a chamfer: the picked edges are highlighted and the result shows right away.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Click an **edge** or a **face** of the part. [[Shift]] + click adds more.',
+            'Choose the command in the bar that appears below, with **right-click** or in the **Modify** group.',
+            'Type the size. While the panel is open, each click on the part adds or removes edges or faces.',
+            'Press **OK**. To change it later, **double-click** the feature in the tree.',
+          ],
+        },
+        {
+          type: 'table',
+          head: ['Command', 'What it does'],
+          rows: [
+            [
+              'Fillet',
+              'Rounds the picked edges. Clicking a face takes its whole border. In an inside corner it adds material.',
+            ],
+            ['Chamfer', 'Bevels the edges at 45° by the given distance.'],
+            [
+              'Push face',
+              'Moves the face and lengthens or shortens the part; drag the arrow or type the distance (negative: inward). On a hole wall it changes the diameter.',
+            ],
+            ['Shell', 'Hollows the part with even walls. The picked faces stay open.'],
+            [
+              'Hole here',
+              'Places a perpendicular hole at the clicked point; on a round face, at its center.',
+            ],
+            ['Sketch', 'Opens a sketch on the picked face to extrude or cut from it.'],
+            [
+              'Rib',
+              'Stiffening wall: draw a **loose line** from one side of the part to the other (Line, two clicks and [[Enter]]) and press **Rib**.',
+            ],
+          ],
+        },
+        { type: 'h', text: 'Extrude only part of the sketch' },
+        {
+          type: 'list',
+          items: [
+            'When shapes overlap or sit inside one another, the sketch is split into **areas**. While extruding, click the area you want; more clicks add or remove others.',
+            'After accepting, **Extrude another area** uses the same drawing with another distance. Also with right-click → **Use its sketch again**. It is a copy: changing one sketch does not change the other.',
+          ],
+        },
+        { type: 'h', text: 'Lean on the part while drawing' },
+        {
+          type: 'list',
+          items: [
+            'The part’s edges show as dashed lines. The cursor snaps to **endpoints, midpoints, centers and tangents**.',
+            '**Project geometry** ([[P]]) copies into the sketch the edge or face outline you click.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'If a size does not fit, the feature says so and the part does not change: try a smaller one. When two different fillets meet at a corner, pick all those edges in the same feature.',
+        },
+      ],
+    },
+    {
       id: 'menu-contextual',
       icon: 'menu',
       title: 'Right-click menu',

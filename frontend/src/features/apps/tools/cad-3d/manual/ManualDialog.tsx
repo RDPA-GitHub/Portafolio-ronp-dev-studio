@@ -53,6 +53,7 @@ const IMAGE_SIZE: Readonly<Record<ManualImage, readonly [number, number]>> = {
   'plano-croquis': [1200, 689],
   extrusion: [1200, 689],
   menu: [1200, 689],
+  modificar: [1200, 658],
   engranaje: [1200, 689],
   seccion: [1200, 689],
   ensamblaje: [1200, 689],

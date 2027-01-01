@@ -14,6 +14,8 @@ import {
   type BoolOp,
   type CadDocument,
   type DrawingSettings,
+  type EdgeRef,
+  type FaceRef,
   type Feature,
   type FeatureKind,
   type Instance,
@@ -95,6 +97,34 @@ function parseProfile(raw: unknown, used: Set<string>): Profile {
   return dims.length ? { shapes, dims } : { shapes };
 }
 
+const point3 = (raw: unknown): Vec3 | null =>
+  Array.isArray(raw) &&
+  raw.length >= 3 &&
+  raw.slice(0, 3).every((v) => typeof v === 'number' && Number.isFinite(v))
+    ? vec3(raw)
+    : null;
+
+function parseList<T>(raw: unknown, read: (item: Record<string, unknown>) => T | null): T[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(0, LIMITS.refs)
+    .filter(isObj)
+    .map(read)
+    .filter((x): x is T & {} => x !== null);
+}
+const ref = (raw: unknown, key: string) => (typeof raw === 'string' ? { [key]: raw.slice(0, 40) } : {});
+
+const parseEdges = (raw: unknown): EdgeRef[] =>
+  parseList(raw, (e) => {
+    const [p, n1, n2] = [point3(e.p), point3(e.n1), point3(e.n2)];
+    return p && n1 && n2 ? { p, n1, n2, ...ref(e.f1, 'f1'), ...ref(e.f2, 'f2') } : null;
+  });
+const parseFaces = (raw: unknown): FaceRef[] =>
+  parseList(raw, (e) => {
+    const [p, n] = [point3(e.p), point3(e.n)];
+    return p && n ? { p, n, ...ref(e.f, 'f') } : null;
+  });
+
 function parseFeature(raw: unknown, used: Set<string>): Feature | null {
   if (!isObj(raw) || typeof raw.kind !== 'string' || !(raw.kind in FEATURE_SPECS)) return null;
   const kind = raw.kind as FeatureKind;
@@ -120,6 +150,15 @@ function parseFeature(raw: unknown, used: Set<string>): Feature | null {
     position: vec3(raw.position),
     rotation: vec3(raw.rotation),
     ...(spec.profile ? { profile: parseProfile(raw.profile, used) } : {}),
+    ...(spec.profile && Array.isArray(raw.regions) && raw.regions.length
+      ? {
+          regions: raw.regions
+            .slice(0, LIMITS.refs)
+            .map(vec2)
+            .filter((p): p is Vec2 => p !== null),
+        }
+      : {}),
+    ...(spec.group === 'modify' ? { edges: parseEdges(raw.edges), faces: parseFaces(raw.faces) } : {}),
     ...(spec.profile && isObj(raw.sketch) ? { sketch: { name: str(raw.sketch.name, 'Sketch') } } : {}),
   };
 }
